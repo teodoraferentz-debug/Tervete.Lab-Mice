@@ -467,11 +467,12 @@ export class VrRig {
       this.note.mesh.position.set(0, 0.16, -1.6);
       this.awaken.mesh.position.set(0, 0.04, -1.2);
     } else {
-      // In a scene the clearing is all around: captions float at eye level beyond the table, the prompt above.
-      this.caption.mesh.position.set(0, -0.06, -1.7);
+      // In a scene the clearing is all around: captions float a little below eye level so they never cover what is
+      // straight ahead (the giant, the carved animals); the prompt sits above.
+      this.caption.mesh.position.set(0, -0.42, -1.7);
       this.prompt.mesh.position.set(0, 0.34, -1.7);
       this.title.mesh.position.set(-0.8, 0.74, -1.7);
-      this.note.mesh.position.set(0, -0.3, -1.7);
+      this.note.mesh.position.set(0, -0.68, -1.7);
       this.awaken.mesh.position.set(0, 0, -1.3);
     }
     for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken]) p.mesh.rotation.set(mode === 'map' ? -0.22 : 0, 0, 0);

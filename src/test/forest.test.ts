@@ -179,6 +179,61 @@ describe('ForestScene (the five 3D scenes)', () => {
     expect(scene.props.completed).toBe(true);
   });
 
+  it('Hearing: the music wakes the giant, the animals call, and only both together finish the activity', () => {
+    const g = GUARDIANS.find((x) => x.id === 'austina')!;
+    const ctx = make();
+    const scene = new ForestScene(g, ctx);
+    const cues = cueTimes(g.pitchBeats);
+    scene.start();
+    let t = 0;
+    const run = (secs: number) => { for (const end = t + secs; t < end; t += 1 / 30) scene.update(t, cues, t, 1, []); };
+    run(cues.activity! + 12); // the instruments and the animals have all appeared
+    const items = () => [...ctx.interaction['tracked' as never] as unknown as Array<{ item: Interactable }>].map((x) => x.item);
+    const byId = (id: string) => items().find((i) => i.id === id)!;
+    expect(items().filter((i) => i.id.startsWith('drum-'))).toHaveLength(3);
+    expect(items().filter((i) => i.id.startsWith('bar-'))).toHaveLength(8);
+    expect(items().filter((i) => i.id.startsWith('bell-'))).toHaveLength(7);
+    expect(items().filter((i) => i.id.startsWith('animal-'))).toHaveLength(4);
+
+    // the animals alone are not enough
+    for (const id of ['wolf', 'lynx', 'bear', 'deer']) byId(`animal-${id}`).onPress?.({} as never, 0);
+    run(3);
+    expect(scene.props.completed).toBe(false);
+    expect(ctx.sound).toHaveBeenCalledWith('howl');
+    expect(ctx.sound).toHaveBeenCalledWith('growl');
+
+    // music wakes the giant: a drum, a bar and a bell in turn, until he dances
+    const kinds = ['drum-0', 'bar-3', 'bell-2', 'drum-1', 'bar-5', 'bell-5'];
+    for (let i = 0; i < 40; i++) {
+      byId(kinds[i % kinds.length]!).onPress?.({} as never, 0);
+      run(0.5);
+    }
+    run(3);
+    expect(ctx.sound).toHaveBeenCalledWith('drum', 0);
+    expect(ctx.sound).toHaveBeenCalledWith('tubebell', 2);
+    expect(scene.props.completed).toBe(true);
+    scene.start(); // a replay starts asleep again
+    expect(scene.props.completed).toBe(false);
+  });
+
+  it('Hearing: music alone (no animals) does not finish it either', () => {
+    const g = GUARDIANS.find((x) => x.id === 'austina')!;
+    const ctx = make();
+    const scene = new ForestScene(g, ctx);
+    const cues = cueTimes(g.pitchBeats);
+    scene.start();
+    let t = 0;
+    const run = (secs: number) => { for (const end = t + secs; t < end; t += 1 / 30) scene.update(t, cues, t, 1, []); };
+    run(cues.activity! + 12);
+    const items = [...ctx.interaction['tracked' as never] as unknown as Array<{ item: Interactable }>].map((x) => x.item);
+    for (let i = 0; i < 40; i++) {
+      items.find((x) => x.id === (i % 2 ? 'drum-0' : 'bell-1'))!.onPress?.({} as never, 0);
+      run(0.5);
+    }
+    run(3);
+    expect(scene.props.completed).toBe(false);
+  });
+
   it('pointing at the guardian and pressing makes it say hello', () => {
     const g = GUARDIANS[1]!;
     const ctx = make();

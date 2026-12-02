@@ -17,7 +17,8 @@ export class Gateway {
   private signSwing = 0;
   private last = 0;
 
-  constructor(ctx: SceneCtx, title: string, sub: string, accent: string) {
+  /** `signX` slides the hanging sign sideways, for a scene that needs the middle of the gateway clear. */
+  constructor(ctx: SceneCtx, title: string, sub: string, accent: string, signX = 0) {
     const glow: Texture = ctx.glow;
     const wood = planks('#c9ab88', 0.4, 2);
     for (const sx of [-1, 1]) this.group.add(mesh(new BoxGeometry(0.15, 2.55, 0.15), wood, sx * 1.55, 1.275, -2.1));
@@ -28,7 +29,7 @@ export class Gateway {
     const edge = matte('#4a2e1a');
     const sign = new Mesh(new BoxGeometry(1.0, 0.31, 0.04), [edge, edge, edge, edge, face, face]);
     // The sign hangs from its top edge (pivot) so it can swing when poked
-    this.signPivot.position.set(0, 2.43, -2.1);
+    this.signPivot.position.set(signX, 2.43, -2.1);
     sign.position.set(0, -0.41, 0);
     sign.castShadow = true;
     this.signPivot.add(sign);

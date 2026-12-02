@@ -1,80 +1,64 @@
 import {
   AdditiveBlending,
-  BoxGeometry,
-  CylinderGeometry,
   DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
   RingGeometry,
-  SphereGeometry,
   Sprite,
   SpriteMaterial,
   TorusGeometry,
   Vector3,
 } from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { easeInOut } from '../../util';
-import { canvasTexture, drawLeafImprint } from '../procedural';
-import { buildTable, matte, mesh, onTable, planks, shadowTexture } from '../propKit';
+import { canvasTexture } from '../procedural';
+import type { Interactable } from '../interaction';
 import type { Cues, SceneCtx, SoundKind } from '../types';
 import { BaseProps } from './base';
 import { Gateway } from './dressing';
+import {
+  buildBellTower,
+  buildBoard,
+  buildCarvedPost,
+  buildDrum,
+  buildGiant,
+  buildXylophone,
+  RAINBOW,
+  type AnimalKind,
+} from './hearingKit';
 
 const TEAL = '#4fa3b5';
-const S = 1.35;
-const BAR_TINTS = ['#e07a5f', '#f2cc8f', '#e2aa18', '#81b29a', '#4fa3b5', '#6c8ebf', '#a67bc9', '#c9739b'];
+/** The carved animals are built at 1.5× (see hearingKit); they return to it after a call. */
+const FIGURE_SCALE = 1.5;
 
-type SourceKind = 'bird' | 'leaves' | 'wind';
+type Family = 'drums' | 'xylophone' | 'bells';
+const FAMILY_COLOR: Record<Family, string> = { drums: '#e07a5f', xylophone: '#e2aa18', bells: '#9ad7e6' };
 
-/** A round badge with the symbol of a sound source (bird, rustling leaves, wind). */
-function badge(kind: SourceKind, color: string) {
-  return canvasTexture(128, 128, (ctx, w) => {
-    const c = w / 2;
-    ctx.fillStyle = 'rgba(0,26,17,.82)';
-    ctx.beginPath();
-    ctx.arc(c, c, c - 3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 6;
-    ctx.stroke();
-    ctx.strokeStyle = '#f6e7c3';
-    ctx.fillStyle = '#f6e7c3';
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    if (kind === 'bird') {
-      ctx.beginPath();
-      ctx.ellipse(c - 4, c + 4, 26, 18, -0.25, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(c + 20, c - 10, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(c + 29, c - 12);
-      ctx.lineTo(c + 42, c - 8);
-      ctx.lineTo(c + 29, c - 4);
-      ctx.fill();
-      ctx.fillStyle = '#f6e7c3';
-      ctx.beginPath();
-      ctx.moveTo(c - 26, c + 8);
-      ctx.lineTo(c - 46, c + 20);
-      ctx.lineTo(c - 22, c + 18);
-      ctx.fill();
-    } else if (kind === 'leaves') {
-      drawLeafImprint(ctx, 'birch', c - 12, c + 4, 52, -0.5, '#f6e7c3');
-      drawLeafImprint(ctx, 'aspen', c + 16, c + 2, 44, 0.6, color);
-    } else {
-      for (let i = 0; i < 3; i++) {
-        const y = c - 20 + i * 20;
-        ctx.beginPath();
-        ctx.moveTo(c - 36, y);
-        ctx.bezierCurveTo(c - 10, y - 14, c + 10, y + 14, c + 32, y);
-        ctx.stroke();
-      }
-    }
-  });
+/** Where the giant stands (behind the gateway, by the river) and where a note flying to him lands. */
+const GIANT_AT = new Vector3(0, 0, -4.3);
+const GIANT_CHEST = new Vector3(0, 2.0, -3.7);
+/** He is a giant: 20% bigger than life-size in the kit, so his face rises clear of the gateway. */
+const GIANT_SCALE = 1.2;
+
+interface AnimalSpec {
+  kind: AnimalKind;
+  name: string;
+  english: string;
+  sound: SoundKind;
+  at: [number, number];
+  label: string;
+  color: string;
+  /** How long its call lasts (seconds), for the figure's animation. */
+  length: number;
 }
+
+/** Four animals of the Latvian forest, carved on posts. The labels say what each one's call is for. */
+export const ANIMALS: readonly AnimalSpec[] = [
+  { kind: 'wolf', name: 'Vilks', english: 'Wolf', sound: 'howl', at: [-2.2, -2.75], label: 'Vilks, the wolf: howls to call its pack', color: '#9aa7b5', length: 2.6 },
+  { kind: 'lynx', name: 'Lūsis', english: 'Lynx', sound: 'yowl', at: [-0.8, -3.1], label: 'Lūsis, the lynx: a rare, soft yowl', color: '#d9a85f', length: 1.8 },
+  { kind: 'bear', name: 'Lācis', english: 'Bear', sound: 'growl', at: [0.8, -3.1], label: 'Lācis, the bear: a deep growl', color: '#a67c58', length: 1.3 },
+  { kind: 'deer', name: 'Stirna', english: 'Roe deer', sound: 'bark', at: [2.2, -2.75], label: 'Stirna, the roe deer: barks to warn the others', color: '#c98b4a', length: 1.0 },
+];
 
 interface Ripple {
   mesh: Mesh;
@@ -83,141 +67,216 @@ interface Ripple {
   grow: number;
 }
 
+/** A note of music flying from an instrument to the giant. When it lands, he gets a little more awake. */
+interface Note {
+  sprite: Sprite;
+  age: number;
+  life: number;
+  from: Vector3;
+  gain: number;
+  active: boolean;
+  seed: number;
+}
+
+function noteTexture() {
+  return canvasTexture(96, 96, (ctx, w) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.round(w * 0.82)}px Georgia, serif`;
+    ctx.fillText('♪', w / 2, w / 2 + 4);
+  });
+}
+
 /**
- * Sprīdītis & Lutausis · Old Pine Park: wooden instruments to play (a xylophone and claves) and the sounds of the
- * forest to find (birds, leaves, wind). The moment layers them into glowing rings above the forest.
+ * Sprīdītis & Lutausis · Old Pine Park: a music clearing. Drums, a rainbow xylophone and a tower of bells stand
+ * around you; every sound you make flies to a wooden giant who wakes up and dances to it. Behind the gateway four
+ * carved animals each tell you their sound. The scene is done when the giant has danced and you have met all four.
  */
 export class AustinaProps extends BaseProps {
   private readonly gateway: Gateway;
+  private readonly giant = buildGiant();
+  private readonly drums: Array<{ skin: Mesh; baseY: number; hit: number }> = [];
   private readonly bars: Array<{ mesh: Mesh; base: number; hit: number }> = [];
-  private readonly claves: Array<{ mesh: Mesh; base: number }> = [];
-  private clavesHit = 0;
-  private readonly sources: Array<{ obj: Group; sprite: Sprite; kind: SourceKind; phase: number }> = [];
+  private readonly bells: Array<{ pivot: Group; swing: number; age: number }> = [];
+  private readonly posts: Array<{ spec: AnimalSpec; figure: Group; head: Group; ears: Mesh[]; call: number; item: Interactable }> = [];
+  private readonly hintable: Interactable[] = [];
   private readonly ripples: Ripple[] = [];
+  private readonly notes: Note[] = [];
   private readonly aura: Mesh[] = [];
-  /** The sounds of the forest the visitor has found, and the glow of each one's ring. */
-  private readonly found = new Set<SourceKind>();
   private readonly ringLevel = [0, 0, 0];
-  private rewarded = false;
+  private readonly used = new Set<Family>();
+  private readonly heard = new Set<string>();
+  private readonly noteTex = noteTexture();
+  private lastFamily: Family | null = null;
+  private anyPlay = false;
+  /** How awake the giant is (0 asleep → 1 dancing flat out), and how smoothly it is shown. */
+  private energy = 0;
+  private dance = 0;
+  private danced = false;
+  private pop = 0;
+  private grumble = 0;
 
   constructor(ctx: SceneCtx) {
     super(ctx);
-    this.gateway = new Gateway(ctx, 'VECO PRIEŽU PARKS', 'Sprīdītis & Lutausis · Hearing', TEAL);
+    this.gateway = new Gateway(ctx, 'VECO PRIEŽU PARKS', 'Sprīdītis & Lutausis · Hearing', TEAL, -0.95);
     this.addGateway(this.gateway);
-    this.group.add(buildTable(shadowTexture()));
 
-    // ── xylophone ─────────────────────────────────────────────────────────────
-    const xylo = new Group();
-    xylo.position.copy(onTable(-0.22, 0.02, 0.0));
-    xylo.scale.setScalar(S);
-    const railMat = planks('#bf9d78', 0.4, 0.3);
-    for (const z of [-0.09, 0.09]) xylo.add(mesh(new BoxGeometry(0.66, 0.025, 0.028), railMat, 0, 0.0125, z));
-    BAR_TINTS.forEach((tint, i) => {
-      const len = 0.34 - i * 0.021;
-      const bar = mesh(new RoundedBoxGeometry(0.062, 0.022, len, 2, 0.006), planks(tint, 0.3, 0.8), -0.2625 + i * 0.075, 0.037, 0);
-      xylo.add(bar);
-      this.bars.push({ mesh: bar, base: 0.037, hit: 0 });
-      const id = `bar-${i}`;
-      this.add({
-        id,
-        object: bar,
-        kind: 'press',
-        label: 'Wooden bar: play me',
-        accent: TEAL,
-        onPress: () => this.strike(i),
-      });
-    });
-    // two mallets resting beside it
-    for (const k of [0, 1]) {
-      const mallet = new Group();
-      mallet.add(mesh(new CylinderGeometry(0.004, 0.004, 0.2, 8), planks('#e3c9a6', 0.2, 0.5), 0, 0, 0).rotateZ(Math.PI / 2));
-      mallet.add(mesh(new SphereGeometry(0.016, 12, 8), matte('#c4452f', 0.7), 0.1, 0, 0));
-      mallet.position.set(-0.3 + k * 0.5, 0.03, 0.2);
-      mallet.rotation.y = 0.25 - k * 0.5;
-      xylo.add(mallet);
-    }
-    this.group.add(xylo);
-    this.appear(xylo, 0.2);
+    this.buildGiantSpot();
+    this.buildInstruments();
+    this.buildAnimals();
+    this.buildSigns();
 
-    // ── claves ────────────────────────────────────────────────────────────────
-    const claves = new Group();
-    claves.position.copy(onTable(0.5, 0.1, 0));
-    claves.scale.setScalar(S);
-    for (const z of [-0.03, 0.03]) {
-      const stick = mesh(new CylinderGeometry(0.014, 0.014, 0.22, 14), planks('#d8b48a', 0.2, 0.6), 0, 0.016, z);
-      stick.rotation.z = Math.PI / 2;
-      claves.add(stick);
-      this.claves.push({ mesh: stick, base: 0.016 });
-    }
-    claves.rotation.y = 0.4;
-    this.group.add(claves);
-    this.appear(claves, 0.9);
-    this.add({
-      id: 'claves',
-      object: claves,
-      kind: 'press',
-      label: 'Claves: tap them',
-      accent: TEAL,
-      onPress: () => {
-        this.clavesHit = 0.0001;
-        this.ctx.sound('knock');
-        this.ripple(claves.getWorldPosition(new Vector3()), 0.5, TEAL);
-      },
-    });
-
-    // ── the sounds of the forest, found by pointing ───────────────────────────
-    const spots: Array<[SourceKind, Vector3, string, SoundKind, string]> = [
-      ['bird', new Vector3(-1.45, 1.75, -2.55), '#f0a43a', 'chirp', 'Birds above'],
-      ['leaves', new Vector3(0.1, 2.0, -2.8), '#9bc27a', 'rustle', 'Leaves rustling'],
-      ['wind', new Vector3(1.55, 1.55, -2.45), '#9ad7e6', 'whoosh', 'Wind passing through'],
-    ];
-    spots.forEach(([kind, at, color, sound, label], i) => {
-      const g = new Group();
-      g.position.copy(at);
-      const sprite = new Sprite(new SpriteMaterial({ map: badge(kind, color), transparent: true, depthWrite: false, fog: false }));
-      sprite.scale.setScalar(0.34);
-      g.add(sprite);
-      const hit = new Mesh(new SphereGeometry(0.24, 10, 8), new MeshBasicMaterial({ visible: false }));
-      g.add(hit);
-      this.group.add(g);
-      this.sources.push({ obj: g, sprite, kind, phase: i * 2.1 });
-      this.appear(g, 3 + i * 2);
-      this.add({
-        id: `source-${kind}`,
-        object: g,
-        kind: 'press',
-        label,
-        accent: color,
-        onPress: () => {
-          this.found.add(kind);
-          this.ctx.sound(sound, i);
-          this.ripple(at.clone(), 1, color);
-        },
-      });
-    });
-
-    // rings of layered sound (revealed at the moment)
-    ['#f0a43a', '#9bc27a', '#9ad7e6'].forEach((c, i) => {
-      const ringMesh = new Mesh(new TorusGeometry(0.55 + i * 0.22, 0.012, 8, 56), new MeshBasicMaterial({ color: c, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }));
+    // rings of layered sound (revealed at the moment): drums, xylophone and bells each add their own
+    (['drums', 'xylophone', 'bells'] as const).forEach((family, i) => {
+      const ringMesh = new Mesh(new TorusGeometry(0.62 + i * 0.22, 0.013, 8, 56), new MeshBasicMaterial({ color: FAMILY_COLOR[family], transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }));
       ringMesh.rotation.x = Math.PI / 2;
-      ringMesh.position.set(0, 1.55 + i * 0.28, -1.15);
+      ringMesh.position.set(0, 2.05 + i * 0.28, -1.15);
       this.aura.push(ringMesh);
       this.group.add(ringMesh);
     });
-    // ripple pool
     for (let i = 0; i < 8; i++) {
       const r = new Mesh(new RingGeometry(0.9, 1, 40), new MeshBasicMaterial({ color: TEAL, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }));
       r.visible = false;
       this.ripples.push({ mesh: r, age: 0, life: 0, grow: 0 });
       this.group.add(r);
     }
+    for (let i = 0; i < 14; i++) {
+      const sprite = new Sprite(new SpriteMaterial({ map: this.noteTex, transparent: true, depthWrite: false, fog: false, opacity: 0 }));
+      sprite.scale.setScalar(0.22);
+      sprite.visible = false;
+      this.group.add(sprite);
+      this.notes.push({ sprite, age: 0, life: 1, from: new Vector3(), gain: 0, active: false, seed: i * 1.7 });
+    }
   }
 
-  private strike(i: number): void {
-    const bar = this.bars[i]!;
-    bar.hit = 0.0001;
-    this.ctx.sound('note', i);
-    this.ripple(bar.mesh.getWorldPosition(new Vector3()).add(new Vector3(0, 0.04, 0)), 0.35, BAR_TINTS[i]!);
+  // ── building ───────────────────────────────────────────────────────────────
+
+  private buildGiantSpot(): void {
+    const giant = this.giant;
+    giant.group.position.copy(GIANT_AT);
+    giant.group.scale.setScalar(GIANT_SCALE);
+    this.group.add(giant.group);
+    const item = this.add({
+      id: 'giant',
+      object: giant.hit,
+      kind: 'press',
+      label: 'The giant: play him some music',
+      accent: TEAL,
+      onPress: () => {
+        this.grumble = 0.0001;
+        this.ctx.sound('thump');
+      },
+    });
+    this.hintable.push(item);
+  }
+
+  private buildInstruments(): void {
+    // rainbow xylophone, on the left
+    const xylo = buildXylophone(0.78);
+    xylo.group.position.set(-0.9, 0, -1.0);
+    xylo.group.rotation.y = 0.7;
+    this.group.add(xylo.group);
+    this.appear(xylo.group, 0.2);
+    xylo.bars.forEach((bar, i) => {
+      this.bars.push({ mesh: bar, base: xylo.baseY, hit: 0 });
+      const item = this.add({ id: `bar-${i}`, object: bar, kind: 'press', label: 'Rainbow xylophone: play me', accent: RAINBOW[i]!, onPress: () => this.strike('xylophone', 'note', i, bar, RAINBOW[i]!) });
+      if (i === 4) this.hintable.push(item);
+    });
+
+    // three drums, biggest to smallest, in a gentle arc
+    ([
+      { r: 0.27, h: 0.32, top: 0.8, x: -0.05, z: -1.45, tint: '#b8895d' },
+      { r: 0.21, h: 0.26, top: 0.78, x: 0.5, z: -1.25, tint: '#c49766' },
+      { r: 0.16, h: 0.22, top: 0.76, x: 0.9, z: -0.85, tint: '#cfa270' },
+    ] as const).forEach((d, i) => {
+      const drum = buildDrum(d.r, d.h, d.top, d.tint);
+      drum.group.position.set(d.x, 0, d.z);
+      this.group.add(drum.group);
+      this.appear(drum.group, 0.9 + i * 0.15);
+      this.drums.push({ skin: drum.skin, baseY: drum.skinY, hit: 0 });
+      const item = this.add({ id: `drum-${i}`, object: drum.skin, kind: 'press', label: 'Drum: hit me', accent: FAMILY_COLOR.drums, onPress: () => this.strike('drums', 'drum', i, drum.skin, FAMILY_COLOR.drums) });
+      if (i === 0) this.hintable.push(item);
+    });
+
+    // a tower of seven tubular bells, on the right of the gateway's left post
+    const tower = buildBellTower();
+    tower.group.position.set(-1.85, 0, -1.5);
+    tower.group.rotation.y = 0.75;
+    this.group.add(tower.group);
+    this.appear(tower.group, 1.6);
+    tower.bells.forEach((bell, i) => {
+      this.bells.push({ pivot: tower.pivots[i]!, swing: 0, age: 0 });
+      const item = this.add({ id: `bell-${i}`, object: bell, kind: 'press', label: 'Tubular bell: ring me', accent: FAMILY_COLOR.bells, onPress: () => this.strike('bells', 'tubebell', i, bell, FAMILY_COLOR.bells) });
+      if (i === 3) this.hintable.push(item);
+    });
+  }
+
+  private buildAnimals(): void {
+    ANIMALS.forEach((spec, i) => {
+      const post = buildCarvedPost(spec.kind, spec.name, spec.english, spec.color);
+      post.group.position.set(spec.at[0], 0, spec.at[1]);
+      post.group.rotation.y = Math.atan2(-spec.at[0], -spec.at[1]);
+      this.group.add(post.group);
+      this.appear(post.group, 3 + i * 0.8);
+      const item = this.add({
+        id: `animal-${spec.kind}`,
+        object: post.group,
+        kind: 'press',
+        label: spec.label,
+        accent: spec.color,
+        onPress: () => this.callAnimal(i),
+      });
+      this.posts.push({ spec, figure: post.figure, head: post.head, ears: post.ears, call: 0, item });
+    });
+  }
+
+  private buildSigns(): void {
+    const music = buildBoard(['Help Sprīdītis', 'play music to', 'make the giant', 'dance'], 'music', TEAL);
+    music.position.set(-2.55, 0, -0.55);
+    music.rotation.y = 1.0;
+    this.group.add(music);
+    const animals = buildBoard(["Let's get to know", "Latvia's animals", 'through sound'], 'ears', '#a67c58');
+    animals.position.set(1.2, 0, -2.5);
+    animals.rotation.y = -0.45;
+    this.group.add(animals);
+    this.appear(animals, 3);
+  }
+
+  // ── playing ────────────────────────────────────────────────────────────────
+
+  private strike(family: Family, sound: SoundKind, index: number, target: Mesh, color: string): void {
+    this.ctx.sound(sound, index);
+    this.anyPlay = true;
+    this.used.add(family);
+    const at = target.getWorldPosition(new Vector3());
+    if (family === 'drums') this.drums[index]!.hit = 0.0001;
+    else if (family === 'xylophone') this.bars[index]!.hit = 0.0001;
+    else {
+      const b = this.bells[index]!;
+      b.swing = 0.3;
+      b.age = 0;
+    }
+    this.ripple(at.clone().add(new Vector3(0, 0.05, 0)), family === 'drums' ? 0.5 : 0.35, color);
+    // a note flies to the giant; hitting a different kind of instrument than last time counts for more
+    const note = this.notes.find((n) => !n.active) ?? this.notes[0]!;
+    note.active = true;
+    note.age = 0;
+    note.life = 0.9 + Math.hypot(at.x, at.z + 4) * 0.12;
+    note.from.copy(this.group.worldToLocal(at));
+    note.gain = this.lastFamily !== family ? 0.15 : 0.1;
+    (note.sprite.material as SpriteMaterial).color.set(color);
+    note.sprite.visible = true;
+    this.lastFamily = family;
+  }
+
+  private callAnimal(i: number): void {
+    const p = this.posts[i]!;
+    p.call = 0.0001;
+    this.heard.add(p.spec.kind);
+    this.ctx.sound(p.spec.sound);
+    this.ripple(p.figure.getWorldPosition(new Vector3()).add(new Vector3(0, 0.2, 0)), 0.6, p.spec.color);
+    p.item.hint = false;
   }
 
   /** A ring of light spreading from a point (faces the player). */
@@ -233,29 +292,43 @@ export class AustinaProps extends BaseProps {
     r.grow = size;
   }
 
+  // ── per frame ──────────────────────────────────────────────────────────────
+
   protected tick(t: number, cues: Cues, time: number, motion: number): void {
     this.gateway.update(time, motion);
     const dt = 1 / 60;
-    for (const b of this.bars) {
-      if (b.hit > 0) {
-        b.hit += dt;
-        b.mesh.position.y = b.base - Math.sin(Math.min(1, b.hit / 0.18) * Math.PI) * 0.007;
-        if (b.hit > 0.4) {
-          b.hit = 0;
-          b.mesh.position.y = b.base;
-        }
+    const activity = cues.activity ?? Infinity;
+
+    // instruments bounce when they are struck
+    for (const d of this.drums) {
+      if (d.hit <= 0) continue;
+      d.hit += dt;
+      const k = Math.sin(Math.min(1, d.hit / 0.16) * Math.PI);
+      d.skin.position.y = d.baseY - k * 0.012;
+      d.skin.scale.y = 1 + k * 0.5;
+      if (d.hit > 0.3) {
+        d.hit = 0;
+        d.skin.position.y = d.baseY;
+        d.skin.scale.y = 1;
       }
     }
-    if (this.clavesHit > 0) {
-      this.clavesHit += dt;
-      const k = Math.sin(Math.min(1, this.clavesHit / 0.2) * Math.PI);
-      this.claves[0]!.mesh.position.z = -0.03 + k * 0.016;
-      this.claves[1]!.mesh.position.z = 0.03 - k * 0.016;
-      if (this.clavesHit > 0.4) {
-        this.clavesHit = 0;
-        this.claves[0]!.mesh.position.z = -0.03;
-        this.claves[1]!.mesh.position.z = 0.03;
+    for (const b of this.bars) {
+      if (b.hit <= 0) continue;
+      b.hit += dt;
+      b.mesh.position.y = b.base - Math.sin(Math.min(1, b.hit / 0.18) * Math.PI) * 0.007;
+      if (b.hit > 0.4) {
+        b.hit = 0;
+        b.mesh.position.y = b.base;
       }
+    }
+    for (const b of this.bells) {
+      if (b.swing <= 0.002) {
+        b.pivot.rotation.x = 0;
+        continue;
+      }
+      b.age += dt;
+      b.swing *= Math.exp(-dt * 1.3);
+      b.pivot.rotation.x = Math.sin(b.age * 7.5) * b.swing * motion;
     }
     for (const r of this.ripples) {
       if (r.life === 0) continue;
@@ -269,45 +342,166 @@ export class AustinaProps extends BaseProps {
       r.mesh.scale.setScalar(0.05 + k * r.grow);
       (r.mesh.material as MeshBasicMaterial).opacity = (1 - k) * 0.8;
     }
-    // sound-source badges bob gently so they invite a point
-    for (const s of this.sources) {
-      const k = 1 + Math.sin(time * 2.2 + s.phase) * 0.08 * motion;
-      s.sprite.scale.setScalar(0.34 * k);
+
+    // notes fly to the giant's chest along an arc; each one that lands wakes him a little more
+    for (const n of this.notes) {
+      if (!n.active) continue;
+      n.age += dt;
+      const k = Math.min(1, n.age / n.life);
+      const e = easeInOut(k);
+      n.sprite.position.lerpVectors(n.from, GIANT_CHEST, e);
+      n.sprite.position.y += Math.sin(k * Math.PI) * 0.55 + Math.sin(time * 6 + n.seed) * 0.03 * motion;
+      n.sprite.position.x += Math.sin(k * Math.PI * 2 + n.seed) * 0.08;
+      (n.sprite.material as SpriteMaterial).opacity = Math.min(1, k * 8) * (1 - Math.max(0, k - 0.85) / 0.15);
+      n.sprite.scale.setScalar(0.18 + Math.sin(k * Math.PI) * 0.1);
+      if (k >= 1) {
+        n.active = false;
+        n.sprite.visible = false;
+        this.energy = Math.min(1, this.energy + n.gain);
+        this.pop = 0.0001;
+        if (this.energy >= 1 && !this.danced) this.celebrate();
+      }
+    }
+    this.energy = Math.max(0, this.energy - dt * 0.03);
+    this.animateGiant(time, motion);
+
+    // animals: the figure answers when it calls
+    for (const p of this.posts) {
+      if (p.call <= 0) continue;
+      p.call += dt;
+      const k = Math.min(1, p.call / p.spec.length);
+      const swell = Math.sin(Math.min(1, k * 1.4) * Math.PI * 0.5) * (1 - Math.max(0, k - 0.8) / 0.2);
+      if (p.spec.kind === 'wolf') p.head.rotation.z = swell * 0.75;
+      else p.head.rotation.z = Math.sin(p.call * 14) * 0.12 * (1 - k) + swell * 0.18;
+      p.figure.scale.setScalar(FIGURE_SCALE * (1 + Math.sin(Math.min(1, p.call / 0.25) * Math.PI) * 0.06 * motion));
+      p.ears.forEach((ear, i) => (ear.rotation.z = Math.sin(p.call * 20 + i) * 0.25 * (1 - k)));
+      if (p.call >= p.spec.length) {
+        p.call = 0;
+        p.head.rotation.z = 0;
+        p.figure.scale.setScalar(FIGURE_SCALE);
+      }
     }
 
-    // Each sound you find adds its ring of light above the forest: the three layer up as you discover them
+    // hints: until you have played anything, a few instruments pulse; then, once you are playing, the animals do
+    const hintOn = !this.anyPlay && t >= activity + 2.5;
+    for (const item of this.hintable) item.hint = hintOn && (item.object === this.giant.hit || this.isShownDeep(item.object));
+    for (const p of this.posts) if (!this.heard.has(p.spec.kind)) p.item.hint = this.anyPlay && t >= activity + 14 && this.isShown(p.item.object);
+
+    // each family of instruments you have used adds its ring of light
     this.aura.forEach((ringMesh, i) => {
-      this.ringLevel[i] = this.ringLevel[i]! + (((this.found.has(this.sources[i]!.kind) ? 1 : 0) - this.ringLevel[i]!) * (motion ? 0.05 : 1));
+      const family = (['drums', 'xylophone', 'bells'] as const)[i]!;
+      this.ringLevel[i] = this.ringLevel[i]! + (((this.used.has(family) ? 1 : 0) - this.ringLevel[i]!) * (motion ? 0.05 : 1));
       const e = easeInOut(this.ringLevel[i]!);
       const pulse = 1 + Math.sin(time * 1.6 - i * 0.9) * 0.06 * motion;
       ringMesh.scale.setScalar((0.6 + e * 0.4) * pulse);
       (ringMesh.material as MeshBasicMaterial).opacity = e * (0.55 + Math.sin(time * 2 - i) * 0.15 * motion);
     });
-    if (this.found.size === 3 && !this.rewarded) {
-      this.rewarded = true; // all three found: the layers sing together
-      [0, 2, 4].forEach((n, i) => setTimeout(() => this.ctx.sound('note', n + i), i * 380));
-    }
-    void t;
     void cues;
   }
 
+  /** Whether the instrument an item belongs to has popped in (items sit on children of the pop-in groups). */
+  private isShownDeep(obj: import('three').Object3D): boolean {
+    let o: import('three').Object3D | null = obj;
+    while (o) {
+      if (this.isShown(o)) return true;
+      o = o.parent;
+    }
+    return false;
+  }
+
+  private animateGiant(time: number, motion: number): void {
+    const g = this.giant;
+    this.dance += (this.energy - this.dance) * (motion ? 0.06 : 1);
+    const e = easeInOut(Math.min(1, this.dance));
+    const amp = e * motion;
+    const beat = time * 5.2;
+    const sway = time * 2.6;
+    // asleep: a slow breath
+    g.group.scale.y = GIANT_SCALE * (1 + Math.sin(time * 1.1) * 0.006 * motion);
+    // awake: sway, stomp, twist, arms up
+    g.group.rotation.z = Math.sin(sway) * 0.08 * amp;
+    g.group.position.y = Math.max(0, Math.sin(beat)) * 0.08 * amp;
+    g.body.rotation.y = Math.sin(sway + 1) * 0.3 * amp;
+    g.body.rotation.z = Math.sin(sway + 2) * 0.05 * amp;
+    g.armL.rotation.z = -(0.08 + (0.95 + Math.sin(beat) * 0.5) * amp);
+    g.armR.rotation.z = 0.08 + (0.95 + Math.sin(beat + 1.6) * 0.5) * amp;
+    g.armL.rotation.x = Math.sin(sway) * 0.4 * amp;
+    g.armR.rotation.x = Math.cos(sway) * 0.4 * amp;
+    g.head.rotation.z = Math.sin(sway + 0.5) * 0.14 * amp;
+    g.head.rotation.x = Math.sin(beat) * 0.07 * amp;
+    // eyes open with the music (the lids slide up and shrink) and glow warmly
+    const open = Math.min(1, e * 4);
+    for (const lid of g.lids) {
+      lid.scale.y = 1 - open * 0.92;
+      lid.position.y = 0.05 + open * 0.07;
+    }
+    for (const glow of g.glows) (glow.material as MeshBasicMaterial).opacity = open * (0.35 + Math.sin(time * 3) * 0.1 * motion);
+    // a note lands: a little pop; a poke: he grumbles and shakes
+    if (this.pop > 0) {
+      this.pop += 1 / 60;
+      g.head.scale.setScalar(1 + Math.sin(Math.min(1, this.pop / 0.25) * Math.PI) * 0.06 * motion);
+      if (this.pop > 0.3) {
+        this.pop = 0;
+        g.head.scale.setScalar(1);
+      }
+    }
+    if (this.grumble > 0) {
+      this.grumble += 1 / 60;
+      g.group.rotation.z += Math.sin(this.grumble * 40) * 0.05 * (1 - Math.min(1, this.grumble / 0.5)) * motion;
+      if (this.grumble > 0.5) this.grumble = 0;
+    }
+  }
+
+  /** The giant has danced to the full: three stamps and a rising run of notes. */
+  private celebrate(): void {
+    this.danced = true;
+    this.ripple(GIANT_AT.clone().add(new Vector3(0, 0.05, 0.4)), 2.6, TEAL);
+    this.ctx.sound('thump');
+    [0, 2, 4, 6].forEach((n, i) => setTimeout(() => this.ctx.sound('tubebell', n), 200 + i * 260));
+  }
+
   get completed(): boolean {
-    return this.found.size >= 3;
+    return this.danced && this.heard.size >= ANIMALS.length;
   }
 
   protected onReset(): void {
-    this.found.clear();
+    this.energy = 0;
+    this.dance = 0;
+    this.danced = false;
+    this.anyPlay = false;
+    this.lastFamily = null;
+    this.pop = 0;
+    this.grumble = 0;
+    this.used.clear();
+    this.heard.clear();
     this.ringLevel.fill(0);
-    this.rewarded = false;
-    this.clavesHit = 0;
+    for (const d of this.drums) {
+      d.hit = 0;
+      d.skin.position.y = d.baseY;
+      d.skin.scale.y = 1;
+    }
     for (const b of this.bars) {
       b.hit = 0;
       b.mesh.position.y = b.base;
+    }
+    for (const b of this.bells) {
+      b.swing = 0;
+      b.pivot.rotation.x = 0;
+    }
+    for (const p of this.posts) {
+      p.call = 0;
+      p.head.rotation.z = 0;
+      p.figure.scale.setScalar(FIGURE_SCALE);
+    }
+    for (const n of this.notes) {
+      n.active = false;
+      n.sprite.visible = false;
     }
     for (const r of this.ripples) {
       r.life = 0;
       r.mesh.visible = false;
     }
     this.aura.forEach((a) => ((a.material as MeshBasicMaterial).opacity = 0));
+    this.animateGiant(0, 1);
   }
 }

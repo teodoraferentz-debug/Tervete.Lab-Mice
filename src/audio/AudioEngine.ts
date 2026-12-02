@@ -6,7 +6,7 @@ import { assetUrl } from '../content/assets';
  * Final recordings can replace it later (public/assets/audio/README.md).
  * Mute silences everything immediately. Nothing plays before a user gesture.
  */
-export type SoundKind = 'pick' | 'drop' | 'tick' | 'note' | 'chirp' | 'rustle' | 'whoosh' | 'chime' | 'knock' | 'pluck' | 'basket' | 'creak' | 'bell' | 'hop' | 'hover' | 'snort' | 'squirrel' | 'snuffle' | 'thump' | 'peck';
+export type SoundKind = 'pick' | 'drop' | 'tick' | 'note' | 'chirp' | 'rustle' | 'whoosh' | 'chime' | 'knock' | 'pluck' | 'basket' | 'creak' | 'bell' | 'hop' | 'hover' | 'snort' | 'squirrel' | 'snuffle' | 'thump' | 'peck' | 'drum' | 'tubebell' | 'howl' | 'growl' | 'yowl' | 'bark';
 
 interface Voice {
   base: number;
@@ -178,7 +178,81 @@ export class AudioEngine {
       case 'whoosh':
         this.noise(1.1, 'bandpass', 300, 1400, 0.12);
         break;
+      case 'drum': {
+        // a skin drum: a quick pitch drop and a soft slap; three sizes, deepest first
+        const f = [78, 120, 190][((index % 3) + 3) % 3]!;
+        this.blip('sine', f * 2.1, f, 0.32, 0.5);
+        this.blip('triangle', f * 3.2, f * 1.4, 0.12, 0.12);
+        this.noise(0.05, 'bandpass', 1800, 2400, 0.1);
+        break;
+      }
+      case 'tubebell': {
+        // a tubular bell: inharmonic partials with a long ring; low bell first, seven in a pentatonic scale
+        const scale = [392, 440, 523.25, 587.33, 659.25, 783.99, 880];
+        const f = scale[((index % 7) + 7) % 7]!;
+        [1, 2.76, 5.4].forEach((m, i) => this.blip('sine', f * m, f * m, 2.4 / (1 + i), 0.18 / (1 + i * 1.6)));
+        this.noise(0.03, 'highpass', 4000, 5000, 0.06);
+        break;
+      }
+      case 'howl':
+        // a wolf: a long rising and falling note with a wavering voice
+        this.call('sawtooth', [[0, 300], [0.5, 560], [1.6, 540], [2.5, 330]], 2.6, 0.13, 5.5, 14, 1400);
+        this.call('sine', [[0, 600], [0.5, 1120], [1.6, 1080], [2.5, 660]], 2.6, 0.04, 5.5, 20, 3000);
+        break;
+      case 'growl':
+        // a bear: a low rumble that flutters, with a breath of noise
+        this.call('sawtooth', [[0, 78], [0.5, 68], [1.2, 52]], 1.3, 0.2, 26, 9, 420);
+        this.noise(1.1, 'lowpass', 600, 300, 0.12);
+        break;
+      case 'yowl':
+        // a lynx: a rare, drawn-out cat call, twice
+        this.call('triangle', [[0, 480], [0.25, 880], [0.7, 520]], 0.75, 0.14, 7, 18, 2200);
+        setTimeout(() => this.call('triangle', [[0, 520], [0.3, 940], [0.8, 560]], 0.85, 0.12, 7, 18, 2200), 950);
+        this.noise(0.5, 'bandpass', 2600, 3400, 0.04);
+        break;
+      case 'bark':
+        // a roe deer's alarm bark: short, hoarse, repeated
+        [0, 280, 620].forEach((d, i) => setTimeout(() => {
+          this.call('sawtooth', [[0, 330 - i * 20], [0.12, 240]], 0.14, 0.14, 0, 0, 1100);
+          this.noise(0.12, 'bandpass', 900, 700, 0.12);
+        }, d));
+        break;
     }
+  }
+
+  /**
+   * One animal call: an oscillator whose pitch follows `path` ([seconds, Hz] points), with an optional vibrato
+   * (Hz, depth in Hz), a low-pass "mouth" and a soft attack and release.
+   */
+  private call(type: OscillatorType, path: ReadonlyArray<readonly [number, number]>, dur: number, gain: number, vibHz: number, vibDepth: number, lowpass: number): void {
+    const ctx = this.ctx;
+    const master = this.master;
+    if (!ctx || !master || this.muted) return;
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(path[0]![1], t0);
+    for (const [t, f] of path.slice(1)) osc.frequency.linearRampToValueAtTime(f, t0 + t);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = lowpass;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.25, dur * 0.2));
+    g.gain.setValueAtTime(gain, t0 + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(filter).connect(g).connect(master);
+    if (vibHz > 0) {
+      const lfo = ctx.createOscillator();
+      const depth = ctx.createGain();
+      lfo.frequency.value = vibHz;
+      depth.gain.value = vibDepth;
+      lfo.connect(depth).connect(osc.frequency);
+      lfo.start(t0);
+      lfo.stop(t0 + dur + 0.05);
+    }
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.05);
   }
 
   /** Starts loading and decoding the voice clips (call after the first tap, when audio is allowed). */

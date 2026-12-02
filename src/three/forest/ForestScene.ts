@@ -62,9 +62,10 @@ export class ForestScene {
     this.props = propsFor(guardian, ctx);
     this.group.add(this.props.group);
 
-    // Mushrooms to pick on the forest floor, and the basket to collect them in. Not in the Taste scene: it teaches
-    // never to eat what you find in the forest, so no foraging game there.
-    this.patch = guardian.sense === 'taste' ? null : new MushroomPatch(ctx, TABLE.top, (p) => Math.abs(p.x - TABLE.x) < TABLE.width / 2 && Math.abs(p.z - TABLE.z) < TABLE.depth / 2 && p.y > 0.5);
+    // Mushrooms to pick on the forest floor, and the basket to collect them in. Not in the Taste scene (it teaches
+    // never to eat what you find in the forest, so no foraging game there), nor in the Hearing scene, where the
+    // instruments stand on that patch of floor.
+    this.patch = guardian.sense === 'taste' || guardian.sense === 'hearing' ? null : new MushroomPatch(ctx, TABLE.top, (p) => Math.abs(p.x - TABLE.x) < TABLE.width / 2 && Math.abs(p.z - TABLE.z) < TABLE.depth / 2 && p.y > 0.5);
     if (this.patch) this.group.add(this.patch.group);
 
     this.cast = new Cast(guardian, ctx.glow);

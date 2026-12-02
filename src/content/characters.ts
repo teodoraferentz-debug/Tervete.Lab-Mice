@@ -44,7 +44,7 @@ export const CHARACTERS: readonly Character[] = [
     height: 1.12,
     voice: 'spriditis',
     hello: 'Hello! Shh, listen to the forest!',
-    stand: { x: 1.5, z: -1.7, yaw: -0.5 },
+    stand: { x: 1.95, z: -1.35, yaw: -0.7 },
   },
   {
     id: 'rukis',

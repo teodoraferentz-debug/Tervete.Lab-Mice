@@ -70,6 +70,9 @@ function blocked(x: number, z: number): boolean {
   if (Math.hypot(x - 1.45, z + 1.75) < 1.2) return true;
   if (Math.hypot(x + 1.2, z + 0.95) < 0.8) return true;
   if (Math.hypot(Math.abs(x) - 1.55, z + 2.1) < 0.5) return true;
+  // the Hearing scene's giant and the four carved animal posts in front of him
+  if (Math.hypot(x, z + 4.3) < 1.7) return true;
+  if (z < -2.3 && z > -3.6 && Math.abs(x) < 2.9) return true;
   if (FAUNA_SPOTS.some(([fx, fz, r]) => Math.hypot(x - fx, z - fz) < r)) return true;
   return MUSHROOM_SPOTS.some(([, mx, mz]) => Math.hypot(x - mx, z - mz) < 0.55);
 }

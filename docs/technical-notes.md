@@ -257,7 +257,7 @@ What each scene lets you do (all drawn from the brief's physical activities, not
 | Guardian | Interactions |
 | --- | --- |
 | Annele | pick up leaves, cones, seeds; the magnifier reads shape / colour / pattern; press a leaf into the salted dough; the ornament rises and glows |
-| Sprīdītis & Lutausis | strike the xylophone bars, tap the claves, find the bird, leaves and wind; layered rings of sound |
+| Sprīdītis & Lutausis | a music clearing: hit three drums, the rainbow xylophone and a tower of seven tubular bells; each sound flies as a note to a wooden giant who wakes and dances. Behind the gateway, four carved posts (Vilks, Lūsis, Lācis, Stirna) call like a wolf, lynx, bear and roe deer when pointed at. Done when the giant has danced and all four animals have been heard |
 | Rūķi | thread orange slices, berries and nuts onto the string; the necklace lifts and glows (tasting is never shown) |
 | Forest Mother & Forest King | spin the scent wheel; ribbons of the chosen family spiral up |
 | Sikstulis | open the five hatches (bark, cones, moss, sand, wood); a hand-print blooms; the sensory trail appears |
@@ -318,6 +318,16 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
   cue), but the scene ends, and returns to the map, only when the clock has ended **and** `activityDone()` is true. While
   waiting, the caption shows a hint ("do the activity to continue" in the headset prompt and under the stage).
   Covered by `src/test/forest.test.ts` (nothing completes unattended; five hatches complete Touch).
+
+### Hearing: the music clearing (`props/austina.ts`, `props/hearingKit.ts`)
+
+Built from the team's reference photos (a music park, a bell tower, carved animal sound-posts). Everything is procedural
+and within reach: the instruments are 1–1.5 m around the start spot, the animal posts 3 m ahead, the giant 4 m ahead by the
+river. Notes: every hit spawns a ♪ that flies to the giant and wakes him a little (more for a different instrument than the
+last hit); the meter decays slowly, so steady, varied playing wins. The animal calls and the drums/bells are synthesised in
+`AudioEngine` (no audio files, nothing to license); they are placeholders for real recordings of the animals. The hanging
+sign of the gateway is slid to the left in this scene so the giant's face is not hidden behind it, and the VR captions float
+below eye level so they never cover the giant or the animals.
 
 ### Characters and zones (newer artwork)
 

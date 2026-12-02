@@ -7,7 +7,7 @@ import type { InteractionManager } from './interaction';
 export type Cues = Partial<Record<CueKind, number>>;
 
 /** Sounds the scenes ask for; the app maps them to the audio engine (muted = silent). */
-export type SoundKind = 'pick' | 'drop' | 'tick' | 'note' | 'chirp' | 'rustle' | 'whoosh' | 'chime' | 'knock' | 'pluck' | 'basket' | 'creak' | 'bell' | 'hop' | 'hover' | 'snort' | 'squirrel' | 'snuffle' | 'thump' | 'peck';
+export type SoundKind = 'pick' | 'drop' | 'tick' | 'note' | 'chirp' | 'rustle' | 'whoosh' | 'chime' | 'knock' | 'pluck' | 'basket' | 'creak' | 'bell' | 'hop' | 'hover' | 'snort' | 'squirrel' | 'snuffle' | 'thump' | 'peck' | 'drum' | 'tubebell' | 'howl' | 'growl' | 'yowl' | 'bark';
 
 export interface SceneCtx {
   glow: Texture;
