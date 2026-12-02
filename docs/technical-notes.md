@@ -347,6 +347,16 @@ in the photograph. All repeated parts are instanced (about 20 draw calls for the
 Taste activities (the necklace now; flavour matching and baking next) are to be placed at different houses around the plaza.
 The colours, roof shapes and the layout are approximations from one photo, not a survey.
 
+### Layout test (`src/test/layout.test.ts`)
+
+Nothing may overlap. The test builds each of the five scenes, plays it to its end so everything has popped in, and measures the
+ground footprint of every solid thing (props, characters, mushrooms and basket, gateway posts, the carved post, the animals of
+the clearing), then fails on any overlap (touching is fine; tiny things lying on a bigger one and mushroom clusters are
+allowed). It also checks that the river and its muddy bank are clear, that the Hearing trail runs between stations rather than
+through one, that shrubs and trunks keep off every scene and the trail, that every solid thing is inside a plant keep-out zone
+(`isBlocked`), and, for the Dwarf Town, that no two houses (compared as rotated boxes), towers, trees, lamps or the pavilion
+overlap and that every house stands off the plaza. When you move something, run it: it names the two things that collide.
+
 ### Characters and zones (newer artwork)
 
 The five characters are the team's Blender models (`public/assets/models/characters/*.glb`, decimated for a Quest 1):

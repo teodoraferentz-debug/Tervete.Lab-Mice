@@ -40,13 +40,13 @@ const FAMILY_COLOR: Record<Family, string> = { drums: '#e07a5f', xylophone: '#e2
 
 /** Where the giant stands (on the far bank of the river) and where a note flying to him lands. */
 const GIANT_AT = new Vector3(STATIONS.giant.x, 0, STATIONS.giant.z);
-const GIANT_SCALE = 1.6;
-const GIANT_CHEST = new Vector3(GIANT_AT.x, 2.45, GIANT_AT.z + 0.9);
+const GIANT_SCALE = 1.9;
+const GIANT_CHEST = new Vector3(GIANT_AT.x, 1.53 * GIANT_SCALE, GIANT_AT.z + 0.55 * GIANT_SCALE);
 
 /** The animal posts stand in an arc around the listening spot, all turned toward it. */
 const LISTEN = STATIONS.animals;
-const ARC_RADIUS = 1.5;
-const ARC_ANGLES = [-55, -18, 18, 55].map((d) => (d * Math.PI) / 180);
+const ARC_RADIUS = 1.8;
+const ARC_ANGLES = [-60, -20, 20, 60].map((d) => (d * Math.PI) / 180);
 
 function arcSpot(i: number): [number, number] {
   return [LISTEN.x + Math.cos(ARC_ANGLES[i]!) * ARC_RADIUS, LISTEN.z + Math.sin(ARC_ANGLES[i]!) * ARC_RADIUS];
@@ -143,9 +143,9 @@ export class AustinaProps extends BaseProps {
 
     // rings of layered sound (revealed at the moment): drums, xylophone and bells each add their own
     (['drums', 'xylophone', 'bells'] as const).forEach((family, i) => {
-      const ringMesh = new Mesh(new TorusGeometry((0.62 + i * 0.22) * 2.8, 0.035, 8, 64), new MeshBasicMaterial({ color: FAMILY_COLOR[family], transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }));
+      const ringMesh = new Mesh(new TorusGeometry((0.62 + i * 0.22) * 3.4, 0.04, 8, 64), new MeshBasicMaterial({ color: FAMILY_COLOR[family], transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }));
       ringMesh.rotation.x = Math.PI / 2;
-      ringMesh.position.set(GIANT_AT.x, 4.9 + i * 0.75, GIANT_AT.z);
+      ringMesh.position.set(GIANT_AT.x, 3.2 * GIANT_SCALE + 0.5 + i * 0.75, GIANT_AT.z);
       this.aura.push(ringMesh);
       this.group.add(ringMesh);
     });
@@ -171,6 +171,7 @@ export class AustinaProps extends BaseProps {
     const g = new Group();
     g.position.set(x, 0, z);
     g.rotation.y = facingStart(x, z);
+    g.userData.split = true; // a set of separate things (the layout test measures each one on its own)
     this.group.add(g);
     this.appear(g, delay);
     return g;
@@ -191,8 +192,8 @@ export class AustinaProps extends BaseProps {
     music.rotation.y = 0.4;
     this.group.add(music);
     const bank = buildStationSign('The giant', 'He sleeps across the river', TEAL);
-    bank.position.set(0.9, 0, STATIONS.bank.z + 0.3);
-    bank.rotation.y = facingStart(0.9, STATIONS.bank.z);
+    bank.position.set(1.0, 0, -2.6);
+    bank.rotation.y = facingStart(1.0, -2.6);
     this.group.add(bank);
   }
 
@@ -235,9 +236,9 @@ export class AustinaProps extends BaseProps {
     const ds = STATIONS.drums;
     const dg = this.station(ds.x, ds.z, 0.7);
     ([
-      { r: 0.27, h: 0.32, top: 0.8, x: 0, z: -0.4, tint: '#b8895d' },
-      { r: 0.21, h: 0.26, top: 0.78, x: -0.65, z: -0.1, tint: '#c49766' },
-      { r: 0.16, h: 0.22, top: 0.76, x: 0.65, z: -0.1, tint: '#cfa270' },
+      { r: 0.27, h: 0.32, top: 0.8, x: 0, z: -0.45, tint: '#b8895d' },
+      { r: 0.21, h: 0.26, top: 0.78, x: -0.8, z: -0.05, tint: '#c49766' },
+      { r: 0.16, h: 0.22, top: 0.76, x: 0.8, z: -0.05, tint: '#cfa270' },
     ] as const).forEach((d, i) => {
       const drum = buildDrum(d.r, d.h, d.top, d.tint);
       drum.group.position.set(d.x, 0, d.z);
@@ -287,8 +288,8 @@ export class AustinaProps extends BaseProps {
       this.posts.push({ spec, figure: post.figure, head: post.head, ears: post.ears, call: 0, item });
     });
     const sign = buildBoard(["Let's get to know", "Latvia's animals", 'through sound'], 'ears', '#a67c58');
-    sign.position.set(LISTEN.x - 1.0, 0, LISTEN.z - 1.5);
-    sign.rotation.y = Math.atan2(LISTEN.x - (LISTEN.x - 1.0), LISTEN.z - (LISTEN.z - 1.5));
+    sign.position.set(LISTEN.x - 1.2, 0, LISTEN.z + 1.4);
+    sign.rotation.y = Math.atan2(1.2, -1.4);
     this.group.add(sign);
     this.appear(sign, 1.7);
     this.beacon(LISTEN.x + 1.2, 2.3, LISTEN.z, '#d9a85f', 'animals');

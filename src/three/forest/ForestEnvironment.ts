@@ -65,12 +65,13 @@ const SCATTER: Scatter[] = [
   { model: 'tree_stump_01', count: 3, rMin: 2.8, rMax: 5.4, size: [0.45, 0.6] },
 ];
 
-/** Where nothing may grow: the table and props, the guardian, the basket, the gateway posts and the mushrooms. */
-function blocked(x: number, z: number): boolean {
+/** Where nothing may grow: the table and props, the characters, the basket, the gateway posts and the mushrooms. */
+export function isBlocked(x: number, z: number): boolean {
   if (Math.abs(x) < 3 && z > 0.1 && z < 2.7) return true; // between the player and the screen camera
-  if (Math.abs(x) < 1.35 && z < -0.55 && z > -2.2) return true;
-  if (Math.hypot(x - 1.45, z + 1.75) < 1.2) return true;
-  if (Math.hypot(x + 1.2, z + 0.95) < 0.8) return true;
+  if (Math.abs(x) < 1.45 && z < -0.2 && z > -2.2) return true; // the table and what stands on it
+  if (Math.hypot(x - 1.95, z + 1.3) < 1.0) return true; // Annele, Sprīdītis, the Rūķis or the carved post
+  if (Math.hypot(x - 0.95, z + 1.5) < 0.9 || Math.hypot(x - 2.2, z + 1.85) < 0.9) return true; // Forest Mother and King
+  if (Math.hypot(x + 1.8, z + 1.05) < 0.8) return true; // the basket
   if (Math.hypot(Math.abs(x) - 1.55, z + 2.1) < 0.5) return true;
   // the Hearing scene's trail, its stations and the giant's meadow
   if (nearTrail(x, z) || nearStation(x, z)) return true;
@@ -379,7 +380,7 @@ export class ForestEnvironment {
         const r = Math.sqrt(3.5 * 3.5 + rnd() * (70 * 70 - 3.5 * 3.5));
         x = Math.sin(a) * r;
         z = -Math.cos(a) * r;
-        if (this.river.distanceTo(x, z) > 3.4 && !blocked(x, z)) break;
+        if (this.river.distanceTo(x, z) > 3.4 && !isBlocked(x, z)) break;
       }
       const sc = 0.7 + rnd() * 1.1;
       q.setFromAxisAngle(up, rnd() * 6.28);
@@ -416,7 +417,7 @@ export class ForestEnvironment {
         const x = Math.sin(angle) * r;
         const z = -Math.cos(angle) * r;
         // Keep the table, its props and the player's own spot free.
-        if (blocked(x, z) || Math.hypot(x, z) < 1.1) continue;
+        if (isBlocked(x, z) || Math.hypot(x, z) < 1.1) continue;
         const pick = variants[Math.floor(rnd() * variants.length)]!;
         const inst = cloneModel(pick);
         // Child variants keep their position inside the source file: recentre them on the ground.

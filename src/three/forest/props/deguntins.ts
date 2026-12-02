@@ -53,13 +53,15 @@ export class DeguntinsProps extends BaseProps {
 
     // stand: an A-frame of two posts and a cross-beam with an axle
     const wood = planks('#cdae8a', 0.3, 1.4);
+    const frame = new Group(); // one assembly: the posts, their feet and the axle
     for (const sx of [-1, 1]) {
       const post = mesh(new BoxGeometry(0.1, 1.7, 0.1), wood, WHEEL_POS.x + sx * 0.3, 0.8, WHEEL_POS.z - 0.12);
       post.rotation.z = -sx * 0.1;
-      this.group.add(post);
-      this.group.add(mesh(new BoxGeometry(0.1, 0.04, 0.8), wood, WHEEL_POS.x + sx * 0.5, 0.02, WHEEL_POS.z - 0.1));
+      frame.add(post);
+      frame.add(mesh(new BoxGeometry(0.1, 0.04, 0.8), wood, WHEEL_POS.x + sx * 0.5, 0.02, WHEEL_POS.z - 0.1));
     }
-    this.group.add(mesh(new CylinderGeometry(0.03, 0.03, 0.84, 12), planks('#8a5a30', 0.2, 0.5), WHEEL_POS.x, WHEEL_POS.y, WHEEL_POS.z - 0.1).rotateZ(Math.PI / 2));
+    frame.add(mesh(new CylinderGeometry(0.03, 0.03, 0.84, 12), planks('#8a5a30', 0.2, 0.5), WHEEL_POS.x, WHEEL_POS.y, WHEEL_POS.z - 0.1).rotateZ(Math.PI / 2));
+    this.group.add(frame);
     this.group.add(contactShadow(shadowTexture(), 1.5, 1.0, 0.5).translateX(WHEEL_POS.x).translateZ(WHEEL_POS.z - 0.1));
 
     // the wheel itself
@@ -70,10 +72,10 @@ export class DeguntinsProps extends BaseProps {
     const hub = mesh(new CylinderGeometry(0.045, 0.045, 0.06, 14).rotateX(Math.PI / 2), planks('#6a4326', 0.2, 0.3), 0, 0, 0.02);
     this.wheel.add(back, face, rim, hub);
     this.wheel.position.copy(WHEEL_POS);
-    this.group.add(this.wheel);
+    frame.add(this.wheel); // mounted on the stand's axle
     // fixed wooden pointer at the top
     const pointer = mesh(new CylinderGeometry(0, 0.045, 0.1, 3).rotateX(Math.PI), planks('#d9b27a', 0.2, 0.2), WHEEL_POS.x, WHEEL_POS.y + RADIUS + 0.07, WHEEL_POS.z + 0.04);
-    this.group.add(pointer);
+    frame.add(pointer);
     this.appear(this.wheel, 0.2);
     this.add({
       id: 'wheel',

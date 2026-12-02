@@ -318,20 +318,20 @@ export interface Mushroom {
 }
 
 export const SPOTS: Array<[Species, number, number]> = [
-  ['chanterelle', -1.85, -0.5],
-  ['chanterelle', -2.02, -0.66],
-  ['chanterelle', -1.68, -0.78],
-  ['amanita', -2.45, -1.5],
-  ['amanita', -2.28, -1.72],
-  ['birch', -1.95, -2.4],
-  ['bolete', 1.75, -0.35],
-  ['bolete', 1.9, -0.55],
-  ['amanita', 2.2, -0.95],
-  ['chanterelle', 2.35, -0.2],
+  ['chanterelle', -1.85, -0.4],
+  ['chanterelle', -2.15, -0.5],
+  ['chanterelle', -2.0, -0.1],
+  ['amanita', -2.5, -1.45],
+  ['amanita', -2.2, -1.95],
+  ['birch', -2.0, -2.5],
+  ['bolete', 2.85, -0.35],
+  ['bolete', 3.15, -0.6],
+  ['amanita', 2.75, -0.8],
+  ['chanterelle', 3.3, -0.2],
   ['birch', -0.7, -2.65],
   ['bolete', 0.75, -2.7],
   ['chanterelle', 0.1, -2.95],
-  ['birch', 2.5, -1.25],
+  ['birch', 3.05, -1.1],
 ];
 
 /**
@@ -344,7 +344,7 @@ export class MushroomPatch {
   private readonly mushrooms: Mushroom[] = [];
   private readonly basket = new Group();
   private basketItem: Interactable | null = null;
-  private readonly basketCenter = new Vector3(-1.2, 0, -0.95);
+  private readonly basketCenter = new Vector3(-1.8, 0, -1.05);
   private basketTop = 0.2;
   private inBasket = 0;
 

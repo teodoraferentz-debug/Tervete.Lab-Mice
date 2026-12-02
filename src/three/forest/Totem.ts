@@ -221,11 +221,11 @@ export class Cast {
       const a = rnd() * Math.PI * 2;
       this.post.add(mesh(new CylinderGeometry(0.05 + rnd() * 0.05, 0.07, 0.03, 7), moss, Math.sin(a) * 0.18, 0.015, Math.cos(a) * 0.18, false));
     }
-    this.post.position.set(1.45, 0, -1.75);
-    this.post.rotation.y = -0.5;
+    this.post.position.set(1.95, 0, -1.3);
+    this.post.rotation.y = -0.7;
     this.group.add(this.post);
     const halo = glowSprite(glow, guardian.themeColor, 0.9, 0);
-    halo.position.set(1.45, HEIGHT * 0.72 + 0.04, -1.55);
+    halo.position.set(1.95, HEIGHT * 0.72 + 0.04, -1.1);
     this.group.add(halo);
     const hit = new Mesh(new CylinderGeometry(0.4, 0.4, 1.4, 10), new MeshBasicMaterial({ visible: false }));
     hit.position.y = 0.7;

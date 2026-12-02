@@ -14,15 +14,15 @@ export const STATIONS = {
   /** Behind-left: the rainbow xylophone. */
   xylophone: { x: -4.9, z: 0.5 },
   /** Ahead-left: three drums. */
-  drums: { x: -3.9, z: -3.9 },
+  drums: { x: -3.9, z: -3.6 },
   /** Ahead-right: the tower of bells. */
-  bells: { x: 3.9, z: -3.9 },
+  bells: { x: 3.9, z: -3.6 },
   /** Behind-right: the spot you stand on to hear four carved animals arc around you. */
   animals: { x: 3.4, z: 0.6 },
-  /** The far bank of the river: the giant. */
-  giant: { x: 0, z: -9.3 },
-  /** The river bank he can be called from. */
-  bank: { x: 0, z: -4.2 },
+  /** The far bank of the river (the water and its muddy bank end at about z = -10.9): the giant. */
+  giant: { x: 0, z: -12.4 },
+  /** The viewpoint at the end of the spur, where you can look across the river at him. */
+  bank: { x: 0, z: -3.7 },
 } as const satisfies Record<string, Spot>;
 
 /** The yaw that makes something built to face +Z look toward the player's start spot. */
@@ -31,23 +31,23 @@ export const facingStart = (x: number, z: number): number => Math.atan2(-x, -z);
 /** The loop trail around the start, and the short spur from the start through the gateway to the river bank. */
 export const LOOP: ReadonlyArray<readonly [number, number]> = [
   [0, -0.2],
-  [-2.2, 0.0],
-  [-3.7, 0.5],
-  [-3.9, -1.3],
-  [-3.3, -2.9],
-  [-1.7, -3.9],
-  [0, -4.2],
-  [1.7, -3.9],
-  [3.2, -2.9],
-  [3.7, -1.3],
-  [3.4, 0.0],
-  [1.9, 0.3],
+  [-1.7, 0.2],
+  [-3.1, 0.4],
+  [-3.3, -1.2],
+  [-2.7, -2.5],
+  [-1.5, -3.3],
+  [0, -3.7],
+  [1.5, -3.3],
+  [2.7, -2.5],
+  [3.3, -1.2],
+  [3.1, 0.4],
+  [1.7, 0.2],
   [0, -0.2],
 ];
 export const SPUR: ReadonlyArray<readonly [number, number]> = [
   [0, -0.2],
-  [0, -2.2],
-  [0, -4.2],
+  [0, -2.0],
+  [0, -3.7],
 ];
 
 function distToSegment(px: number, pz: number, a: readonly [number, number], b: readonly [number, number]): number {
@@ -68,7 +68,7 @@ export function nearTrail(x: number, z: number, margin = 0.9): boolean {
 
 /** Is a point at one of the stations (or the giant's meadow)? Nothing may grow there. */
 export function nearStation(x: number, z: number): boolean {
-  if (Math.hypot(x - STATIONS.giant.x, z - STATIONS.giant.z) < 2.4) return true;
+  if (Math.hypot(x - STATIONS.giant.x, z - STATIONS.giant.z) < 3.2) return true;
   for (const key of ['xylophone', 'drums', 'bells', 'animals', 'bank'] as const) {
     const s = STATIONS[key];
     if (Math.hypot(x - s.x, z - s.z) < (key === 'animals' ? 2.6 : 1.9)) return true;

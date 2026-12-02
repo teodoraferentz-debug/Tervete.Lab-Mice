@@ -139,7 +139,7 @@ describe('ForestScene (the five 3D scenes)', () => {
     expect(mushrooms.length).toBeGreaterThanOrEqual(10);
     expect(basket.label).toBe('Basket: 0 mushrooms');
     mushrooms[0]!.onGrab?.();
-    expect(mushrooms[0]!.onRelease!(new Vector3(-1.2, 0.3, -0.95))).toBe(true);
+    expect(mushrooms[0]!.onRelease!(new Vector3(-1.8, 0.3, -1.05))).toBe(true); // over the basket
     expect(basket.label).toBe('Basket: 1 mushroom');
     expect(mushrooms[0]!.enabled?.()).toBe(false); // it is in the basket now
     mushrooms[1]!.onGrab?.();

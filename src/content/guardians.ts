@@ -138,14 +138,14 @@ export const GUARDIANS: readonly Guardian[] = [
     learningGoal: 'Making music, and the voices of Latvia\'s forest animals',
     physicalExperience:
       'Children follow a trail around the clearing: they play a xylophone, drums and bells to make a giant dance, then meet four carved animals and hear their sounds.',
-    durationSec: 29,
+    durationSec: 27,
     pitchBeats: [
       { at: 0.0, speaker: 'mascot', cue: 'enter', who: 'spriditis', audio: 'austina-1', text: "Hello! I'm Sprīdītis. Shh… close your eyes and listen to the forest." },
-      { at: 4.7, speaker: 'mascot', cue: 'activity', who: 'spriditis', audio: 'austina-2', text: "Help me wake the giant across the river with music! Follow the trail around you: the rainbow xylophone, the drums and the big bells. Then find the four carved animals." },
-      { at: 13.9, speaker: 'narrator', who: 'narrator', audio: 'austina-3', text: "In Old Pine Park, children make music with drums, xylophones and bells…" },
-      { at: 18.8, speaker: 'narrator', cue: 'moment', who: 'narrator', audio: 'austina-4', text: "…and learn the voices of Latvia's wolf, lynx, bear and roe deer." },
-      { at: 22.8, speaker: 'mascot', who: 'spriditis', audio: 'austina-5', text: "Every sound has a source. Well done, little listener!" },
-      { at: 25.9, speaker: 'presenter', cue: 'prompt', text: 'Raise the wooden instruments.' },
+      { at: 4.7, speaker: 'mascot', cue: 'activity', who: 'spriditis', audio: 'austina-2', text: "Wake the giant across the river with music! Follow the trail: xylophone, drums, big bells, then the four carved animals." },
+      { at: 11.6, speaker: 'narrator', who: 'narrator', audio: 'austina-3', text: "In Old Pine Park, children make music with drums, xylophones and bells…" },
+      { at: 16.5, speaker: 'narrator', cue: 'moment', who: 'narrator', audio: 'austina-4', text: "…and learn the voices of Latvia's wolf, lynx, bear and roe deer." },
+      { at: 20.5, speaker: 'mascot', who: 'spriditis', audio: 'austina-5', text: "Every sound has a source. Well done, little listener!" },
+      { at: 23.6, speaker: 'presenter', cue: 'prompt', text: 'Raise the wooden instruments.' },
     ],
     propCue: 'The wooden instruments',
     rewardVisual: {

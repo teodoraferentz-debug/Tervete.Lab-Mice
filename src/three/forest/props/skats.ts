@@ -160,7 +160,7 @@ export class SkatsProps extends BaseProps {
     // ── cones ──────────────────────────────────────────────────────────────────
     const coneMat = new MeshStandardMaterial({ color: '#7a5532', roughness: 0.92, emissive: '#000000' });
     [
-      [-0.05, 0.2, 1],
+      [-0.05, 0.38, 1],
       [0.58, 0.0, 2],
     ].forEach(([u, v, seed], i) => {
       const holder = new Group();
@@ -197,7 +197,7 @@ export class SkatsProps extends BaseProps {
       s.rotation.z = (rnd() - 0.5) * 0.7;
       dish.add(s);
     }
-    dish.position.copy(onTable(-0.1, -0.16, 0));
+    dish.position.copy(onTable(-0.1, -0.32, 0));
     dish.scale.setScalar(S);
     const dishItem: Interactable = this.add({
       id: 'seeds',

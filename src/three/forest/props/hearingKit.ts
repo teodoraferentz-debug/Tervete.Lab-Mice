@@ -443,6 +443,7 @@ export function buildBoard(lines: readonly string[], icon: 'music' | 'ears', acc
  */
 export function buildTrail(points: ReadonlyArray<readonly [number, number]>, accent: string, width = 1.1): Group {
   const g = new Group();
+  g.userData.trail = true; // a path on the ground, not an obstacle: the layout test treats it separately
   const curve = new CatmullRomCurve3(points.map(([x, z]) => new Vector3(x, 0, z)), false, 'centripetal');
   const n = Math.max(12, Math.round(curve.getLength() * 6));
   const pos: number[] = [];

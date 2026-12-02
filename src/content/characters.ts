@@ -34,7 +34,7 @@ export const CHARACTERS: readonly Character[] = [
     height: 1.5,
     voice: 'annele',
     hello: 'Hello! Look closer, there is so much to see!',
-    stand: { x: 1.5, z: -1.7, yaw: -0.5 },
+    stand: { x: 1.95, z: -1.3, yaw: -0.7 },
   },
   {
     id: 'spriditis',
@@ -54,7 +54,7 @@ export const CHARACTERS: readonly Character[] = [
     height: 0.9,
     voice: 'rukis',
     hello: 'Hello, little taster! The woodland is full of flavours.',
-    stand: { x: 1.5, z: -1.7, yaw: -0.5 },
+    stand: { x: 1.95, z: -1.3, yaw: -0.7 },
   },
   {
     id: 'forest-mother',
