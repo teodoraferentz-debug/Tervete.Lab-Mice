@@ -5,6 +5,8 @@ import { cueTimes } from '../experience/timeline';
 import { InteractionManager, type Interactable, type PointerSource } from '../three/forest/interaction';
 import { ForestScene } from '../three/forest/ForestScene';
 import type { SceneCtx } from '../three/forest/types';
+import { River, RIVER_PATH } from '../three/forest/River';
+import { Fauna, FAUNA_SPOTS } from '../three/forest/Fauna';
 
 // No network or GPU in the tests: models are "missing" and maps are empty textures.
 vi.mock('../three/forest/loaders', () => ({
@@ -145,6 +147,38 @@ describe('ForestScene (the five 3D scenes)', () => {
     expect(mushrooms[0]!.enabled?.()).toBe(true);
   });
 
+  for (const g of GUARDIANS) {
+    it(`${g.name}: the activity never completes by itself, only when the visitor does it`, () => {
+      const scene = new ForestScene(g, make());
+      const cues = cueTimes(g.pitchBeats);
+      scene.start();
+      for (let t = 0; t <= g.durationSec + 60; t += 0.25) scene.update(t, cues, t, 1, []);
+      expect(scene.props.completed).toBe(false);
+      scene.start(); // a replay is not "done" either
+      expect(scene.props.completed).toBe(false);
+    });
+  }
+
+  it('Touch: feeling all five hatches completes it; four are not enough', () => {
+    const g = GUARDIANS.find((x) => x.id === 'plaukstina')!;
+    const ctx = make();
+    const scene = new ForestScene(g, ctx);
+    const cues = cueTimes(g.pitchBeats);
+    scene.start();
+    for (let t = 0; t < g.durationSec; t += 0.25) scene.update(t, cues, t, 1, []);
+    const items = [...ctx.interaction['tracked' as never] as unknown as Array<{ item: Interactable }>].map((t) => t.item);
+    const hatches = items.filter((i) => i.id.startsWith('hatch-'));
+    expect(hatches).toHaveLength(5);
+    let t = g.durationSec;
+    const run = (secs: number) => { for (const end = t + secs; t < end; t += 1 / 30) scene.update(t, cues, t, 1, []); };
+    for (const h of hatches.slice(0, 4)) h.onPress?.({} as never, 0);
+    run(4);
+    expect(scene.props.completed).toBe(false);
+    hatches[4]!.onPress?.({} as never, 0);
+    run(4);
+    expect(scene.props.completed).toBe(true);
+  });
+
   it('pointing at the guardian and pressing makes it say hello', () => {
     const g = GUARDIANS[1]!;
     const ctx = make();
@@ -190,5 +224,42 @@ describe('ForestScene (the five 3D scenes)', () => {
         expect(item.label).toBeTruthy();
       }
     }
+  });
+});
+
+describe('the surrounding forest', () => {
+  // The ripple textures are painted pixel by pixel, so this suite's canvas stub also hands out image data.
+  beforeAll(() => {
+    const base = HTMLCanvasElement.prototype.getContext as unknown as () => Record<string, unknown>;
+    const ctx = new Proxy(base(), {
+      get: (t, key) => (key === 'createImageData' || key === 'getImageData'
+        ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h })
+        : (t as Record<string | symbol, unknown>)[key]),
+      set: () => true,
+    });
+    HTMLCanvasElement.prototype.getContext = (() => ctx) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+  });
+
+  it('has a river that winds nearby: nearest point and distance agree, and the water sits on the path', () => {
+    const river = new River();
+    const [x, z] = RIVER_PATH[Math.floor(RIVER_PATH.length / 2)]!;
+    expect(river.distanceTo(x, z)).toBeLessThan(0.5);
+    const p = river.nearest(new Vector3(0, 0, 0));
+    expect(p.distanceTo(new Vector3(0, p.y, 0))).toBeCloseTo(river.distanceTo(0, 0), 1);
+    expect(river.distanceTo(0, 0)).toBeLessThan(12); // close enough to hear from the stage
+    river.update(1, 1);
+    river.update(1, 0); // reduced motion
+    river.dispose();
+  });
+
+  it('has the typical animals, pointable and reacting with their own sounds', () => {
+    const sound = vi.fn();
+    const fauna = new Fauna(sound);
+    expect(fauna.items.length).toBeGreaterThanOrEqual(6);
+    fauna.update(1, 0.016, 1);
+    fauna.update(2, 0.016, 0);
+    for (const item of fauna.items) item.onPress?.({} as never, 0);
+    expect(sound).toHaveBeenCalled();
+    expect(FAUNA_SPOTS.length).toBeGreaterThanOrEqual(fauna.items.length - 2);
   });
 });

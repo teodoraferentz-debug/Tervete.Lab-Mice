@@ -6,6 +6,7 @@ import {
   BufferGeometry,
   CircleGeometry,
   Color,
+  Euler,
   ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
@@ -40,7 +41,7 @@ import { SensesTree } from './SensesTree';
 import { loadTerrain, Terrain } from './terrain';
 import { beamTexture, glowTexture, MAP_D, MAP_W, placeholderMapTexture } from './textures';
 import { mulberry32 } from './util';
-import { coreCenter, tablePoint, VR_MAP_SCALE } from '../vr/layout';
+import { coreCenter, VR_MAP_POSITION, VR_MAP_SCALE, VR_MAP_TILT } from '../vr/layout';
 import { ForestEnvironment } from './forest/ForestEnvironment';
 import { ForestScene } from './forest/ForestScene';
 import { InteractionManager, type PointerFrame } from './forest/interaction';
@@ -328,14 +329,32 @@ export class World {
     if (!this.vr) {
       this.diorama.scale.setScalar(1);
       this.diorama.position.set(0, 0, 0);
-      this.diorama.rotation.set(0, 0, 0);
+      this.diorama.quaternion.identity();
       return;
     }
-    // Centre the table on the park core: the diorama's own origin is shifted so the zones sit in front of the player.
-    const origin = tablePoint(new Vector3(0, 0, 0), this.core());
+    // The park core sits at the map position in front of the player; the map is tilted toward them about that point.
+    const rot = new Quaternion().setFromEuler(new Euler(VR_MAP_TILT, this.vrYaw, 0, 'YXZ'));
+    const shift = this.core().multiplyScalar(VR_MAP_SCALE).applyQuaternion(rot);
     this.diorama.scale.setScalar(VR_MAP_SCALE);
-    this.diorama.position.copy(this.vrPoint(origin));
-    this.diorama.rotation.set(0, this.vrYaw, 0);
+    this.diorama.position.copy(this.mapCenterWorld()).sub(shift);
+    this.diorama.quaternion.copy(rot);
+  }
+
+  /** Where the middle of the five zones is on the VR map (world coordinates). */
+  mapCenterWorld(): Vector3 {
+    return this.vrPoint(VR_MAP_POSITION);
+  }
+
+  /** A zone's place on the (tilted) VR map, in world coordinates. */
+  zoneWorld(id: GuardianId): Vector3 {
+    this.diorama.updateMatrixWorld(true);
+    const z = this.zones.get(id);
+    return this.diorama.localToWorld((z?.worldPosition ?? new Vector3()).clone());
+  }
+
+  /** Where the player started, in world coordinates (the centre of the forest they can walk in). */
+  vrCenter(): Vector3 {
+    return this.vrOrigin.clone();
   }
 
   /**
@@ -491,8 +510,9 @@ export class World {
 
     // Memorable moment: tell the app once (for the chime)
     const momentAt = cues.moment;
-    if (momentAt !== undefined && this.lastT < momentAt && t >= momentAt) {
-      this.onMoment?.(playing.guardian?.id ?? 'finale');
+    // (the chime of the moment is for the finale; in a scene the rewards come from what the visitor does)
+    if (momentAt !== undefined && this.lastT < momentAt && t >= momentAt && playing.guardian === null) {
+      this.onMoment?.('finale');
     }
     this.lastT = t;
 
@@ -501,6 +521,29 @@ export class World {
     } else if (this.mode === 'finale') {
       this.tree.update(t, cues, time, motion);
     }
+  }
+
+  /** Called every frame with where the viewer's head is (world coordinates): the sky travels with them. */
+  setViewer(pos: Vector3): void {
+    if (!this.forestRoot.visible) return;
+    this.forestRoot.updateMatrixWorld(true);
+    this.forest.follow(this.forestRoot.worldToLocal(pos.clone()));
+  }
+
+  /** The nearest point of the river to a point, in world coordinates (the water's sound comes from there). */
+  riverNearest(world: Vector3): Vector3 {
+    this.forestRoot.updateMatrixWorld(true);
+    return this.forestRoot.localToWorld(this.forest.riverNearest(this.forestRoot.worldToLocal(world.clone())));
+  }
+
+  /** The forest (and so the river) is what is being shown. */
+  get forestOn(): boolean {
+    return this.forestShown;
+  }
+
+  /** True once the visitor has done the activity of the scene that is playing (true when there is none). */
+  activityDone(): boolean {
+    return this.mode !== 'attraction' || (this.activeScene?.props.completed ?? true);
   }
 
   private sceneFor(guardian: Guardian): ForestScene {
@@ -583,7 +626,11 @@ export class World {
       tex.anisotropy = 8;
       this.textures.push(tex);
       this.mapMaterial.map = tex;
-      this.mapMaterial.color.set('#d6d6d6'); // the poster is light: tone it down under the golden sun
+      // The map's own colours also glow a little, so its text stays readable whatever the light does to the relief
+      this.mapMaterial.emissiveMap = tex;
+      this.mapMaterial.emissive.set('#ffffff');
+      this.mapMaterial.emissiveIntensity = 0.42;
+      this.mapMaterial.color.set('#cfcfcf');
       this.mapMaterial.needsUpdate = true;
       if (terrain) this.applyTerrain(terrain);
     } catch (error) {

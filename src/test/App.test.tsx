@@ -18,11 +18,11 @@ function setup(arFactory = () => new MockArAdapter({ scanDelayMs: 20 })) {
 }
 
 const press = (key: string) => act(() => void fireEvent.keyDown(window, { key }));
-const finishScene = (stage: () => FakeStage) =>
-  act(() => {
-    stage().clock?.seek(stage().clock?.duration ?? 0);
-    vi.advanceTimersByTime(1500);
-  });
+// The scene ends when its story has ended (and the activity is done): React schedules the return after that render.
+const finishScene = (stage: () => FakeStage) => {
+  act(() => void stage().clock?.seek(stage().clock?.duration ?? 0));
+  act(() => void vi.advanceTimersByTime(1500));
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -91,6 +91,24 @@ describe('Magic Mode, end to end', () => {
     expect(screen.queryByText(/Never eat plants/)).toBeNull();
     act(() => stage().clock?.seek(getGuardian('odzina').pitchBeats[1]!.at + 0.1));
     expect(screen.getByText(/Never eat plants you find in the forest/)).toBeTruthy();
+  });
+});
+
+describe('activities complete only when the visitor does them', () => {
+  it('a scene whose story is over waits for the activity, with a hint, and ends once it is done', () => {
+    const { stage } = setup();
+    fireEvent.click(screen.getByRole('button', { name: /Magic Mode/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Open Annele/ }));
+    stage().activityIsDone = false;
+    act(() => void vi.advanceTimersByTime(300)); // the scene notices the activity is not done (it polls)
+    act(() => void stage().clock?.seek(stage().clock?.duration ?? 0));
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(screen.getByText(/Do the activity to finish this stop/)).toBeTruthy();
+    expect(screen.queryByText('1 of 5 guardians awake')).toBeNull(); // still in the scene
+    stage().activityIsDone = true;
+    act(() => void vi.advanceTimersByTime(300)); // the scene notices (it polls)
+    act(() => void vi.advanceTimersByTime(1500));
+    expect(screen.getByText('1 of 5 guardians awake')).toBeTruthy();
   });
 });
 

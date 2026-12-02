@@ -44,6 +44,16 @@ export interface StageOptions {
   onSound?: (kind: SoundKind, index?: number) => void;
   /** A character starts a line; returns how long the placeholder voice lasts. */
   onSpeak?: (voice: string, text: string, clip?: string) => number;
+  /** Where the listener is and which way they face, and where the river is, every frame (for the sound of the water). */
+  onSpatial?: (s: SpatialAudio) => void;
+}
+
+export interface SpatialAudio {
+  listener: [number, number, number];
+  forward: [number, number, number];
+  river: [number, number, number];
+  /** The forest is what is being shown (the river only sounds then). */
+  active: boolean;
 }
 
 type FrameListener = () => void;
@@ -172,6 +182,10 @@ export class Stage implements StageApi {
     this.setView(() => fitView(this.camera, this.world.finaleBox(), 0, 0.36, 0.92, 0.8));
   }
 
+  activityDone(): boolean {
+    return this.world.activityDone();
+  }
+
   setReducedMotion(reduced: boolean): void {
     this.reducedMotion = reduced;
     this.snapNext = true;
@@ -213,7 +227,7 @@ export class Stage implements StageApi {
       playback: () => this.playback,
       exit: () => void session.end(),
     });
-    this.internalScene.add(this.vr.group, this.vr.inputGroup);
+    this.internalScene.add(this.vr.group, this.vr.hud, this.vr.inputGroup);
     session.addEventListener('end', this.onVrEnded);
 
     this.running = true;
@@ -230,11 +244,13 @@ export class Stage implements StageApi {
     const forward = new Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new Quaternion()));
     forward.y = 0;
     const yaw = forward.lengthSq() < 1e-6 ? 0 : Math.atan2(-forward.x, -forward.z);
-    // Without a floor reference, assume a standing eye height of 1.6 m (works the same seated: the table is just lower).
-    // (A runtime that claims a floor but reports the head near the floor, such as an emulator, gets the same estimate.)
-    const floorY = this.vrFloor && origin.y > 0.9 ? 0 : origin.y - 1.6;
+    // The scene is built for a standing eye height of 1.6 m. With a real floor and a standing head that is the floor
+    // itself; seated (or with no floor reference, or an emulator reporting the head near the floor) the world is
+    // lowered or raised so the table is still at the same height below your eyes.
+    const floorY = this.vrFloor && origin.y > 1.4 ? 0 : origin.y - 1.6;
     this.world.setVrAnchor(origin, yaw, floorY);
-    this.vr.setAnchor(origin, yaw, floorY);
+    this.vr.setAnchor(floorY);
+    this.vr.captureBase();
     this.vrAnchored = true;
   }
 
@@ -400,9 +416,29 @@ export class Stage implements StageApi {
     const progress = this.clock ? this.clock.time / dur : 0;
     const half = Math.tan((SCENE_FOV * Math.PI) / 360);
     const dist = Math.min(4.6, Math.max(2.7, 2.5 / (half * this.camera.aspect))) * (1 - 0.07 * progress * m);
-    this.camera.position.set(0.2 + Math.sin(this.time * 0.15) * 0.1 * m, 1.72 + Math.sin(this.time * 0.11) * 0.03 * m, TABLE.z - 0.15 + dist);
-    this.camera.lookAt(0.3, 0.9, TABLE.z - 0.1);
+    this.camera.position.set(0.2 + Math.sin(this.time * 0.15) * 0.1 * m, 1.8 + Math.sin(this.time * 0.11) * 0.03 * m, TABLE.z - 0.15 + dist);
+    this.camera.lookAt(0.3, 1.02, TABLE.z - 0.1);
     this.pos.copy(this.camera.position);
+  }
+
+  private readonly headPos = new Vector3();
+  private readonly headFwd = new Vector3();
+  private readonly headQuat = new Quaternion();
+
+  private viewer(): void {
+    const cam: Camera = this.vr ? this.renderer!.xr.getCamera() : (this.host?.camera ?? this.camera);
+    cam.updateMatrixWorld(true);
+    cam.getWorldPosition(this.headPos);
+    this.world.setViewer(this.headPos);
+    if (!this.opts.onSpatial) return;
+    this.headFwd.set(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(this.headQuat));
+    const river = this.world.riverNearest(this.headPos);
+    this.opts.onSpatial({
+      listener: [this.headPos.x, this.headPos.y, this.headPos.z],
+      forward: [this.headFwd.x, this.headFwd.y, this.headFwd.z],
+      river: [river.x, river.y, river.z],
+      active: this.world.forestOn,
+    });
   }
 
   private onForest(shown: boolean): void {
@@ -524,6 +560,9 @@ export class Stage implements StageApi {
       }
       this.camera.lookAt(this.look);
     }
+
+    // The viewer's head: the sky follows it, and the water's sound is placed relative to it
+    this.viewer();
 
     // Pointing: the headset's controllers, or the mouse / a finger on the screen
     const frames = this.pointer(dt);

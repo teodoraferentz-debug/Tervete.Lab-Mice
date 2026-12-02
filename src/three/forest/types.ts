@@ -7,7 +7,7 @@ import type { InteractionManager } from './interaction';
 export type Cues = Partial<Record<CueKind, number>>;
 
 /** Sounds the scenes ask for; the app maps them to the audio engine (muted = silent). */
-export type SoundKind = 'pick' | 'drop' | 'tick' | 'note' | 'chirp' | 'rustle' | 'whoosh' | 'chime' | 'knock' | 'pluck' | 'basket' | 'creak' | 'bell' | 'hop' | 'hover';
+export type SoundKind = 'pick' | 'drop' | 'tick' | 'note' | 'chirp' | 'rustle' | 'whoosh' | 'chime' | 'knock' | 'pluck' | 'basket' | 'creak' | 'bell' | 'hop' | 'hover' | 'snort' | 'squirrel' | 'snuffle' | 'thump' | 'peck';
 
 export interface SceneCtx {
   glow: Texture;
@@ -32,6 +32,8 @@ export interface PropSet {
   readonly group: Group;
   /** Everything that can be pointed at. */
   readonly items: Interactable[];
+  /** True once the visitor has done the activity (nothing completes by itself: the reward comes from what you do). */
+  readonly completed: boolean;
   /** t: seconds into the scene; time: wall seconds (for idle motion); motion: 0 when reduced motion. */
   update(t: number, cues: Cues, time: number, motion: number): void;
   /** Back to the starting state (called on every scene entry, so a replay is identical). */

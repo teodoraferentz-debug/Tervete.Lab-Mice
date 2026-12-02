@@ -47,6 +47,10 @@ export class FakeStage implements StageApi {
     if (this.failVr) throw new Error('no headset');
     this.vrActions = actions;
   }
+  activityDone(): boolean {
+    return this.activityIsDone;
+  }
+  activityIsDone = true;
   exitVr(): void {
     this.vrExits += 1;
   }

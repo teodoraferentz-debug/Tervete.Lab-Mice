@@ -95,7 +95,10 @@ export class AustinaProps extends BaseProps {
   private readonly sources: Array<{ obj: Group; sprite: Sprite; kind: SourceKind; phase: number }> = [];
   private readonly ripples: Ripple[] = [];
   private readonly aura: Mesh[] = [];
-  private arpeggio = -1;
+  /** The sounds of the forest the visitor has found, and the glow of each one's ring. */
+  private readonly found = new Set<SourceKind>();
+  private readonly ringLevel = [0, 0, 0];
+  private rewarded = false;
 
   constructor(ctx: SceneCtx) {
     super(ctx);
@@ -186,6 +189,7 @@ export class AustinaProps extends BaseProps {
         label,
         accent: color,
         onPress: () => {
+          this.found.add(kind);
           this.ctx.sound(sound, i);
           this.ripple(at.clone(), 1, color);
         },
@@ -271,23 +275,30 @@ export class AustinaProps extends BaseProps {
       s.sprite.scale.setScalar(0.34 * k);
     }
 
-    // The moment: the three sounds layer into rings above the forest, and a short phrase plays
-    const moment = cues.moment ?? Infinity;
-    const k = motion ? Math.min(1, Math.max(0, (t - moment) / 1.6)) : t >= moment ? 1 : 0;
-    const e = easeInOut(k);
+    // Each sound you find adds its ring of light above the forest: the three layer up as you discover them
     this.aura.forEach((ringMesh, i) => {
+      this.ringLevel[i] = this.ringLevel[i]! + (((this.found.has(this.sources[i]!.kind) ? 1 : 0) - this.ringLevel[i]!) * (motion ? 0.05 : 1));
+      const e = easeInOut(this.ringLevel[i]!);
       const pulse = 1 + Math.sin(time * 1.6 - i * 0.9) * 0.06 * motion;
       ringMesh.scale.setScalar((0.6 + e * 0.4) * pulse);
       (ringMesh.material as MeshBasicMaterial).opacity = e * (0.55 + Math.sin(time * 2 - i) * 0.15 * motion);
     });
-    if (t >= moment && this.arpeggio < 0) {
-      this.arpeggio = 0;
+    if (this.found.size === 3 && !this.rewarded) {
+      this.rewarded = true; // all three found: the layers sing together
       [0, 2, 4].forEach((n, i) => setTimeout(() => this.ctx.sound('note', n + i), i * 380));
     }
+    void t;
+    void cues;
+  }
+
+  get completed(): boolean {
+    return this.found.size >= 3;
   }
 
   protected onReset(): void {
-    this.arpeggio = -1;
+    this.found.clear();
+    this.ringLevel.fill(0);
+    this.rewarded = false;
     this.clavesHit = 0;
     for (const b of this.bars) {
       b.hit = 0;

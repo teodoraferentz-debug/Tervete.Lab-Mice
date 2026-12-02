@@ -210,7 +210,7 @@ Conținutul celor cinci zone urmează brief-ul întocmai. Ce urmează este scris
 | Tagline „Atklāj · Pēti · Sajūti", citit de pe panoul din ilustrația Figma | `content/brand.ts` |
 | Numele letone ale zonelor vin de pe atputa.lvm.lv; „Green Classroom" nu are nume leton publicat | `guardians.ts` |
 | Finala: text, durată (24 s) și faptul că arată mereu toți cei cinci gardieni | `pitchScript.ts` |
-| Revenire automată pe hartă la sfârșitul unei scene | `AttractionScene.tsx` |
+| Revenire pe hartă după scenă: doar când povestea s-a terminat ȘI vizitatorul a făcut activitatea (nu se completează singură) | `AttractionScene.tsx`, `PropSet.completed` |
 | Interfața în engleză (o singură limbă, fără sistem de localizare) | tot `src/` |
 
 ## Teste
@@ -285,6 +285,36 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
   addition for VR play, not one of the park's activities from the brief.
 - **Everything is pokeable**: lanterns (bell), trail sign (creak), ferns and young pines (rustle), stumps and rocks
   (knock), the guardian, the basket, every prop.
+
+### Walking, the river, the animals and "you do it" (latest round)
+
+- **Chest-height layout**: the workshop table's top is at 1.0 m, 0.95 m ahead (`propKit.ts` `TABLE`), props and
+  panels sit on or just above it, and the characters stand beside it. In Magic Mode the camera looks at about 1.0 m
+  from 1.8 m; in VR the floor is `local-floor` (or the head minus 1.6 m when the runtime reports no floor).
+- **A bigger world, no visible circle**: the forest is ~240 m of ground with 380 instanced trunks (9–85 m out, never
+  on the river), 260 shrubs, stones and litter; the sky and ground follow the viewer (`ForestEnvironment.follow`) so
+  the horizon is always misty forest. Fog (`FogExp2` 0.03) hides the edges.
+- **Locomotion in VR** (`VrRig.locomote`): the head's reference space is offset (`getOffsetReferenceSpace`), so the
+  whole scene stays put while you move through it. Left stick: smooth walking, relative to where you look; right
+  stick left/right: snap turn (30° steps, about the head); right stick pushed forward: a ray to the floor with a
+  ring marker, and releasing teleports you there (within the walkable area, `inside()`). The HUD follows the head lazily; the map and menu are world-fixed. Magic Mode has no walking.
+- **The map in VR** is a tilted lectern map (`layout.ts`: scale 0.24, 0.3 m below the eyes, 1.15 m ahead, tilt 1 rad
+  so it faces the eyes), with an emissive material so the printed text is legible in fog, and a pedestal.
+- **River** (`River.ts`): a winding ribbon (`RIVER_PATH`) with scrolling ripple normals, a glint layer, banks, stones
+  and reeds. `AudioEngine.startRiver` loops filtered noise through a HRTF `PannerNode` placed at the nearest point of
+  the river (`World.riverNearest`), and the `AudioListener` follows the head (`Stage.viewer` → `onSpatial` →
+  `AudioEngine.setSpatial`), so the water is louder and from the right side as you walk. It only sounds in the forest
+  scenes and fades with distance.
+- **Animals** (`Fauna.ts`): two roe deer by the river, a squirrel on a log, a hedgehog, a hare, a woodpecker on a
+  trunk, and a few birds overhead. They idle (head turn, ear flick, tail, pecking) and every one is pointable: a
+  press makes it hop, snort, chatter, snuffle, thump or peck. Their spots (`FAUNA_SPOTS`) are kept free of plants.
+  Animal species and sizes are our choice of typical Tērvete fauna, not taken from the brief.
+- **Activities do not complete themselves**: each prop set exposes `completed` (Sight: the leaf imprint pressed and the
+  ornament risen; Hearing: every sound source found; Taste: the necklace threaded; Smell: every scent landed; Touch: all
+  five hatches felt). The story clock still runs on its own (a presenter can still watch hands-off up to the reward
+  cue), but the scene ends, and returns to the map, only when the clock has ended **and** `activityDone()` is true. While
+  waiting, the caption shows a hint ("do the activity to continue" in the headset prompt and under the stage).
+  Covered by `src/test/forest.test.ts` (nothing completes unattended; five hatches complete Touch).
 
 ### Characters and zones (newer artwork)
 

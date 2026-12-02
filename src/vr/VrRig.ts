@@ -11,6 +11,7 @@ import {
   Object3D,
   Quaternion,
   Raycaster,
+  RingGeometry,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
@@ -31,7 +32,6 @@ import type { InteractionManager, PointerFrame, PointerSource } from '../three/f
 import { planks } from '../three/forest/propKit';
 import type { World } from '../three/World';
 import { CanvasPanel, FONTS, wrapLines, type PanelButton } from './CanvasPanel';
-import { tablePoint, VR_MAP_POSITION } from './layout';
 import type { VrActions } from './types';
 
 export interface Playback {
@@ -66,16 +66,29 @@ const LABEL_H = 0.1;
 const GOLD = '#e2aa18';
 const CREAM = '#f9f2de';
 const DARK = 'rgba(0,26,17,.9)';
+const UP = new Vector3(0, 1, 0);
+/** Walking: speed (m/s), snap-turn angle, the most you can wander from the clearing's centre, the teleport reach. */
+const WALK_SPEED = 1.5;
+const SNAP_TURN = Math.PI / 6;
+const WORLD_RADIUS = 55;
+const TELEPORT_REACH = 12;
+const wrapPi = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
  * Everything the wearer sees and touches that is not the scene itself, all drawn in 3D because the page's
  * HTML does not exist inside a headset: captions, the presenter prompt, zone labels you point at, a
  * floating menu, and the controller rays. Controls (Quest Touch):
- *   trigger  select what the ray points at
+ *   trigger  select what the ray points at / grab
  *   A / B    next / previous scene        X  menu        Y  sound
+ *   left stick  walk        right stick  turn (left / right, in steps) and, pushed forward, aim a teleport
+ * Captions and prompts float in front of you and follow your head gently; the map, its labels and the menu stay
+ * where they are in the clearing.
  */
 export class VrRig {
+  /** The map table, zone targets and the menu: fixed in the clearing (world coordinates). */
   readonly group = new Group();
+  /** Captions, prompt and title: they follow the player's head (lazily) as they walk. */
+  readonly hud = new Group();
   /** Controllers live in the headset's own coordinates, so they must not move with the anchored content. */
   readonly inputGroup = new Group();
   private readonly raycaster = new Raycaster();
@@ -97,7 +110,22 @@ export class VrRig {
     source: XRInputSource | null;
   }> = [];
   private readonly column: Mesh;
-  private readonly base: Mesh;
+  private readonly pedestalBase: Mesh;
+  private readonly marker: Mesh;
+  /** Walking state: where the reference space's origin is in the clearing, and how it is turned. */
+  private baseSpace: XRReferenceSpace | null = null;
+  private px = 0;
+  private pz = 0;
+  private pyaw = 0;
+  private floorY = 0;
+  private snapReady = true;
+  private teleporting = false;
+  private teleportTo: Vector3 | null = null;
+  private readonly hudPos = new Vector3();
+  private hudYaw = 0;
+  private hudStarted = false;
+  private readonly tmpHead = new Vector3();
+  private readonly tmpQuat = new Quaternion();
   private readonly padState = new Map<string, boolean>();
   private layout: Layout | null = null;
   private menuOpen = false;
@@ -111,25 +139,27 @@ export class VrRig {
 
     // The map stands on a round wooden table in the clearing (its height follows the real floor, see setAnchor).
     const wood = planks('#d9c3a8', 0.8, 2);
-    this.column = new Mesh(new CylinderGeometry(0.34, 0.46, 1, 20), wood);
-    this.base = new Mesh(new CylinderGeometry(0.85, 0.95, 0.06, 28), wood);
-    this.column.position.x = this.base.position.x = VR_MAP_POSITION.x;
-    this.column.position.z = this.base.position.z = VR_MAP_POSITION.z;
-    this.pedestal.add(this.column, this.base);
+    this.column = new Mesh(new CylinderGeometry(0.3, 0.42, 1, 20), wood);
+    this.pedestalBase = new Mesh(new CylinderGeometry(0.85, 0.95, 0.06, 28), wood);
+    this.pedestal.add(this.column, this.pedestalBase);
     this.group.add(this.pedestal);
 
-    for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken, this.menu]) this.group.add(p.mesh);
+    for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken]) this.hud.add(p.mesh);
+    this.group.add(this.menu.mesh);
     this.menu.mesh.visible = false;
 
+    // Where a teleport would land: a ring on the ground
+    this.marker = new Mesh(new RingGeometry(0.18, 0.26, 28), new MeshBasicMaterial({ color: '#9ad7e6', transparent: true, opacity: 0.85, depthTest: false }));
+    this.marker.rotation.x = -Math.PI / 2;
+    this.marker.renderOrder = 1003;
+    this.marker.visible = false;
+
     // Zone targets on the map: an invisible sphere to point at and a label above it.
-    const core = world.core();
     let n = 0;
     for (const g of GUARDIANS) {
       const zone = world.zones.get(g.id);
       if (!zone) continue;
-      const base3 = tablePoint(zone.worldPosition, core);
-      const hit = new Mesh(new SphereGeometry(0.1, 12, 8), new MeshBasicMaterial({ visible: false }));
-      hit.position.copy(base3).add(new Vector3(0, 0.12, 0));
+      const hit = new Mesh(new SphereGeometry(0.11, 12, 8), new MeshBasicMaterial({ visible: false }));
       hit.userData.zone = g.id;
       const canvas = document.createElement('canvas');
       canvas.width = 512;
@@ -139,7 +169,7 @@ export class VrRig {
       const label = new Sprite(new SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false }));
       label.renderOrder = 1001;
       // Labels sit at alternating heights so neighbouring zones do not hide each other.
-      label.position.copy(base3).add(new Vector3(0, 0.3 + (n++ % 2) * 0.11, 0));
+      label.userData.lift = 0.3 + (n++ % 2) * 0.11;
       label.scale.set(LABEL_W, LABEL_H, 1);
       this.group.add(hit, label);
       this.zoneProxies.push({ id: g.id, hit, label, texture, key: '' });
@@ -159,7 +189,7 @@ export class VrRig {
       ray.add(line);
       const grip = renderer.xr.getControllerGrip(i);
       grip.add(models.createControllerModel(grip));
-      this.inputGroup.add(ray, grip, dot);
+      this.inputGroup.add(ray, grip, dot, this.marker);
       const ctl = { ray, line, dot, hover: null as Hover | null, down: false, connected: false, source: null as XRInputSource | null };
       const onStart = () => {
         ctl.down = true;
@@ -193,18 +223,21 @@ export class VrRig {
 
   // ── per frame ──────────────────────────────────────────────────────────────
 
-  /** Moves everything to where the player stands, turned to face the way they face. */
-  setAnchor(origin: Vector3, yaw: number, floorY: number): void {
-    this.group.position.copy(origin);
-    this.group.rotation.set(0, yaw, 0);
-    // The map table reaches from the floor up to just under the map.
-    const floor = floorY - origin.y;
-    const top = VR_MAP_POSITION.y - 0.03;
-    const height = Math.max(0.3, top - floor);
+  /** Where the floor is: the map table stands on it, reaching up to just under the map. */
+  setAnchor(floorY: number): void {
+    this.floorY = floorY;
+    const c = this.deps.world.mapCenterWorld();
+    const top = c.y - 0.12;
+    const height = Math.max(0.3, top - floorY);
     this.column.scale.y = height;
-    this.column.position.y = floor + height / 2;
-    this.base.position.y = floor + 0.03;
+    this.column.position.set(c.x, floorY + height / 2, c.z);
+    this.pedestalBase.position.set(c.x, floorY + 0.03, c.z);
     this.group.updateMatrixWorld(true);
+  }
+
+  /** Remember the headset's own reference space, which walking and turning offset (call once, before moving). */
+  captureBase(): void {
+    this.baseSpace = this.deps.renderer.xr.getReferenceSpace() as XRReferenceSpace | null;
   }
 
   /** A short buzz on a controller (0 = left, 1 = right as the runtime numbers them). */
@@ -217,8 +250,9 @@ export class VrRig {
     }
   }
 
-  update(_dt: number, time: number): void {
+  update(dt: number, time: number): void {
     this.now = time;
+    this.followHud(dt);
     const { actions, world, playback } = this.deps;
     const state = actions.getState();
     const pb = playback();
@@ -245,6 +279,8 @@ export class VrRig {
         captionSpeaker = cap.speaker === 'mascot' ? g.name : 'In the park';
       }
       promptText = activePrompt(pb.beats, t)?.text ?? '';
+      // the story is over but the activity is not done: the scene waits for you
+      if (pb.clock.ended && !(world.activityDone?.() ?? true)) promptText = 'Do the activity to finish this stop (A skips it)';
       titleText = `${g.name} · ${g.senseLabel} · ${g.zone.name}`;
       const activityAt = g.pitchBeats.find((b) => b.cue === 'activity')?.at;
       if (g.safetyNote && activityAt !== undefined && t >= activityAt) noteText = g.safetyNote;
@@ -267,6 +303,7 @@ export class VrRig {
     this.drawAwaken(onMap && allVisited(state));
     this.drawMenu(state.muted);
     this.title.mesh.visible = !inScene; // in a scene the sign in the clearing is the title
+    this.placeZoneTargets();
     this.updateZoneLabels(onMap, state.visited);
     this.onMapNow = onMap;
   }
@@ -274,8 +311,9 @@ export class VrRig {
   dispose(): void {
     this.cleanups.forEach((c) => c());
     this.group.parent?.remove(this.group);
+    this.hud.parent?.remove(this.hud);
     this.inputGroup.parent?.remove(this.inputGroup);
-    for (const root of [this.group, this.inputGroup]) root.traverse((o) => {
+    for (const root of [this.group, this.hud, this.inputGroup]) root.traverse((o) => {
       const m = o as Mesh;
       m.geometry?.dispose();
       const mat = m.material as { map?: { dispose(): void }; dispose(): void } | undefined;
@@ -284,10 +322,143 @@ export class VrRig {
     });
   }
 
+  // ── head-locked HUD, zone targets, walking ───────────────────────────────
+
+  /** The HUD stays in front of the player, trailing their head gently: it turns only once they look well away. */
+  private followHud(dt: number): void {
+    const cam = this.deps.renderer.xr.getCamera();
+    const head = cam.getWorldPosition(this.tmpHead);
+    const fwd = new Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(this.tmpQuat));
+    fwd.y = 0;
+    const yaw = fwd.lengthSq() < 1e-6 ? this.hudYaw : Math.atan2(-fwd.x, -fwd.z);
+    if (!this.hudStarted) {
+      this.hudStarted = true;
+      this.hudPos.copy(head);
+      this.hudYaw = yaw;
+    }
+    this.hudPos.lerp(head, 1 - Math.exp(-dt * 6));
+    const diff = wrapPi(yaw - this.hudYaw);
+    const slack = 0.6;
+    if (Math.abs(diff) > slack) this.hudYaw += (diff - Math.sign(diff) * slack) * (1 - Math.exp(-dt * 6));
+    this.hud.position.copy(this.hudPos);
+    this.hud.rotation.set(0, this.hudYaw, 0);
+  }
+
+  /** The zones' targets and labels sit above their places on the (tilted) map. */
+  private placeZoneTargets(): void {
+    const world = this.deps.world;
+    for (const z of this.zoneProxies) {
+      const p = world.zoneWorld(z.id);
+      z.hit.position.copy(p).add(new Vector3(0, 0.14, 0));
+      z.label.position.copy(p).add(new Vector3(0, z.label.userData.lift as number, 0));
+    }
+  }
+
+  /** Puts the player back at the start position, facing the way they faced when the session began. */
+  recenter(): void {
+    this.px = this.pz = this.pyaw = 0;
+    this.applyOffset();
+  }
+
+  private applyOffset(): void {
+    const base = this.baseSpace;
+    if (!base || typeof XRRigidTransform === 'undefined') return;
+    // The reference space's origin is turned by -yaw and shifted by -R(-yaw)·P, so the head ends up at R(yaw)·b + P.
+    const q = new Quaternion().setFromAxisAngle(UP, -this.pyaw);
+    const t = new Vector3(-this.px, 0, -this.pz).applyQuaternion(q);
+    this.deps.renderer.xr.setReferenceSpace(base.getOffsetReferenceSpace(new XRRigidTransform({ x: t.x, y: 0, z: t.z, w: 1 }, { x: q.x, y: q.y, z: q.z, w: q.w })));
+  }
+
+  /**
+   * Walking: the left stick moves you (the way your head faces), the right stick turns you in steps, and pushing it
+   * forward aims a teleport (the ring shows where; let go to jump there). You can wander the whole forest.
+   */
+  private locomote(dt: number): void {
+    const session = this.deps.renderer.xr.getSession();
+    if (!session || !this.baseSpace) return;
+    const cam = this.deps.renderer.xr.getCamera();
+    const head = cam.getWorldPosition(this.tmpHead).clone();
+    const centre = this.deps.world.vrCenter();
+    let lx = 0;
+    let ly = 0;
+    let rx = 0;
+    let ry = 0;
+    session.inputSources.forEach((src) => {
+      const axes = src.gamepad?.axes;
+      if (!axes) return;
+      if (src.handedness === 'left') {
+        lx = axes[2] ?? 0;
+        ly = axes[3] ?? 0;
+      } else if (src.handedness === 'right') {
+        rx = axes[2] ?? 0;
+        ry = axes[3] ?? 0;
+      }
+    });
+    let moved = false;
+    const inside = (x: number, z: number) => Math.hypot(x - centre.x, z - centre.z) < WORLD_RADIUS;
+
+    if (Math.hypot(lx, ly) > 0.18) {
+      const fwd = new Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(this.tmpQuat));
+      fwd.y = 0;
+      if (fwd.lengthSq() > 1e-6) {
+        const yaw = Math.atan2(-fwd.x, -fwd.z);
+        const v = new Vector3(lx, 0, ly).applyAxisAngle(UP, yaw).multiplyScalar(WALK_SPEED * dt);
+        if (inside(head.x + v.x, head.z + v.z)) {
+          this.px += v.x;
+          this.pz += v.z;
+          head.add(v);
+          moved = true;
+        }
+      }
+    }
+
+    // Snap turn about the head, so you stay where you are
+    if (Math.abs(rx) > 0.75 && this.snapReady) {
+      this.snapReady = false;
+      const d = rx > 0 ? -SNAP_TURN : SNAP_TURN;
+      const rel = new Vector3(head.x - this.px, 0, head.z - this.pz).applyAxisAngle(UP, d);
+      this.px = head.x - rel.x;
+      this.pz = head.z - rel.z;
+      this.pyaw += d;
+      moved = true;
+    } else if (Math.abs(rx) < 0.3) this.snapReady = true;
+
+    // Teleport
+    const right = this.controllers.find((c) => c.source?.handedness === 'right');
+    if (ry < -0.65 && right) {
+      this.teleporting = true;
+      right.ray.updateMatrixWorld(true);
+      const o = new Vector3().setFromMatrixPosition(right.ray.matrixWorld);
+      const dir = new Vector3(0, 0, -1).applyQuaternion(right.ray.getWorldQuaternion(this.tmpQuat));
+      this.teleportTo = null;
+      if (dir.y < -0.04) {
+        const s = (this.floorY - o.y) / dir.y;
+        if (s > 0.3 && s < TELEPORT_REACH) {
+          const target = o.clone().addScaledVector(dir, s);
+          if (inside(target.x, target.z)) this.teleportTo = target;
+        }
+      }
+      this.marker.visible = this.teleportTo !== null;
+      if (this.teleportTo) this.marker.position.set(this.teleportTo.x, this.floorY + 0.02, this.teleportTo.z);
+    } else if (this.teleporting) {
+      this.teleporting = false;
+      this.marker.visible = false;
+      if (this.teleportTo) {
+        this.px += this.teleportTo.x - head.x;
+        this.pz += this.teleportTo.z - head.z;
+        moved = true;
+      }
+      this.teleportTo = null;
+    }
+    if (moved) this.applyOffset();
+  }
+
   // ── layout ─────────────────────────────────────────────────────────────────
 
   private applyLayout(mode: Layout): void {
     if (mode === this.layout) return;
+    // Going between the map and a scene is a scene cut: you are put back at the start, facing the table
+    if (this.layout !== null) this.recenter();
     this.layout = mode;
     if (mode === 'map') {
       this.caption.mesh.position.set(0, 0.34, -1.6);
@@ -470,8 +641,10 @@ export class VrRig {
    * through the interaction manager. Returns the scene's pointer frames (the scene shows captions from them).
    */
   point(dt: number, interaction: InteractionManager): PointerFrame[] {
+    this.locomote(dt);
     // Targets are aimed at before the renderer has updated them this frame, so bring their matrices current.
     this.group.updateMatrixWorld(true);
+    this.hud.updateMatrixWorld(true);
     const targets = this.targets(this.onMapNow);
     const origin = new Vector3();
     const dir = new Vector3();
@@ -583,16 +756,15 @@ export class VrRig {
   toggleMenu(): void {
     this.menuOpen = !this.menuOpen;
     if (!this.menuOpen) return;
-    // Open it in front of the player, a little to the left, turned toward them.
+    // Open it in front of the player, a little to the left, turned toward them, and leave it there.
     const cam: Camera = this.deps.renderer.xr.getCamera();
     const head = cam.getWorldPosition(new Vector3());
     const forward = new Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new Quaternion()));
     forward.y = 0;
     forward.normalize();
-    const left = new Vector3().crossVectors(new Vector3(0, 1, 0), forward).normalize();
+    const left = new Vector3().crossVectors(UP, forward).normalize();
     const world = head.clone().addScaledVector(forward, 0.8).addScaledVector(left, 0.3).setY(head.y - 0.05);
-    this.menu.mesh.position.copy(this.group.worldToLocal(world.clone()));
-    this.group.updateMatrixWorld(true);
+    this.menu.mesh.position.copy(world);
     this.menu.mesh.lookAt(head.x, world.y, head.z);
     this.menu.invalidate();
   }

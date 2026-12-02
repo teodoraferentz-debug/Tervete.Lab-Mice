@@ -6,7 +6,7 @@ import { assetUrl } from '../content/assets';
  * Final recordings can replace it later (public/assets/audio/README.md).
  * Mute silences everything immediately. Nothing plays before a user gesture.
  */
-export type SoundKind = 'pick' | 'drop' | 'tick' | 'note' | 'chirp' | 'rustle' | 'whoosh' | 'chime' | 'knock' | 'pluck' | 'basket' | 'creak' | 'bell' | 'hop' | 'hover';
+export type SoundKind = 'pick' | 'drop' | 'tick' | 'note' | 'chirp' | 'rustle' | 'whoosh' | 'chime' | 'knock' | 'pluck' | 'basket' | 'creak' | 'bell' | 'hop' | 'hover' | 'snort' | 'squirrel' | 'snuffle' | 'thump' | 'peck';
 
 interface Voice {
   base: number;
@@ -45,6 +45,8 @@ export class AudioEngine {
   private readonly clips = new Map<string, AudioBuffer>();
   private readonly loading = new Map<string, Promise<void>>();
   private voiceNow: AudioBufferSourceNode | null = null;
+  /** The river: a looping water sound placed in 3D at the nearest point of the river. */
+  private river: { panner: PannerNode; gain: GainNode } | null = null;
   private muted = false;
 
   get supported(): boolean {
@@ -65,6 +67,7 @@ export class AudioEngine {
     master.connect(ctx.destination);
     this.master = master;
     this.startWind(ctx, master);
+    this.startRiver(ctx, master);
     this.scheduleBird();
     this.scheduleAmbience();
   }
@@ -152,6 +155,25 @@ export class AudioEngine {
         break;
       case 'hover':
         this.blip('sine', 1700, 1900, 0.03, 0.025);
+        break;
+      case 'snort':
+        this.noise(0.28, 'bandpass', 500, 280, 0.2);
+        this.blip('sawtooth', 130, 90, 0.2, 0.05);
+        break;
+      case 'squirrel':
+        // a rapid, scolding chatter
+        for (let i = 0; i < 9; i++) setTimeout(() => this.blip('square', 2400 + (i % 3) * 260, 1900, 0.035, 0.05), i * 70);
+        break;
+      case 'snuffle':
+        for (let i = 0; i < 4; i++) setTimeout(() => this.noise(0.1, 'bandpass', 1500, 2400, 0.1), i * 140);
+        break;
+      case 'thump':
+        this.blip('sine', 110, 55, 0.14, 0.3);
+        setTimeout(() => this.blip('sine', 100, 50, 0.14, 0.26), 120);
+        break;
+      case 'peck':
+        // a woodpecker's drumming: a fast burst of dry knocks
+        for (let i = 0; i < 9; i++) setTimeout(() => this.blip('square', 1500, 600, 0.022, 0.07), i * 56);
         break;
       case 'whoosh':
         this.noise(1.1, 'bandpass', 300, 1400, 0.12);
@@ -348,6 +370,95 @@ export class AudioEngine {
     src.connect(filter).connect(gain).connect(out);
     src.start();
     lfo.start();
+  }
+
+  /**
+   * Running water: pink-ish noise through a band that rushes (slowly swelling) and a bright sparkle, played from a
+   * point in space, so it is louder and clearer as you walk toward the river and fades as you walk away.
+   */
+  private startRiver(ctx: AudioContext, out: AudioNode): void {
+    const length = ctx.sampleRate * 4;
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + white * 0.099046;
+      b1 = 0.963 * b1 + white * 0.2965164;
+      b2 = 0.57 * b2 + white * 1.0526913;
+      data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.11;
+    }
+    // (the loop's end meets its start: cross-fade a short stretch so there is no click)
+    const fade = Math.floor(ctx.sampleRate * 0.05);
+    for (let i = 0; i < fade; i++) data[length - fade + i] = data[length - fade + i]! * (1 - i / fade) + data[i]! * (i / fade);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const rush = ctx.createBiquadFilter();
+    rush.type = 'bandpass';
+    rush.frequency.value = 650;
+    rush.Q.value = 0.55;
+    const rushGain = ctx.createGain();
+    rushGain.gain.value = 0.55;
+    const sparkle = ctx.createBiquadFilter();
+    sparkle.type = 'highpass';
+    sparkle.frequency.value = 2600;
+    const sparkleGain = ctx.createGain();
+    sparkleGain.gain.value = 0.2;
+    for (const [rate, depth, target] of [
+      [0.31, 0.22, rushGain.gain],
+      [1.1, 0.09, sparkleGain.gain],
+    ] as const) {
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = rate;
+      const d = ctx.createGain();
+      d.gain.value = depth;
+      lfo.connect(d).connect(target);
+      lfo.start();
+    }
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    const panner = ctx.createPanner();
+    panner.panningModel = 'HRTF';
+    panner.distanceModel = 'inverse';
+    panner.refDistance = 3.5;
+    panner.rolloffFactor = 1.15;
+    panner.maxDistance = 140;
+    src.connect(rush).connect(rushGain).connect(gain);
+    src.connect(sparkle).connect(sparkleGain).connect(gain);
+    gain.connect(panner).connect(out);
+    src.start();
+    this.river = { panner, gain };
+  }
+
+  /** Where the listener is and faces, and where the river is (every frame); the water only sounds in the forest. */
+  setSpatial(s: { listener: readonly number[]; forward: readonly number[]; river: readonly number[]; active: boolean }): void {
+    const ctx = this.ctx;
+    const river = this.river;
+    if (!ctx || !river) return;
+    const L = ctx.listener;
+    const [x, y, z] = s.listener as [number, number, number];
+    const [fx, fy, fz] = s.forward as [number, number, number];
+    if (L.positionX) {
+      L.positionX.value = x;
+      L.positionY.value = y;
+      L.positionZ.value = z;
+      L.forwardX.value = fx;
+      L.forwardY.value = fy;
+      L.forwardZ.value = fz;
+      L.upX.value = 0;
+      L.upY.value = 1;
+      L.upZ.value = 0;
+    } else {
+      (L as unknown as { setPosition(a: number, b: number, c: number): void }).setPosition(x, y, z);
+      (L as unknown as { setOrientation(...a: number[]): void }).setOrientation(fx, fy, fz, 0, 1, 0);
+    }
+    river.panner.positionX.value = s.river[0]!;
+    river.panner.positionY.value = 0.3;
+    river.panner.positionZ.value = s.river[2]!;
+    river.gain.gain.setTargetAtTime(s.active ? 1 : 0, ctx.currentTime, 0.4);
   }
 
   /** Now and then: a gust through the pines, or a woodpecker far away. */

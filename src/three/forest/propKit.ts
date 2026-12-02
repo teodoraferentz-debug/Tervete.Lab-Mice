@@ -34,7 +34,8 @@ import { loadMap } from './loaders';
 import { canvasTexture } from './procedural';
 
 /** Where the table stands, in front of the player (metres, player at the origin facing -Z). */
-export const TABLE = { x: 0, z: -1.15, top: 0.86, width: 1.7, depth: 0.76 };
+/** Chest height: the things you work with are straight ahead of you, not down by your knees. */
+export const TABLE = { x: 0, z: -0.95, top: 1.0, width: 1.7, depth: 0.76 };
 
 /** Local position on the tabletop (u = left/right, v = near/far) as a scene position. */
 export function onTable(u: number, v: number, lift = 0): Vector3 {

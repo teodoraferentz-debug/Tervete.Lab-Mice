@@ -4,7 +4,7 @@ import { GUARDIANS } from '../content/guardians';
 import { PITCH } from '../content/pitchScript';
 import { ExperienceController } from '../experience/ExperienceController';
 import { SceneClock } from '../experience/SceneClock';
-import { coreCenter, tablePoint } from '../vr/layout';
+import { coreCenter } from '../vr/layout';
 import { VrRig, type Playback } from '../vr/VrRig';
 import { InteractionManager } from '../three/forest/interaction';
 import type { World } from '../three/World';
@@ -31,7 +31,18 @@ function setup(sceneState: 'map' | 'story' = 'map') {
   const zones = new Map(
     GUARDIANS.map((g, i) => [g.id, { worldPosition: new Vector3(-2 + i, 0, -1 + (i % 2)) }]),
   );
-  const world = { zones, mode: 'map', diorama: { visible: true }, core: () => coreCenter([...zones.values()].map((z) => z.worldPosition)) } as unknown as World & { mode: string };
+  // The map table in front of the player: a zone's place on it is its map position, lifted and moved ahead.
+  const zoneWorld = (id: string) => (zones.get(id as never)?.worldPosition ?? new Vector3()).clone().multiplyScalar(0.3).add(new Vector3(0, 0.6, -1.2));
+  const world = {
+    zones,
+    mode: 'map',
+    diorama: { visible: true },
+    core: () => coreCenter([...zones.values()].map((z) => z.worldPosition)),
+    zoneWorld,
+    mapCenterWorld: () => new Vector3(0, 0.6, -1.2),
+    vrCenter: () => new Vector3(),
+    activityDone: () => true,
+  } as unknown as World & { mode: string };
   const controller = new ExperienceController();
   controller.enterMagic();
   let playback: Playback | null = null;
@@ -50,7 +61,7 @@ function setup(sceneState: 'map' | 'story' = 'map') {
     rig.update(0.016, time);
     rig.point(0.016, interaction);
   };
-  return { step, rig, controller, controllers, world, exit, startScene, guardian, getPlayback: () => playback };
+  return { step, rig, controller, controllers, world, exit, startScene, guardian, zoneWorld, getPlayback: () => playback };
 }
 
 /** Aims a controller's ray at a point. */
@@ -64,18 +75,18 @@ describe('VrRig (the headset UI)', () => {
   it('shows the map caption and progress, and the map labels', () => {
     const { step, rig } = setup();
     step(1);
-    const panels = rig.group.children.filter((c) => (c.userData.panel as unknown) !== undefined);
-    expect(panels.length).toBe(6);
+    const panels = [...rig.hud.children, ...rig.group.children].filter((c) => (c.userData.panel as unknown) !== undefined);
+    expect(panels.length).toBe(6); // caption, prompt, title, note, awaken (they follow your head) and the menu (it stays put)
+    expect(rig.hud.children.length).toBe(5);
     expect(rig.group.children.filter((c) => (c as { isSprite?: boolean }).isSprite).length).toBe(5);
   });
 
   it('keeps the zone labels small (about a third of a metre) and enlarges only the one pointed at', () => {
-    const { step, rig, controllers } = setup();
+    const { step, rig, controllers, zoneWorld } = setup();
     step(1);
     const sprites = rig.group.children.filter((c) => (c as { isSprite?: boolean }).isSprite);
     for (const s of sprites) expect(s.scale.x).toBeCloseTo(0.34, 5);
-    const zones = [...Array(5).keys()].map((i) => new Vector3(-2 + i, 0, -1 + (i % 2)));
-    const aimAt = tablePoint(zones[0]!, coreCenter(zones)).add(new Vector3(0, 0.12, 0));
+    const aimAt = zoneWorld(GUARDIANS[0]!.id).add(new Vector3(0, 0.14, 0));
     aim(controllers[0]!, new Vector3(0.1, -0.2, 0), aimAt);
     step(1.1); // finds what is pointed at
     step(1.2); // and the label reacts on the next frame
@@ -85,12 +96,10 @@ describe('VrRig (the headset UI)', () => {
   });
 
   it('pointing at a zone and pulling the trigger opens that guardian', () => {
-    const { step, controller, controllers } = setup();
+    const { step, controller, controllers, zoneWorld } = setup();
     step(1);
     const target = GUARDIANS[2]!;
-    const zones = [...Array(5).keys()].map((i) => new Vector3(-2 + i, 0, -1 + (i % 2)));
-    const zoneWorld = tablePoint(new Vector3(-2 + 2, 0, -1 + 0), coreCenter(zones)).add(new Vector3(0, 0.12, 0));
-    aim(controllers[1]!, new Vector3(0.1, -0.2, 0), zoneWorld);
+    aim(controllers[1]!, new Vector3(0.1, -0.2, 0), zoneWorld(target.id).add(new Vector3(0, 0.14, 0)));
     step(1.1);
     controllers[1]!.dispatchEvent({ type: 'selectstart' } as never);
     expect(controller.getState().scene).toBe(target.id);
@@ -155,7 +164,7 @@ describe('VrRig (the headset UI)', () => {
     step(0.5); // map arrangement first
     startScene();
     const pb = getPlayback()!;
-    const caption = rig.group.children.find((c) => c.userData.panel && Math.abs((c.userData.panel as { widthM: number }).widthM - 1.5) < 1e-6 && (c.userData.panel as { heightM: number }).heightM === 0.32)!;
+    const caption = rig.hud.children.find((c) => c.userData.panel && Math.abs((c.userData.panel as { widthM: number }).widthM - 1.5) < 1e-6 && (c.userData.panel as { heightM: number }).heightM === 0.32)!;
     const mapY = caption.position.y;
     expect(mapY).toBeGreaterThan(0); // above the map table
     pb.clock.seek(25);

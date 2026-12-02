@@ -66,6 +66,7 @@ export class SkatsProps extends BaseProps {
   private magnifierHeld = false;
   private imprints = 0;
   private risen = 0;
+  private riseAt: number | null = null;
   private pressing = false;
   private inspected: Inspectable | null = null;
 
@@ -264,6 +265,10 @@ export class SkatsProps extends BaseProps {
     this.group.add(contactShadowAt(shadow, onTable(0.68, 0.2, 0.0021), 0.22, 0.2));
   }
 
+  get completed(): boolean {
+    return this.risen >= 1;
+  }
+
   /** The caption the scene should float next to something (the magnifier's reading, or null). */
   callout(): { text: string; at: Vector3 } | null {
     if (!this.inspected) return null;
@@ -357,10 +362,9 @@ export class SkatsProps extends BaseProps {
       if (item) item.hint = true;
     }
 
-    // The moment: the ornament rises and glows amber, showing its leaf print
-    const moment = cues.moment ?? Infinity;
-    if (t >= moment && this.imprints === 0) this.imprint('maple');
-    const k = motion ? Math.min(1, Math.max(0, (t - moment) / 2.2)) : t >= moment ? 1 : 0;
+    // The reward comes from you: once a leaf has left its print in the dough, the ornament rises and glows amber
+    if (this.imprints > 0 && this.riseAt === null) this.riseAt = t;
+    const k = this.riseAt === null ? 0 : motion ? Math.min(1, Math.max(0, (t - this.riseAt) / 2.2)) : 1;
     if (k !== this.risen) {
       const was = this.risen;
       this.risen = k;
@@ -392,6 +396,7 @@ export class SkatsProps extends BaseProps {
     this.touched.clear();
     this.imprints = 0;
     this.risen = 0;
+    this.riseAt = null;
     this.pressing = false;
     this.magnifierHeld = false;
     this.inspected = null;

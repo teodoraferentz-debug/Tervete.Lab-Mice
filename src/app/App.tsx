@@ -78,6 +78,8 @@ export function App({ stageFactory = defaultStageFactory, arFactory = createArAd
   const onSound = useCallback<NonNullable<StageOptions['onSound']>>((kind, index) => audio.play(kind, index), [audio]);
   const onSpeak = useCallback<NonNullable<StageOptions['onSpeak']>>((voice, text, clip) => audio.speak(voice, text, clip), [audio]);
 
+  const onSpatial = useCallback<NonNullable<StageOptions['onSpatial']>>((s) => audio.setSpatial(s), [audio]);
+
   // Entering a headset needs the browser's permission prompt, so it starts straight from the button press.
   const enterVr = useCallback(async () => {
     audio.start();
@@ -108,6 +110,7 @@ export function App({ stageFactory = defaultStageFactory, arFactory = createArAd
       onVrEnd={controller.vrEnded}
       onSound={onSound}
       onSpeak={onSpeak}
+      onSpatial={onSpatial}
       arLayerRef={arLayerRef}
       onStage={setStage}
       cameraVisible={cameraVisible}

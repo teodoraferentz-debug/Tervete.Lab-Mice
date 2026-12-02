@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useClockVersion } from '../app/hooks';
 import { BottomStack } from '../components/BottomStack';
 import { PropPrompt } from '../components/PropPrompt';
@@ -39,17 +39,19 @@ export function AttractionScene({ guardian, state, controller }: Props) {
     stage?.playAttraction(guardian, clock);
   }, [stage, guardian, clock]);
 
-  // When the timeline ends, hold a moment, then return to the map and light the zone.
+  // The scene ends when its story has ended AND the visitor has done the activity (nothing completes by itself).
+  // If the story is over first, it waits here (a hint says so); the presenter can still skip with Next.
+  const [done, setDone] = useState(() => stage?.activityDone() ?? true);
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const off = clock.subscribe(() => {
-      if (clock.ended && timer === undefined) timer = setTimeout(controller.completeScene, RETURN_DELAY_MS);
-    });
-    return () => {
-      off();
-      if (timer !== undefined) clearTimeout(timer);
-    };
-  }, [clock, controller]);
+    const poll = setInterval(() => setDone(stage?.activityDone() ?? true), 250);
+    return () => clearInterval(poll);
+  }, [stage, clock]);
+  const finished = clock.ended && done;
+  useEffect(() => {
+    if (!finished) return;
+    const timer = setTimeout(controller.completeScene, RETURN_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [finished, controller]);
 
   const t = clock.time;
   const caption = activeCaption(guardian.pitchBeats, t)?.beat;
@@ -79,6 +81,7 @@ export function AttractionScene({ guardian, state, controller }: Props) {
 
       <BottomStack>
         {showSafety ? <p className="safety-note">{guardian.safetyNote}</p> : null}
+        {clock.ended && !done ? <p className="safety-note safety-note--wait">Do the activity to finish this stop. (Presenter: Next skips it.)</p> : null}
         {prompt ? <PropPrompt label="Presenter" text={prompt.text} detail={guardian.propCue} accent={accent} /> : null}
         {caption ? (
           <Subtitles

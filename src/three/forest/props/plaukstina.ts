@@ -1,6 +1,6 @@
 import { AdditiveBlending, BoxGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { easeInOut } from '../../util';
+import { easeInOut, easeOutBack } from '../../util';
 import { handprintTexture, swatchTexture, type Swatch } from '../procedural';
 import type { Interactable } from '../interaction';
 import { contactShadow, matte, mesh, planks, shadowTexture } from '../propKit';
@@ -27,11 +27,11 @@ interface Hatch {
 }
 
 const HATCHES: Array<{ kind: Swatch; name: string; feel: string; x: number; y: number }> = [
-  { kind: 'bark', name: 'Bark', feel: 'rough', x: -0.42, y: 1.27 },
-  { kind: 'cones', name: 'Cones', feel: 'bumpy', x: 0, y: 1.27 },
-  { kind: 'moss', name: 'Moss', feel: 'soft', x: 0.42, y: 1.27 },
-  { kind: 'sand', name: 'Sand', feel: 'grainy', x: -0.21, y: 0.87 },
-  { kind: 'wood', name: 'Wood', feel: 'smooth', x: 0.21, y: 0.87 },
+  { kind: 'bark', name: 'Bark', feel: 'rough', x: -0.42, y: 1.47 },
+  { kind: 'cones', name: 'Cones', feel: 'bumpy', x: 0, y: 1.47 },
+  { kind: 'moss', name: 'Moss', feel: 'soft', x: 0.42, y: 1.47 },
+  { kind: 'sand', name: 'Sand', feel: 'grainy', x: -0.21, y: 1.07 },
+  { kind: 'wood', name: 'Wood', feel: 'smooth', x: 0.21, y: 1.07 },
 ];
 
 /**
@@ -46,7 +46,7 @@ export class PlaukstinaProps extends BaseProps {
   private readonly print: Sprite;
   private readonly trail: Mesh[] = [];
   private bloom = 0;
-  private autoNext = 0;
+  private bloomT = 0;
 
   constructor(ctx: SceneCtx) {
     super(ctx);
@@ -55,8 +55,8 @@ export class PlaukstinaProps extends BaseProps {
 
     // panel: a board on two posts, tilted back a little
     this.panel.position.copy(PANEL);
-    this.panel.add(mesh(new RoundedBoxGeometry(1.3, 0.96, 0.07, 3, 0.012), planks('#d2b28c', 0.8, 0.8), 0, 1.07, 0));
-    for (const sx of [-1, 1]) this.panel.add(mesh(new BoxGeometry(0.09, 1.2, 0.09), planks('#bf9d78', 0.3, 1.4), sx * 0.58, 0.6, -0.07));
+    this.panel.add(mesh(new RoundedBoxGeometry(1.3, 0.96, 0.07, 3, 0.012), planks('#d2b28c', 0.8, 0.8), 0, 1.27, 0));
+    for (const sx of [-1, 1]) this.panel.add(mesh(new BoxGeometry(0.09, 1.4, 0.09), planks('#bf9d78', 0.3, 1.4), sx * 0.58, 0.7, -0.07));
     this.panel.rotation.x = TILT;
     this.group.add(this.panel);
     const shadow = contactShadow(shadowTexture(), 1.8, 0.9, 0.5);
@@ -94,7 +94,7 @@ export class PlaukstinaProps extends BaseProps {
 
     this.print = new Sprite(new SpriteMaterial({ map: handprintTexture('#ffd27a'), transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, fog: false }));
     this.print.scale.setScalar(0.1);
-    this.print.position.set(PANEL.x, 1.07, PANEL.z + 0.14);
+    this.print.position.set(PANEL.x, 1.27, PANEL.z + 0.14);
     this.group.add(this.print);
 
     // sensory trail on the ground in front of the panel (appears at the moment)
@@ -106,7 +106,8 @@ export class PlaukstinaProps extends BaseProps {
       tile.receiveShadow = true;
       this.trail.push(tile);
       this.group.add(tile);
-      this.appear(tile, i * 0.25, 'moment');
+      tile.visible = false; // the trail appears when you have felt all five
+      tile.scale.setScalar(0.0001);
     });
   }
 
@@ -116,27 +117,14 @@ export class PlaukstinaProps extends BaseProps {
     if (h.goal > 0.5) h.everOpened = true;
   }
 
+  get completed(): boolean {
+    return this.bloom > 0;
+  }
+
   protected tick(t: number, cues: Cues, time: number, motion: number): void {
     this.gateway.update(time, motion);
     const dt = 1 / 60;
     const activity = cues.activity ?? Infinity;
-    const moment = cues.moment ?? Infinity;
-
-    // The moment: the hatches that are still shut open one after another
-    if (t >= moment && this.autoNext >= 0) {
-      const due = Math.floor((t - moment) / 0.45) + 1;
-      while (this.autoNext < due) {
-        const h = this.hatches.find((x) => !x.everOpened);
-        if (!h) {
-          this.autoNext = -1;
-          break;
-        }
-        h.goal = 1;
-        h.everOpened = true;
-        this.ctx.sound('knock');
-        this.autoNext++;
-      }
-    }
 
     const untouched = !this.hatches.some((x) => x.everOpened);
     let everyOpen = true;
@@ -154,7 +142,10 @@ export class PlaukstinaProps extends BaseProps {
       this.bloom = 0.0001;
       this.ctx.sound('chime', 3);
     }
-    if (this.bloom > 0) this.bloom = Math.min(1, this.bloom + dt / 1.4);
+    if (this.bloom > 0) {
+      this.bloom = Math.min(1, this.bloom + dt / 1.4);
+      this.bloomT += dt;
+    }
     const e = easeInOut(this.bloom);
     this.print.scale.setScalar(0.1 + e * 0.75);
     (this.print.material as SpriteMaterial).opacity = e * (0.55 + Math.sin(time * 2.2) * 0.12 * motion);
@@ -163,6 +154,9 @@ export class PlaukstinaProps extends BaseProps {
       h.mat.emissiveIntensity = (this.bloom > 0 ? Math.max(0, Math.sin(time * 2.4 - i * 0.9)) * e : 0) * 0.55;
     });
     this.trail.forEach((tile, i) => {
+      const grow = Math.min(1, Math.max(0, (this.bloomT - 0.6 - i * 0.25) / 0.55));
+      tile.visible = grow > 0;
+      tile.scale.setScalar(Math.max(0.0001, easeOutBack(grow)));
       const m = tile.material as MeshStandardMaterial;
       m.emissive.set('#ffb25a');
       m.emissiveIntensity = tile.visible ? Math.max(0, Math.sin(time * 2.4 - i * 0.9)) * 0.35 : 0;
@@ -171,7 +165,11 @@ export class PlaukstinaProps extends BaseProps {
 
   protected onReset(): void {
     this.bloom = 0;
-    this.autoNext = 0;
+    this.bloomT = 0;
+    this.trail.forEach((tile) => {
+      tile.visible = false;
+      tile.scale.setScalar(0.0001);
+    });
     for (const h of this.hatches) {
       h.open = h.goal = 0;
       h.everOpened = false;

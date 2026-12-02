@@ -66,6 +66,8 @@ export abstract class BaseProps implements PropSet {
     this.tick(t, cues, time, motion);
   }
 
+  abstract get completed(): boolean;
+
   protected abstract tick(t: number, cues: Cues, time: number, motion: number): void;
 
   reset(): void {

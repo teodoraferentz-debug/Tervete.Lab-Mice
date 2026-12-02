@@ -34,7 +34,6 @@ export class OdzinaProps extends BaseProps {
   private readonly glows: Sprite[] = [];
   private readonly slotLocal: Vector3[] = [];
   private riseStart: number | null = null;
-  private autoNext = 0;
 
   constructor(ctx: SceneCtx) {
     super(ctx);
@@ -143,11 +142,6 @@ export class OdzinaProps extends BaseProps {
     return this.slotLocal[slot]!.clone().add(this.neck.position).add(new Vector3(0, lift, 0));
   }
 
-  private nextFree(): number {
-    for (let i = 0; i < SLOTS; i++) if (!this.beads.some((b) => b.slot === i)) return i;
-    return -1;
-  }
-
   /** Let go near the string and the bead threads on; elsewhere on the table it simply rests. */
   private dropped(bead: Bead, world: Vector3): boolean {
     const local = this.group.worldToLocal(world.clone());
@@ -181,26 +175,14 @@ export class OdzinaProps extends BaseProps {
     });
   }
 
+  get completed(): boolean {
+    return this.riseStart !== null;
+  }
+
   protected tick(t: number, cues: Cues, time: number, motion: number): void {
     this.gateway.update(time, motion);
     const activity = cues.activity ?? Infinity;
     for (const b of this.beads) if (b.slot < 0) b.item.hint = t >= activity + 2.5 && this.isShown(b.obj);
-
-    // The moment: the remaining beads thread themselves, one by one
-    const moment = cues.moment ?? Infinity;
-    if (t >= moment && this.autoNext >= 0) {
-      const due = Math.floor((t - moment) / 0.35) + 1;
-      while (this.autoNext < due) {
-        const bead = this.beads.find((b) => b.slot < 0);
-        const free = this.nextFree();
-        if (!bead || free < 0) {
-          this.autoNext = -1;
-          break;
-        }
-        this.thread(bead, free);
-        this.autoNext++;
-      }
-    }
 
     // Complete: the necklace lifts and glows
     const done = this.beads.filter((b) => b.slot >= 0).length >= SLOTS && this.beads.every((b) => b.slot < 0 || b.attached);
@@ -233,7 +215,6 @@ export class OdzinaProps extends BaseProps {
 
   protected onReset(): void {
     this.riseStart = null;
-    this.autoNext = 0;
     this.neck.position.copy(onTable(0, -0.12, 0));
     for (const b of this.beads) {
       b.slot = -1;

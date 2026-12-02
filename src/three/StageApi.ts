@@ -21,6 +21,8 @@ export interface StageApi {
   /** Starts a headset session (call from a user gesture). Rejects if VR cannot start. */
   enterVr(actions: VrActions): Promise<void>;
   exitVr(): void;
+  /** The visitor has done the activity of the scene playing (a scene waits for it before it ends). */
+  activityDone(): boolean;
   setReducedMotion(reduced: boolean): void;
   dispose(): void;
 }

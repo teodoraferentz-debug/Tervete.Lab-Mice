@@ -25,7 +25,9 @@ import {
   type Scene,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Fauna, FAUNA_SPOTS } from './Fauna';
 import type { Interactable } from './interaction';
+import { River } from './River';
 import { SPOTS as MUSHROOM_SPOTS } from './mushrooms';
 import { coneGeometry } from './propKit';
 import { leafGeometry, leafTexture, type LeafKind } from './procedural';
@@ -36,8 +38,11 @@ import { cloneModel, loadMap, loadModel, loadSky } from './loaders';
 
 /** The mist at the horizon, matched to the skybox so the ground melts into the photographed forest. */
 export const MIST = '#8f958f';
-const GROUND_RADIUS = 46;
-const TRUNKS = 46;
+/** The forest you can walk in is a good 55 m across; the floor goes much further, into the mist. */
+const GROUND_RADIUS = 240;
+const GROUND_REPEAT = 58 * (GROUND_RADIUS / 46);
+const TRUNKS = 380;
+const SHRUBS = 260;
 
 interface Scatter {
   model: string;
@@ -65,6 +70,7 @@ function blocked(x: number, z: number): boolean {
   if (Math.hypot(x - 1.45, z + 1.75) < 1.2) return true;
   if (Math.hypot(x + 1.2, z + 0.95) < 0.8) return true;
   if (Math.hypot(Math.abs(x) - 1.55, z + 2.1) < 0.5) return true;
+  if (FAUNA_SPOTS.some(([fx, fz, r]) => Math.hypot(x - fx, z - fz) < r)) return true;
   return MUSHROOM_SPOTS.some(([, mx, mz]) => Math.hypot(x - mx, z - mz) < 0.55);
 }
 
@@ -85,6 +91,9 @@ export class ForestEnvironment {
   private readonly crowns: InstancedMesh;
   private readonly scatter = new Group();
   private readonly litter = new Group();
+  private readonly river = new River();
+  private readonly fauna: Fauna;
+  private readonly shrubs: InstancedMesh;
   private skyTexture: Texture | null = null;
   private populated = false;
   private disposed = false;
@@ -98,7 +107,7 @@ export class ForestEnvironment {
 
   constructor(private readonly seed = 2024) {
     this.sky = new Mesh(
-      new SphereGeometry(60, 40, 20),
+      new SphereGeometry(90, 40, 20),
       new MeshBasicMaterial({ side: BackSide, fog: false, depthWrite: false, color: '#9aa39b' }),
     );
     this.sky.position.y = 1.6;
@@ -107,14 +116,14 @@ export class ForestEnvironment {
     this.group.add(this.sky);
 
     const ground = new MeshStandardMaterial({
-      map: loadMap('ground-diff', { srgb: true, repeatX: 58 }),
-      normalMap: loadMap('ground-nor', { repeatX: 58 }),
-      roughnessMap: loadMap('ground-rough', { repeatX: 58 }),
+      map: loadMap('ground-diff', { srgb: true, repeatX: GROUND_REPEAT }),
+      normalMap: loadMap('ground-nor', { repeatX: GROUND_REPEAT }),
+      roughnessMap: loadMap('ground-rough', { repeatX: GROUND_REPEAT }),
       roughness: 1,
       color: '#aab282',
       envMapIntensity: 0.35,
     });
-    this.ground = new Mesh(new CircleGeometry(GROUND_RADIUS, 56), ground);
+    this.ground = new Mesh(new CircleGeometry(GROUND_RADIUS, 72), ground);
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.receiveShadow = true;
     this.group.add(this.ground);
@@ -131,6 +140,20 @@ export class ForestEnvironment {
     this.crowns = new InstancedMesh(crownGeo, new MeshLambertMaterial({ color: '#2a4a38' }), TRUNKS);
     this.layoutTrunks();
     this.group.add(this.trunks, this.crowns);
+
+    // Undergrowth: low dark shrubs in the mist, so the forest has depth in every direction
+    this.shrubs = new InstancedMesh(
+      mergeGeometries([new SphereGeometry(0.5, 7, 5).translate(0, 0.35, 0), new SphereGeometry(0.38, 7, 5).translate(0.4, 0.25, 0.1), new SphereGeometry(0.33, 7, 5).translate(-0.35, 0.22, -0.2)]),
+      new MeshLambertMaterial({ color: '#ffffff' }),
+      SHRUBS,
+    );
+    this.layoutShrubs();
+    this.group.add(this.shrubs, this.river.group);
+
+    // The animals of the clearing (pointable, like the plants)
+    this.fauna = new Fauna((k) => this.sound(k));
+    this.items.push(...this.fauna.items);
+    this.group.add(this.fauna.group);
 
     this.buildLitter();
 
@@ -151,7 +174,7 @@ export class ForestEnvironment {
 
   /** Fog and the skybox are scene-wide, so the Stage asks the environment to apply them. */
   applyTo(scene: Scene): void {
-    scene.fog = new FogExp2(MIST, 0.034);
+    scene.fog = new FogExp2(MIST, 0.03);
     scene.background = new Color(MIST);
   }
 
@@ -172,8 +195,10 @@ export class ForestEnvironment {
     return sky;
   }
 
-  /** Swaying of the plants you have poked (they settle back by themselves). */
+  /** Swaying of the plants you have poked, the river's flow, the animals. */
   update(dt: number, time: number, motion: number): void {
+    this.river.update(time, motion);
+    this.fauna.update(time, dt, motion);
     const decay = Math.exp(-dt * 2.4);
     for (const w of this.wobbles) {
       if (w.amp < 0.0005) continue;
@@ -244,7 +269,7 @@ export class ForestEnvironment {
 
   /** The sky, floor and trees show or hide; the lights stay (AR still lights the miniature). */
   setDressing(on: boolean): void {
-    for (const o of [this.sky, this.ground, this.trunks, this.crowns, this.scatter, this.litter]) o.visible = on;
+    for (const o of [this.sky, this.ground, this.trunks, this.crowns, this.scatter, this.litter, this.shrubs, this.river.group, this.fauna.group]) o.visible = on;
   }
 
   setShadows(on: boolean): void {
@@ -253,6 +278,7 @@ export class ForestEnvironment {
 
   dispose(): void {
     this.disposed = true;
+    this.river.dispose();
     this.group.traverse((o) => {
       const m = o as Mesh;
       if (m.geometry && !m.userData.shared) m.geometry.dispose();
@@ -270,11 +296,19 @@ export class ForestEnvironment {
     const up = new Vector3(0, 1, 0);
     const crownTint = [new Color('#27463a'), new Color('#2b4f3b'), new Color('#31553f')];
     for (let i = 0; i < TRUNKS; i++) {
-      const angle = (i / TRUNKS) * Math.PI * 2 + (rnd() - 0.5) * 0.18;
-      const r = 8 + rnd() * 12;
+      // spread over the whole walkable forest (area-uniform), keeping the clearing and the river free
+      let x = 0;
+      let z = 0;
+      for (let tries = 0; tries < 30; tries++) {
+        const a = rnd() * Math.PI * 2;
+        const r = Math.sqrt(9 * 9 + rnd() * (85 * 85 - 9 * 9));
+        x = Math.sin(a) * r;
+        z = -Math.cos(a) * r;
+        if (this.river.distanceTo(x, z) > 5.5) break;
+      }
       const h = 9 + rnd() * 6;
       const w = 0.55 + rnd() * 0.45;
-      p.set(Math.sin(angle) * r, 0, -Math.cos(angle) * r);
+      p.set(x, 0, z);
       q.setFromAxisAngle(up, rnd() * 6.28);
       s.set(w, h, w);
       m.compose(p, q, s);
@@ -288,6 +322,42 @@ export class ForestEnvironment {
     this.trunks.instanceMatrix.needsUpdate = true;
     this.crowns.instanceMatrix.needsUpdate = true;
     if (this.crowns.instanceColor) this.crowns.instanceColor.needsUpdate = true;
+  }
+
+  private layoutShrubs(): void {
+    const rnd = mulberry32(this.seed + 5);
+    const m = new Matrix4();
+    const q = new Quaternion();
+    const up = new Vector3(0, 1, 0);
+    const greens = ['#2d4a2a', '#3a5a2c', '#4a5e30', '#35502f', '#5a6a34'].map((c) => new Color(c));
+    for (let i = 0; i < SHRUBS; i++) {
+      let x = 0;
+      let z = 0;
+      for (let tries = 0; tries < 30; tries++) {
+        const a = rnd() * Math.PI * 2;
+        const r = Math.sqrt(3.5 * 3.5 + rnd() * (70 * 70 - 3.5 * 3.5));
+        x = Math.sin(a) * r;
+        z = -Math.cos(a) * r;
+        if (this.river.distanceTo(x, z) > 3.4 && !blocked(x, z)) break;
+      }
+      const sc = 0.7 + rnd() * 1.1;
+      q.setFromAxisAngle(up, rnd() * 6.28);
+      m.compose(new Vector3(x, 0, z), q, new Vector3(sc, sc * (0.8 + rnd() * 0.5), sc));
+      this.shrubs.setMatrixAt(i, m);
+      this.shrubs.setColorAt(i, greens[Math.floor(rnd() * greens.length)]!);
+    }
+    this.shrubs.instanceMatrix.needsUpdate = true;
+    if (this.shrubs.instanceColor) this.shrubs.instanceColor.needsUpdate = true;
+  }
+
+  /** The sky dome travels with the viewer, so it is always the same far away however far they walk. */
+  follow(viewerLocal: Vector3): void {
+    this.sky.position.set(viewerLocal.x, viewerLocal.y, viewerLocal.z);
+  }
+
+  /** The nearest point of the river to a point, in the clearing's coordinates (the sound of the water comes from there). */
+  riverNearest(p: Vector3): Vector3 {
+    return this.river.nearest(p);
   }
 
   private async populate(): Promise<void> {

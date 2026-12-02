@@ -15,7 +15,7 @@ const SECTORS: WheelSector[] = [
   { label: 'Moss', color: '#9bb85a' },
 ];
 const N = SECTORS.length;
-const WHEEL_POS = new Vector3(-0.3, 1.18, -1.3);
+const WHEEL_POS = new Vector3(-0.3, 1.32, -1.3);
 const RADIUS = 0.47;
 const RIBBON_POINTS = 150;
 const SECTOR = (Math.PI * 2) / N;
@@ -41,7 +41,7 @@ export class DeguntinsProps extends BaseProps {
   private selected = -1;
   private selectedUntil = 0;
   private nowT = 0;
-  private autoEmit = 0;
+  private landings = 0;
   private touched = false;
   private readonly plane = new Plane();
   private readonly hitPoint = new Vector3();
@@ -54,7 +54,7 @@ export class DeguntinsProps extends BaseProps {
     // stand: an A-frame of two posts and a cross-beam with an axle
     const wood = planks('#cdae8a', 0.3, 1.4);
     for (const sx of [-1, 1]) {
-      const post = mesh(new BoxGeometry(0.1, 1.5, 0.1), wood, WHEEL_POS.x + sx * 0.3, 0.7, WHEEL_POS.z - 0.12);
+      const post = mesh(new BoxGeometry(0.1, 1.7, 0.1), wood, WHEEL_POS.x + sx * 0.3, 0.8, WHEEL_POS.z - 0.12);
       post.rotation.z = -sx * 0.1;
       this.group.add(post);
       this.group.add(mesh(new BoxGeometry(0.1, 0.04, 0.8), wood, WHEEL_POS.x + sx * 0.5, 0.02, WHEEL_POS.z - 0.1));
@@ -151,6 +151,10 @@ export class DeguntinsProps extends BaseProps {
     }
   }
 
+  get completed(): boolean {
+    return this.landings > 0;
+  }
+
   protected tick(t: number, cues: Cues, time: number, motion: number): void {
     this.gateway.update(time, motion);
     this.nowT = t;
@@ -159,10 +163,8 @@ export class DeguntinsProps extends BaseProps {
     const item = this.items[0]!;
     item.hint = !this.touched && t >= activity + 2.5 && this.isShown(this.wheel);
 
-    // physics: free spin with friction
-    const moment = cues.moment ?? Infinity;
+    // physics: free spin with friction (it only moves when you spin it)
     if (!this.dragging) {
-      if (t >= moment && t < moment + 6 && !this.touched) this.velocity = Math.max(this.velocity, 0.9);
       this.angle += this.velocity * dt;
       this.velocity *= Math.exp(-dt * 1.5);
       if (this.spinning && Math.abs(this.velocity) < 0.12) {
@@ -171,6 +173,7 @@ export class DeguntinsProps extends BaseProps {
         // settle onto the middle of the nearest sector
         this.angle = (Math.round(this.angle / SECTOR - 0.5) + 0.5) * SECTOR;
         this.selected = this.topSector();
+        this.landings++;
         this.selectedUntil = t + 3.5;
         this.ctx.sound('chime', this.selected);
         this.emit(SECTORS[this.selected]!.color, 46);
@@ -182,15 +185,6 @@ export class DeguntinsProps extends BaseProps {
       if (this.spinning || this.dragging) this.ctx.sound('tick');
     }
     this.wheel.rotation.z = this.angle;
-
-    // the moment: all five scents rise together
-    if (t >= moment && t < moment + 7) {
-      this.autoEmit += dt * 14;
-      while (this.autoEmit >= 1) {
-        this.autoEmit -= 1;
-        this.emit(SECTORS[Math.floor(this.rnd() * N)]!.color, 1);
-      }
-    }
 
     // ribbons
     const pos = this.ribbons.geometry.getAttribute('position') as BufferAttribute;
@@ -230,7 +224,7 @@ export class DeguntinsProps extends BaseProps {
     this.spinning = false;
     this.selected = -1;
     this.touched = false;
-    this.autoEmit = 0;
+    this.landings = 0;
     this.boundary = 0;
     this.wheel.rotation.z = 0;
     for (const p of this.rib) p.age = -1;
