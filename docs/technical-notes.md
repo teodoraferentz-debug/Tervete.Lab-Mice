@@ -305,6 +305,9 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
   the river (`World.riverNearest`), and the `AudioListener` follows the head (`Stage.viewer` → `onSpatial` →
   `AudioEngine.setSpatial`), so the water is louder and from the right side as you walk. It only sounds in the forest
   scenes and fades with distance.
+- **Room-scale first**: everything worth looking at is within about 1–4 m of where you start (animals 2–4 m, the river ~5 m
+  behind the stage), so physical steps inside a ~2×2 m play area are enough to get close; stick and teleport are only
+  for going further.
 - **Animals** (`Fauna.ts`): two roe deer by the river, a squirrel on a log, a hedgehog, a hare, a woodpecker on a
   trunk, and a few birds overhead. They idle (head turn, ear flick, tail, pecking) and every one is pointable: a
   press makes it hop, snort, chatter, snuffle, thump or peck. Their spots (`FAUNA_SPOTS`) are kept free of plants.
