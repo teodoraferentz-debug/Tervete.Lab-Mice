@@ -33,6 +33,7 @@ import { coneGeometry } from './propKit';
 import { leafGeometry, leafTexture, type LeafKind } from './procedural';
 import type { SoundKind } from './types';
 import { nearStation, nearTrail } from './props/hearingLayout';
+import { DwarfTown } from './DwarfTown';
 import type { QualityTier } from '../quality';
 import { mulberry32 } from '../util';
 import { cloneModel, loadMap, loadModel, loadSky } from './loaders';
@@ -100,6 +101,9 @@ export class ForestEnvironment {
   private skyTexture: Texture | null = null;
   private populated = false;
   private disposed = false;
+  private town: DwarfTown | null = null;
+  private townOn = false;
+  private dressed = false;
   private scatterMeshes: Array<{ group: Object3D; rank: number }> = [];
   /** Plants, stumps and rocks you can poke (they sway or knock). Grows as the models load. */
   readonly items: Interactable[] = [];
@@ -272,7 +276,40 @@ export class ForestEnvironment {
 
   /** The sky, floor and trees show or hide; the lights stay (AR still lights the miniature). */
   setDressing(on: boolean): void {
-    for (const o of [this.sky, this.ground, this.trunks, this.crowns, this.scatter, this.litter, this.shrubs, this.river.group, this.fauna.group]) o.visible = on;
+    this.dressed = on;
+    this.applyDressing();
+  }
+
+  /**
+   * The Taste scene stands in the Dwarf Town instead of the forest clearing: the town (built the first time it is
+   * needed) replaces the trees, undergrowth, river and animals, while the sky and the lighting stay.
+   */
+  setTownMode(on: boolean): void {
+    if (on === this.townOn) return;
+    this.townOn = on;
+    if (on && !this.town) {
+      this.town = new DwarfTown();
+      this.group.add(this.town.group);
+    }
+    this.applyDressing();
+  }
+
+  get townMode(): boolean {
+    return this.townOn;
+  }
+
+  /** What can be poked in the surroundings (nothing in the town for now). */
+  activeItems(): Interactable[] {
+    return this.townOn ? [] : this.items;
+  }
+
+  private applyDressing(): void {
+    const on = this.dressed;
+    const forest = on && !this.townOn;
+    this.sky.visible = on;
+    this.ground.visible = on;
+    for (const o of [this.trunks, this.crowns, this.scatter, this.litter, this.shrubs, this.river.group, this.fauna.group]) o.visible = forest;
+    if (this.town) this.town.group.visible = on && this.townOn;
   }
 
   setShadows(on: boolean): void {
@@ -282,6 +319,7 @@ export class ForestEnvironment {
   dispose(): void {
     this.disposed = true;
     this.river.dispose();
+    this.town?.dispose();
     this.group.traverse((o) => {
       const m = o as Mesh;
       if (m.geometry && !m.userData.shared) m.geometry.dispose();

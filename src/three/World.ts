@@ -269,7 +269,7 @@ export class World {
       interaction: this.interaction,
       sound: (kind, index) => this.onSound?.(kind, index),
       speak: (voice, text, clip) => this.onSpeak?.(voice, text, clip) ?? 0,
-      envItems: () => this.forest.items,
+      envItems: () => this.forest.activeItems(),
     };
     this.forest.sound = (kind, index) => this.onSound?.(kind, index);
     this.forest.onItems = () => this.activeScene?.refreshItems();
@@ -433,6 +433,7 @@ export class World {
     const scene = this.sceneFor(guardian);
     this.activeScene = scene;
     scene.group.visible = true;
+    this.forest.setTownMode(guardian.sense === 'taste'); // Taste happens in the Dwarf Town
     scene.start();
     if (this.external) {
       const zone = this.zones.get(guardian.id);
@@ -541,6 +542,11 @@ export class World {
     return this.forestShown;
   }
 
+  /** The river is what is audible: the clearing, not the Dwarf Town. */
+  get riverOn(): boolean {
+    return this.forestShown && !this.forest.townMode;
+  }
+
   /** True once the visitor has done the activity of the scene that is playing (true when there is none). */
   activityDone(): boolean {
     return this.mode !== 'attraction' || (this.activeScene?.props.completed ?? true);
@@ -563,6 +569,7 @@ export class World {
     }
     this.activeScene = null;
     this.diorama.visible = true;
+    this.forest.setTownMode(false);
     this.syncForest();
   }
 

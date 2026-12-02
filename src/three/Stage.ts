@@ -437,7 +437,7 @@ export class Stage implements StageApi {
       listener: [this.headPos.x, this.headPos.y, this.headPos.z],
       forward: [this.headFwd.x, this.headFwd.y, this.headFwd.z],
       river: [river.x, river.y, river.z],
-      active: this.world.forestOn,
+      active: this.world.riverOn,
     });
   }
 

@@ -7,6 +7,9 @@ import { ForestScene } from '../three/forest/ForestScene';
 import type { SceneCtx } from '../three/forest/types';
 import { River, RIVER_PATH } from '../three/forest/River';
 import { Fauna, FAUNA_SPOTS } from '../three/forest/Fauna';
+import { DwarfTown, PLAZA } from '../three/forest/DwarfTown';
+import { ForestEnvironment } from '../three/forest/ForestEnvironment';
+import { nearStation, nearTrail } from '../three/forest/props/hearingLayout';
 
 // No network or GPU in the tests: models are "missing" and maps are empty textures.
 vi.mock('../three/forest/loaders', () => ({
@@ -316,5 +319,42 @@ describe('the surrounding forest', () => {
     for (const item of fauna.items) item.onPress?.({} as never, 0);
     expect(sound).toHaveBeenCalled();
     expect(FAUNA_SPOTS.length).toBeGreaterThanOrEqual(fauna.items.length - 2);
+  });
+});
+
+describe('the Dwarf Town (setting of the Taste scene)', () => {
+  it('is built from a few instanced meshes: dozens of cottages, lamps and trees in a handful of draw calls', () => {
+    const town = new DwarfTown();
+    let instances = 0;
+    let draws = 0;
+    town.group.traverse((o) => {
+      const m = o as import('three').InstancedMesh;
+      if (m.isInstancedMesh) {
+        draws++;
+        instances += m.count;
+      } else if ((o as import('three').Mesh).isMesh) draws++;
+    });
+    expect(instances).toBeGreaterThan(400); // walls, roofs, windows, doors, trees…
+    expect(draws).toBeLessThan(45); // …in few draw calls, for a Quest 1
+    expect(PLAZA.radius).toBeGreaterThan(6);
+    town.dispose();
+  });
+
+  it('replaces the forest while the Taste scene plays and gives it back afterwards', () => {
+    const env = new ForestEnvironment();
+    env.setDressing(true);
+    expect(env.townMode).toBe(false);
+    env.setTownMode(true);
+    expect(env.townMode).toBe(true);
+    expect(env.activeItems()).toHaveLength(0); // no pokeable forest plants or animals in the town
+    env.setTownMode(false);
+    expect(env.activeItems().length).toBeGreaterThan(0);
+    env.dispose();
+  });
+
+  it('the Hearing trail keeps plants off the path and the stations', () => {
+    expect(nearTrail(0, -1.5)).toBe(true); // the spur through the gateway
+    expect(nearStation(-3.9, -3.9)).toBe(true); // the drums
+    expect(nearStation(12, 12)).toBe(false);
   });
 });

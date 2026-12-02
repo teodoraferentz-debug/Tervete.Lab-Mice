@@ -334,6 +334,19 @@ placeholders for real recordings. The hanging sign of the gateway is slid left s
 VR captions float below eye level so they never cover anything straight ahead, and `ForestEnvironment` keeps plants off the
 trail and stations. Room-scale note: this scene deliberately needs a few steps or a teleport between stations.
 
+### The Dwarf Town (setting of the Taste scene) (`DwarfTown.ts`)
+
+The Taste scene no longer stands in the forest clearing: `World.playAttraction` switches `ForestEnvironment.setTownMode(true)`
+for it, which hides the trees, undergrowth, river and animals and shows Rūķīšu ciems instead (the sky, fog and light stay).
+Modelled from an aerial photograph of the real village at dwarf scale (walls ~1.9 m): a round paved plaza (a pattern of
+stone bands, scallops and radial joints, a low kerb), nine lamp posts, an octagonal pavilion, and about fifty cottages in
+three rings facing the plaza, with plaster walls in cream, rose, mint and brick, roofs in brick red, brown and slate, steep
+gables, arched doors, framed windows, chimneys, some with a round tower under a pointed hat, flower beds at the doors, round
+garden trees between the houses and pine forest beyond. Two bigger houses at the back echo the red and green houses
+in the photograph. All repeated parts are instanced (about 20 draw calls for the whole village). It is a setting only: the
+Taste activities (the necklace now; flavour matching and baking next) are to be placed at different houses around the plaza.
+The colours, roof shapes and the layout are approximations from one photo, not a survey.
+
 ### Characters and zones (newer artwork)
 
 The five characters are the team's Blender models (`public/assets/models/characters/*.glb`, decimated for a Quest 1):
