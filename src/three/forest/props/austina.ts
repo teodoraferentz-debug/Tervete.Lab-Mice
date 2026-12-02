@@ -13,6 +13,7 @@ import {
 import { easeInOut } from '../../util';
 import { canvasTexture } from '../procedural';
 import type { Interactable } from '../interaction';
+import { glowSprite } from '../propKit';
 import type { Cues, SceneCtx, SoundKind } from '../types';
 import { BaseProps } from './base';
 import { Gateway } from './dressing';
@@ -22,10 +23,13 @@ import {
   buildCarvedPost,
   buildDrum,
   buildGiant,
+  buildStationSign,
+  buildTrail,
   buildXylophone,
   RAINBOW,
   type AnimalKind,
 } from './hearingKit';
+import { facingStart, LOOP, SPUR, STATIONS } from './hearingLayout';
 
 const TEAL = '#4fa3b5';
 /** The carved animals are built at 1.5× (see hearingKit); they return to it after a call. */
@@ -34,11 +38,19 @@ const FIGURE_SCALE = 1.5;
 type Family = 'drums' | 'xylophone' | 'bells';
 const FAMILY_COLOR: Record<Family, string> = { drums: '#e07a5f', xylophone: '#e2aa18', bells: '#9ad7e6' };
 
-/** Where the giant stands (behind the gateway, by the river) and where a note flying to him lands. */
-const GIANT_AT = new Vector3(0, 0, -4.3);
-const GIANT_CHEST = new Vector3(0, 2.0, -3.7);
-/** He is a giant: 20% bigger than life-size in the kit, so his face rises clear of the gateway. */
-const GIANT_SCALE = 1.2;
+/** Where the giant stands (on the far bank of the river) and where a note flying to him lands. */
+const GIANT_AT = new Vector3(STATIONS.giant.x, 0, STATIONS.giant.z);
+const GIANT_SCALE = 1.6;
+const GIANT_CHEST = new Vector3(GIANT_AT.x, 2.45, GIANT_AT.z + 0.9);
+
+/** The animal posts stand in an arc around the listening spot, all turned toward it. */
+const LISTEN = STATIONS.animals;
+const ARC_RADIUS = 1.5;
+const ARC_ANGLES = [-55, -18, 18, 55].map((d) => (d * Math.PI) / 180);
+
+function arcSpot(i: number): [number, number] {
+  return [LISTEN.x + Math.cos(ARC_ANGLES[i]!) * ARC_RADIUS, LISTEN.z + Math.sin(ARC_ANGLES[i]!) * ARC_RADIUS];
+}
 
 interface AnimalSpec {
   kind: AnimalKind;
@@ -54,10 +66,10 @@ interface AnimalSpec {
 
 /** Four animals of the Latvian forest, carved on posts. The labels say what each one's call is for. */
 export const ANIMALS: readonly AnimalSpec[] = [
-  { kind: 'wolf', name: 'Vilks', english: 'Wolf', sound: 'howl', at: [-2.2, -2.75], label: 'Vilks, the wolf: howls to call its pack', color: '#9aa7b5', length: 2.6 },
-  { kind: 'lynx', name: 'Lūsis', english: 'Lynx', sound: 'yowl', at: [-0.8, -3.1], label: 'Lūsis, the lynx: a rare, soft yowl', color: '#d9a85f', length: 1.8 },
-  { kind: 'bear', name: 'Lācis', english: 'Bear', sound: 'growl', at: [0.8, -3.1], label: 'Lācis, the bear: a deep growl', color: '#a67c58', length: 1.3 },
-  { kind: 'deer', name: 'Stirna', english: 'Roe deer', sound: 'bark', at: [2.2, -2.75], label: 'Stirna, the roe deer: barks to warn the others', color: '#c98b4a', length: 1.0 },
+  { kind: 'wolf', name: 'Vilks', english: 'Wolf', sound: 'howl', at: arcSpot(0), label: 'Vilks, the wolf: howls to call its pack', color: '#9aa7b5', length: 2.6 },
+  { kind: 'lynx', name: 'Lūsis', english: 'Lynx', sound: 'yowl', at: arcSpot(1), label: 'Lūsis, the lynx: a rare, soft yowl', color: '#d9a85f', length: 1.8 },
+  { kind: 'bear', name: 'Lācis', english: 'Bear', sound: 'growl', at: arcSpot(2), label: 'Lācis, the bear: a deep growl', color: '#a67c58', length: 1.3 },
+  { kind: 'deer', name: 'Stirna', english: 'Roe deer', sound: 'bark', at: arcSpot(3), label: 'Stirna, the roe deer: barks to warn the others', color: '#c98b4a', length: 1.0 },
 ];
 
 interface Ripple {
@@ -74,6 +86,7 @@ interface Note {
   life: number;
   from: Vector3;
   gain: number;
+  arc: number;
   active: boolean;
   seed: number;
 }
@@ -100,7 +113,8 @@ export class AustinaProps extends BaseProps {
   private readonly bars: Array<{ mesh: Mesh; base: number; hit: number }> = [];
   private readonly bells: Array<{ pivot: Group; swing: number; age: number }> = [];
   private readonly posts: Array<{ spec: AnimalSpec; figure: Group; head: Group; ears: Mesh[]; call: number; item: Interactable }> = [];
-  private readonly hintable: Interactable[] = [];
+  private readonly hintable: Array<{ item: Interactable; family: Family }> = [];
+  private readonly beacons: Array<{ sprite: Sprite; family: Family | 'animals' }> = [];
   private readonly ripples: Ripple[] = [];
   private readonly notes: Note[] = [];
   private readonly aura: Mesh[] = [];
@@ -122,16 +136,16 @@ export class AustinaProps extends BaseProps {
     this.gateway = new Gateway(ctx, 'VECO PRIEŽU PARKS', 'Sprīdītis & Lutausis · Hearing', TEAL, -0.95);
     this.addGateway(this.gateway);
 
+    this.buildTrailAndSigns();
     this.buildGiantSpot();
     this.buildInstruments();
     this.buildAnimals();
-    this.buildSigns();
 
     // rings of layered sound (revealed at the moment): drums, xylophone and bells each add their own
     (['drums', 'xylophone', 'bells'] as const).forEach((family, i) => {
-      const ringMesh = new Mesh(new TorusGeometry(0.62 + i * 0.22, 0.013, 8, 56), new MeshBasicMaterial({ color: FAMILY_COLOR[family], transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }));
+      const ringMesh = new Mesh(new TorusGeometry((0.62 + i * 0.22) * 2.8, 0.035, 8, 64), new MeshBasicMaterial({ color: FAMILY_COLOR[family], transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }));
       ringMesh.rotation.x = Math.PI / 2;
-      ringMesh.position.set(0, 2.05 + i * 0.28, -1.15);
+      ringMesh.position.set(GIANT_AT.x, 4.9 + i * 0.75, GIANT_AT.z);
       this.aura.push(ringMesh);
       this.group.add(ringMesh);
     });
@@ -146,18 +160,48 @@ export class AustinaProps extends BaseProps {
       sprite.scale.setScalar(0.22);
       sprite.visible = false;
       this.group.add(sprite);
-      this.notes.push({ sprite, age: 0, life: 1, from: new Vector3(), gain: 0, active: false, seed: i * 1.7 });
+      this.notes.push({ sprite, age: 0, life: 1, from: new Vector3(), gain: 0, arc: 0.5, active: false, seed: i * 1.7 });
     }
   }
 
   // ── building ───────────────────────────────────────────────────────────────
+
+  /** A group standing at a station, turned to face the player's start spot. */
+  private station(x: number, z: number, delay: number): Group {
+    const g = new Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = facingStart(x, z);
+    this.group.add(g);
+    this.appear(g, delay);
+    return g;
+  }
+
+  /** A glowing marker above a station that fades once you have been there, so you know where to turn next. */
+  private beacon(x: number, y: number, z: number, color: string, family: Family | 'animals'): void {
+    const sprite = glowSprite(this.ctx.glow, color, 0.9, 0);
+    sprite.position.set(x, y, z);
+    this.group.add(sprite);
+    this.beacons.push({ sprite, family });
+  }
+
+  private buildTrailAndSigns(): void {
+    this.group.add(buildTrail(LOOP, TEAL), buildTrail(SPUR, TEAL, 0.9));
+    const music = buildBoard(['Help Sprīdītis', 'play music to', 'make the giant', 'dance'], 'music', TEAL);
+    music.position.set(-1.4, 0, -0.9);
+    music.rotation.y = 0.4;
+    this.group.add(music);
+    const bank = buildStationSign('The giant', 'He sleeps across the river', TEAL);
+    bank.position.set(0.9, 0, STATIONS.bank.z + 0.3);
+    bank.rotation.y = facingStart(0.9, STATIONS.bank.z);
+    this.group.add(bank);
+  }
 
   private buildGiantSpot(): void {
     const giant = this.giant;
     giant.group.position.copy(GIANT_AT);
     giant.group.scale.setScalar(GIANT_SCALE);
     this.group.add(giant.group);
-    const item = this.add({
+    this.add({
       id: 'giant',
       object: giant.hit,
       kind: 'press',
@@ -168,57 +212,70 @@ export class AustinaProps extends BaseProps {
         this.ctx.sound('thump');
       },
     });
-    this.hintable.push(item);
   }
 
   private buildInstruments(): void {
-    // rainbow xylophone, on the left
+    // rainbow xylophone: behind you on the left
+    const xs = STATIONS.xylophone;
+    const xg = this.station(xs.x, xs.z, 0.2);
     const xylo = buildXylophone(0.78);
-    xylo.group.position.set(-0.9, 0, -1.0);
-    xylo.group.rotation.y = 0.7;
-    this.group.add(xylo.group);
-    this.appear(xylo.group, 0.2);
+    xg.add(xylo.group);
     xylo.bars.forEach((bar, i) => {
       this.bars.push({ mesh: bar, base: xylo.baseY, hit: 0 });
       const item = this.add({ id: `bar-${i}`, object: bar, kind: 'press', label: 'Rainbow xylophone: play me', accent: RAINBOW[i]!, onPress: () => this.strike('xylophone', 'note', i, bar, RAINBOW[i]!) });
-      if (i === 4) this.hintable.push(item);
+      if (i === 4) this.hintable.push({ item, family: 'xylophone' });
     });
+    const xsign = buildStationSign('Rainbow xylophone', 'Play the bars', TEAL);
+    xsign.position.set(-1.0, 0, 0.8);
+    xsign.rotation.y = 0.25;
+    xg.add(xsign);
+    this.beacon(xs.x, 2.5, xs.z, RAINBOW[2]!, 'xylophone');
 
-    // three drums, biggest to smallest, in a gentle arc
+    // three drums, biggest at the back: ahead on the left
+    const ds = STATIONS.drums;
+    const dg = this.station(ds.x, ds.z, 0.7);
     ([
-      { r: 0.27, h: 0.32, top: 0.8, x: -0.05, z: -1.45, tint: '#b8895d' },
-      { r: 0.21, h: 0.26, top: 0.78, x: 0.5, z: -1.25, tint: '#c49766' },
-      { r: 0.16, h: 0.22, top: 0.76, x: 0.9, z: -0.85, tint: '#cfa270' },
+      { r: 0.27, h: 0.32, top: 0.8, x: 0, z: -0.4, tint: '#b8895d' },
+      { r: 0.21, h: 0.26, top: 0.78, x: -0.65, z: -0.1, tint: '#c49766' },
+      { r: 0.16, h: 0.22, top: 0.76, x: 0.65, z: -0.1, tint: '#cfa270' },
     ] as const).forEach((d, i) => {
       const drum = buildDrum(d.r, d.h, d.top, d.tint);
       drum.group.position.set(d.x, 0, d.z);
-      this.group.add(drum.group);
-      this.appear(drum.group, 0.9 + i * 0.15);
+      dg.add(drum.group);
       this.drums.push({ skin: drum.skin, baseY: drum.skinY, hit: 0 });
       const item = this.add({ id: `drum-${i}`, object: drum.skin, kind: 'press', label: 'Drum: hit me', accent: FAMILY_COLOR.drums, onPress: () => this.strike('drums', 'drum', i, drum.skin, FAMILY_COLOR.drums) });
-      if (i === 0) this.hintable.push(item);
+      if (i === 0) this.hintable.push({ item, family: 'drums' });
     });
+    const dsign = buildStationSign('Drums', 'Hit them', TEAL);
+    dsign.position.set(1.2, 0, 0.9);
+    dsign.rotation.y = -0.2;
+    dg.add(dsign);
+    this.beacon(ds.x, 2.5, ds.z, FAMILY_COLOR.drums, 'drums');
 
-    // a tower of seven tubular bells, on the right of the gateway's left post
+    // a tower of seven tubular bells: ahead on the right
+    const bs = STATIONS.bells;
+    const bg = this.station(bs.x, bs.z, 1.2);
     const tower = buildBellTower();
-    tower.group.position.set(-1.85, 0, -1.5);
-    tower.group.rotation.y = 0.75;
-    this.group.add(tower.group);
-    this.appear(tower.group, 1.6);
+    bg.add(tower.group);
     tower.bells.forEach((bell, i) => {
       this.bells.push({ pivot: tower.pivots[i]!, swing: 0, age: 0 });
       const item = this.add({ id: `bell-${i}`, object: bell, kind: 'press', label: 'Tubular bell: ring me', accent: FAMILY_COLOR.bells, onPress: () => this.strike('bells', 'tubebell', i, bell, FAMILY_COLOR.bells) });
-      if (i === 3) this.hintable.push(item);
+      if (i === 3) this.hintable.push({ item, family: 'bells' });
     });
+    const bsign = buildStationSign('Bells of the forest', 'Ring them', TEAL);
+    bsign.position.set(-0.9, 0, 0.9);
+    bsign.rotation.y = 0.2;
+    bg.add(bsign);
+    this.beacon(bs.x, 2.9, bs.z, FAMILY_COLOR.bells, 'bells');
   }
 
   private buildAnimals(): void {
     ANIMALS.forEach((spec, i) => {
       const post = buildCarvedPost(spec.kind, spec.name, spec.english, spec.color);
       post.group.position.set(spec.at[0], 0, spec.at[1]);
-      post.group.rotation.y = Math.atan2(-spec.at[0], -spec.at[1]);
+      post.group.rotation.y = Math.atan2(LISTEN.x - spec.at[0], LISTEN.z - spec.at[1]);
       this.group.add(post.group);
-      this.appear(post.group, 3 + i * 0.8);
+      this.appear(post.group, 1.7 + i * 0.3);
       const item = this.add({
         id: `animal-${spec.kind}`,
         object: post.group,
@@ -229,18 +286,12 @@ export class AustinaProps extends BaseProps {
       });
       this.posts.push({ spec, figure: post.figure, head: post.head, ears: post.ears, call: 0, item });
     });
-  }
-
-  private buildSigns(): void {
-    const music = buildBoard(['Help Sprīdītis', 'play music to', 'make the giant', 'dance'], 'music', TEAL);
-    music.position.set(-2.55, 0, -0.55);
-    music.rotation.y = 1.0;
-    this.group.add(music);
-    const animals = buildBoard(["Let's get to know", "Latvia's animals", 'through sound'], 'ears', '#a67c58');
-    animals.position.set(1.2, 0, -2.5);
-    animals.rotation.y = -0.45;
-    this.group.add(animals);
-    this.appear(animals, 3);
+    const sign = buildBoard(["Let's get to know", "Latvia's animals", 'through sound'], 'ears', '#a67c58');
+    sign.position.set(LISTEN.x - 1.0, 0, LISTEN.z - 1.5);
+    sign.rotation.y = Math.atan2(LISTEN.x - (LISTEN.x - 1.0), LISTEN.z - (LISTEN.z - 1.5));
+    this.group.add(sign);
+    this.appear(sign, 1.7);
+    this.beacon(LISTEN.x + 1.2, 2.3, LISTEN.z, '#d9a85f', 'animals');
   }
 
   // ── playing ────────────────────────────────────────────────────────────────
@@ -262,8 +313,10 @@ export class AustinaProps extends BaseProps {
     const note = this.notes.find((n) => !n.active) ?? this.notes[0]!;
     note.active = true;
     note.age = 0;
-    note.life = 0.9 + Math.hypot(at.x, at.z + 4) * 0.12;
     note.from.copy(this.group.worldToLocal(at));
+    const dist = note.from.distanceTo(GIANT_CHEST);
+    note.life = 0.8 + dist * 0.14;
+    note.arc = 0.5 + dist * 0.1;
     note.gain = this.lastFamily !== family ? 0.15 : 0.1;
     (note.sprite.material as SpriteMaterial).color.set(color);
     note.sprite.visible = true;
@@ -350,10 +403,10 @@ export class AustinaProps extends BaseProps {
       const k = Math.min(1, n.age / n.life);
       const e = easeInOut(k);
       n.sprite.position.lerpVectors(n.from, GIANT_CHEST, e);
-      n.sprite.position.y += Math.sin(k * Math.PI) * 0.55 + Math.sin(time * 6 + n.seed) * 0.03 * motion;
+      n.sprite.position.y += Math.sin(k * Math.PI) * n.arc + Math.sin(time * 6 + n.seed) * 0.03 * motion;
       n.sprite.position.x += Math.sin(k * Math.PI * 2 + n.seed) * 0.08;
       (n.sprite.material as SpriteMaterial).opacity = Math.min(1, k * 8) * (1 - Math.max(0, k - 0.85) / 0.15);
-      n.sprite.scale.setScalar(0.18 + Math.sin(k * Math.PI) * 0.1);
+      n.sprite.scale.setScalar(0.22 + Math.sin(k * Math.PI) * 0.16);
       if (k >= 1) {
         n.active = false;
         n.sprite.visible = false;
@@ -382,11 +435,16 @@ export class AustinaProps extends BaseProps {
       }
     }
 
-    // hints: until you have played anything, a few instruments pulse; then, once you are playing, the animals do
-    const hintOn = !this.anyPlay && t >= activity + 2.5;
-    for (const item of this.hintable) item.hint = hintOn && (item.object === this.giant.hit || this.isShownDeep(item.object));
+    // hints: each station pulses (and has a beacon over it) until you have played it; the animals call you once you are playing
+    for (const h of this.hintable) h.item.hint = !this.used.has(h.family) && t >= activity + 2.5 && this.isShownDeep(h.item.object);
     for (const p of this.posts) if (!this.heard.has(p.spec.kind)) p.item.hint = this.anyPlay && t >= activity + 14 && this.isShown(p.item.object);
-
+    for (const b of this.beacons) {
+      const done = b.family === 'animals' ? this.heard.size >= ANIMALS.length : this.used.has(b.family);
+      const want = !done && t >= activity + 2 ? 0.5 + Math.sin(time * 2.4) * 0.2 * motion : 0;
+      const m = b.sprite.material as SpriteMaterial;
+      m.opacity += (want - m.opacity) * 0.08;
+      b.sprite.scale.setScalar(0.9 + Math.sin(time * 2.4) * 0.08 * motion);
+    }
     // each family of instruments you have used adds its ring of light
     this.aura.forEach((ringMesh, i) => {
       const family = (['drums', 'xylophone', 'bells'] as const)[i]!;
@@ -502,6 +560,7 @@ export class AustinaProps extends BaseProps {
       r.mesh.visible = false;
     }
     this.aura.forEach((a) => ((a.material as MeshBasicMaterial).opacity = 0));
+    for (const b of this.beacons) (b.sprite.material as SpriteMaterial).opacity = 0;
     this.animateGiant(0, 1);
   }
 }

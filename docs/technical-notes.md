@@ -305,9 +305,9 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
   the river (`World.riverNearest`), and the `AudioListener` follows the head (`Stage.viewer` → `onSpatial` →
   `AudioEngine.setSpatial`), so the water is louder and from the right side as you walk. It only sounds in the forest
   scenes and fades with distance.
-- **Room-scale first**: everything worth looking at is within about 1–4 m of where you start (animals 2–4 m, the river ~5 m
-  behind the stage), so physical steps inside a ~2×2 m play area are enough to get close; stick and teleport are only
-  for going further.
+- **Room-scale first** (except the Hearing trail, which is spread out on purpose): in the table scenes everything is within
+  about 1–4 m of where you start, so physical steps inside a ~2×2 m play area are enough; stick and teleport are only for
+  going further.
 - **Animals** (`Fauna.ts`): two roe deer by the river, a squirrel on a log, a hedgehog, a hare, a woodpecker on a
   trunk, and a few birds overhead. They idle (head turn, ear flick, tail, pecking) and every one is pointable: a
   press makes it hop, snort, chatter, snuffle, thump or peck. Their spots (`FAUNA_SPOTS`) are kept free of plants.
@@ -319,15 +319,20 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
   waiting, the caption shows a hint ("do the activity to continue" in the headset prompt and under the stage).
   Covered by `src/test/forest.test.ts` (nothing completes unattended; five hatches complete Touch).
 
-### Hearing: the music clearing (`props/austina.ts`, `props/hearingKit.ts`)
+### Hearing: the sound trail (`props/austina.ts`, `hearingKit.ts`, `hearingLayout.ts`)
 
-Built from the team's reference photos (a music park, a bell tower, carved animal sound-posts). Everything is procedural
-and within reach: the instruments are 1–1.5 m around the start spot, the animal posts 3 m ahead, the giant 4 m ahead by the
-river. Notes: every hit spawns a ♪ that flies to the giant and wakes him a little (more for a different instrument than the
-last hit); the meter decays slowly, so steady, varied playing wins. The animal calls and the drums/bells are synthesised in
-`AudioEngine` (no audio files, nothing to license); they are placeholders for real recordings of the animals. The hanging
-sign of the gateway is slid to the left in this scene so the giant's face is not hidden behind it, and the VR captions float
-below eye level so they never cover the giant or the animals.
+Built from the team's reference photos (a music park, a bell tower, carved animal sound-posts), laid out like stops along a
+real trail rather than in one spot: a loop of packed earth with teal way-marking stakes runs around the start, and the
+stations stand 4–5 m from you on all sides (positions in `hearingLayout.ts`): the rainbow xylophone behind you on the
+left, three drums ahead-left, the tower of seven tubular bells ahead-right, and four carved animals (Vilks, Lūsis, Lācis,
+Stirna) in an arc around a listening spot behind-right. The giant sleeps across the river, ~9 m ahead. Turn to find the next
+station (a glowing beacon and a pulse mark each one you have not played yet), then walk or teleport to it.
+Every hit spawns a ♪ that flies across to the giant and wakes him a little more (more for a different instrument than the
+last hit); the meter decays slowly, so steady, varied playing wins. Done when he has danced and all four animals have been
+heard. The animal calls, drums and bells are synthesised in `AudioEngine` (no audio files, nothing to license); they are
+placeholders for real recordings. The hanging sign of the gateway is slid left so the giant's face is not hidden, the
+VR captions float below eye level so they never cover anything straight ahead, and `ForestEnvironment` keeps plants off the
+trail and stations. Room-scale note: this scene deliberately needs a few steps or a teleport between stations.
 
 ### Characters and zones (newer artwork)
 

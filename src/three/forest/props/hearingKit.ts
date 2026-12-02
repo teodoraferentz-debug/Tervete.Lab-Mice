@@ -1,8 +1,11 @@
 import {
   BoxGeometry,
+  BufferGeometry,
+  CatmullRomCurve3,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
+  Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
   LatheGeometry,
@@ -429,5 +432,86 @@ export function buildBoard(lines: readonly string[], icon: 'music' | 'ears', acc
   g.add(board);
   const post = planks('#b99a76', 0.3, 2);
   for (const sx of [-1, 1]) g.add(mesh(new BoxGeometry(0.07, 1.6, 0.07), post, sx * (W / 2 - 0.02), 0.8, -0.05));
+  return g;
+}
+
+// ── the trail ─────────────────────────────────────────────────────────────────
+
+/**
+ * A path of packed earth along `points` (x, z), `width` metres wide, a hand's width above the floor, with a teal-capped
+ * stake every couple of metres to show the way (the colour-coded trails were what testers followed).
+ */
+export function buildTrail(points: ReadonlyArray<readonly [number, number]>, accent: string, width = 1.1): Group {
+  const g = new Group();
+  const curve = new CatmullRomCurve3(points.map(([x, z]) => new Vector3(x, 0, z)), false, 'centripetal');
+  const n = Math.max(12, Math.round(curve.getLength() * 6));
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  const rnd = mulberry32(5);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const p = curve.getPoint(t);
+    const tan = curve.getTangent(t);
+    const nx = -tan.z;
+    const nz = tan.x;
+    const w = (width / 2) * (0.9 + rnd() * 0.25);
+    pos.push(p.x + nx * w, 0.012, p.z + nz * w, p.x - nx * w, 0.012, p.z - nz * w);
+    uv.push(0, t * curve.getLength() * 0.8, 1, t * curve.getLength() * 0.8);
+    if (i < n) {
+      const k = i * 2;
+      idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+    }
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const earth = canvasTexture(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#9a7b52';
+    ctx.fillRect(0, 0, w, h);
+    const r = mulberry32(11);
+    for (let i = 0; i < 520; i++) {
+      ctx.fillStyle = `rgba(${r() > 0.5 ? '60,40,22' : '190,160,115'},${0.08 + r() * 0.18})`;
+      ctx.beginPath();
+      ctx.arc(r() * w, r() * h, 1 + r() * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  earth.wrapS = earth.wrapT = 1000; // RepeatWrapping
+  const mat = new MeshStandardMaterial({ map: earth, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const ribbon = new Mesh(geo, mat);
+  ribbon.receiveShadow = true;
+  g.add(ribbon);
+  // way-marking stakes along the edge
+  const total = curve.getLength();
+  const stakes = Math.floor(total / 2.2);
+  const wood = planks('#a47c55', 0.2, 1);
+  const cap = new MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.35, roughness: 0.6 });
+  for (let i = 0; i < stakes; i++) {
+    const t = (i + 0.5) / stakes;
+    const p = curve.getPoint(t);
+    const tan = curve.getTangent(t);
+    const side = i % 2 ? 1 : -1;
+    const sx = p.x - tan.z * side * (width / 2 + 0.18);
+    const sz = p.z + tan.x * side * (width / 2 + 0.18);
+    g.add(mesh(new CylinderGeometry(0.025, 0.03, 0.5, 6), wood, sx, 0.25, sz));
+    g.add(mesh(new SphereGeometry(0.055, 8, 6), cap, sx, 0.53, sz, false));
+  }
+  return g;
+}
+
+/** A short post with a painted board: a station's name and what to do there. */
+export function buildStationSign(title: string, sub: string, accent: string): Group {
+  const g = new Group();
+  const edge = matte('#4a2e1a');
+  const board = new Mesh(new BoxGeometry(0.7, 0.26, 0.04), [edge, edge, edge, edge, new MeshStandardMaterial({ map: signTexture(title, sub, accent, 640, 240), roughness: 0.85 }), edge]);
+  board.position.y = 1.0;
+  board.rotation.x = -0.12;
+  board.castShadow = true;
+  g.add(board);
+  const post = planks('#b99a76', 0.2, 2);
+  for (const sx of [-0.26, 0.26]) g.add(mesh(new BoxGeometry(0.06, 1.0, 0.06), post, sx, 0.5, -0.04));
   return g;
 }

@@ -466,16 +466,16 @@ export class Fauna {
       this.group.add(a.group);
     };
     // by the river
-    add(deer(-4.9, -3.0, 2.6, true, 'Roe deer', sound));
-    add(deer(4.0, -4.2, 3.4, false, 'Roe deer', sound));
+    add(deer(-7.6, -2.6, 2.6, true, 'Roe deer', sound));
+    add(deer(7.2, -4.0, 3.4, false, 'Roe deer', sound));
     // beside the stage
-    const sq = squirrel(-3.6, -1.3, sound);
+    const sq = squirrel(-2.4, 3.2, sound);
     this.group.add(sq.log);
     this.animals.push(sq.animal);
     this.items.push(sq.animal.item);
-    add(hedgehog(-2.0, -0.55, sound));
-    add(hare(3.0, -0.1, sound));
-    const wp = woodpecker(-3.8, -3.6, sound);
+    add(hedgehog(1.6, 2.6, sound));
+    add(hare(6.8, 1.8, sound));
+    const wp = woodpecker(-6.4, -3.4, sound);
     this.group.add(wp.trunk);
     this.animals.push(wp.animal);
     this.items.push(wp.animal.item);
@@ -490,10 +490,10 @@ export class Fauna {
 
 /** Places where animals and their props live, so nothing else grows there. */
 export const FAUNA_SPOTS: Array<[number, number, number]> = [
-  [-4.9, -3.0, 1.4],
-  [4.0, -4.2, 1.4],
-  [-3.6, -1.3, 1.3],
-  [-2.0, -0.55, 0.7],
-  [3.0, -0.1, 1.4],
-  [-3.8, -3.6, 0.8],
+  [-7.6, -2.6, 1.4],
+  [7.2, -4.0, 1.4],
+  [-2.4, 3.2, 1.3],
+  [1.6, 2.6, 0.7],
+  [6.8, 1.8, 1.4],
+  [-6.4, -3.4, 0.8],
 ];

@@ -137,15 +137,15 @@ export const GUARDIANS: readonly Guardian[] = [
     themeColor: '#4fa3b5', // ASSUMPTION: cool teal to separate hearing from the brand greens
     learningGoal: 'Making music, and the voices of Latvia\'s forest animals',
     physicalExperience:
-      'Children play wooden instruments, drums and bells to make a giant dance, and learn the sounds of Latvia\'s animals from carved posts.',
-    durationSec: 27.5,
+      'Children follow a trail around the clearing: they play a xylophone, drums and bells to make a giant dance, then meet four carved animals and hear their sounds.',
+    durationSec: 29,
     pitchBeats: [
       { at: 0.0, speaker: 'mascot', cue: 'enter', who: 'spriditis', audio: 'austina-1', text: "Hello! I'm Sprīdītis. Shh… close your eyes and listen to the forest." },
-      { at: 4.7, speaker: 'mascot', cue: 'activity', who: 'spriditis', audio: 'austina-2', text: "Help me play music to wake the giant! Hit the drums, the rainbow bars and the big bells. Then tap each carved animal to hear its sound." },
-      { at: 12.4, speaker: 'narrator', who: 'narrator', audio: 'austina-3', text: "In Old Pine Park, children make music with drums, xylophones and bells…" },
-      { at: 17.2, speaker: 'narrator', cue: 'moment', who: 'narrator', audio: 'austina-4', text: "…and learn the voices of Latvia's wolf, lynx, bear and roe deer." },
-      { at: 21.1, speaker: 'mascot', who: 'spriditis', audio: 'austina-5', text: "Every sound has a source. Well done, little listener!" },
-      { at: 24.2, speaker: 'presenter', cue: 'prompt', text: 'Raise the wooden instruments.' },
+      { at: 4.7, speaker: 'mascot', cue: 'activity', who: 'spriditis', audio: 'austina-2', text: "Help me wake the giant across the river with music! Follow the trail around you: the rainbow xylophone, the drums and the big bells. Then find the four carved animals." },
+      { at: 13.9, speaker: 'narrator', who: 'narrator', audio: 'austina-3', text: "In Old Pine Park, children make music with drums, xylophones and bells…" },
+      { at: 18.8, speaker: 'narrator', cue: 'moment', who: 'narrator', audio: 'austina-4', text: "…and learn the voices of Latvia's wolf, lynx, bear and roe deer." },
+      { at: 22.8, speaker: 'mascot', who: 'spriditis', audio: 'austina-5', text: "Every sound has a source. Well done, little listener!" },
+      { at: 25.9, speaker: 'presenter', cue: 'prompt', text: 'Raise the wooden instruments.' },
     ],
     propCue: 'The wooden instruments',
     rewardVisual: {
