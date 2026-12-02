@@ -8,6 +8,11 @@
  *  - id/name/sense/zone, learningGoal, physicalExperience, propCue and safetyNote follow the
  *    product brief ("Source of truth: cele cinci atracții fizice") one to one.
  *  - Latvian zone names (`zone.nameLv`) come from https://atputa.lvm.lv/galamerki/lvm-dabas-parks-tervete.
+ *  - Characters and the sense-to-zone map follow the team's newer artwork ("The Five Senses" and the map with the
+ *    five senses marked): Annele (Sight, Hornet Garden), Sprīdītis & Lutausis (Hearing, Old Pine Park), the Rūķi
+ *    (Taste, Gnome Forest), the Forest Mother & Forest King (Smell, the northern trail connector) and Sikstulis
+ *    (Touch, Fairy Tale Forest). Hearing and Touch swapped zones against the first brief. The ids stay one per
+ *    sense, so nothing else had to move.
  *  - ASSUMPTION markers flag anything written for the preview only (dialogue wording,
  *    visual moments, colours, map positions). They never add park activities.
  */
@@ -94,7 +99,7 @@ export const SCENE_MAX_SEC = 40;
 export const GUARDIANS: readonly Guardian[] = [
   {
     id: 'skats',
-    name: 'Skats',
+    name: 'Annele',
     sense: 'sight',
     senseLabel: 'Sight',
     zone: { name: 'Hornet Garden', nameLv: 'Iršu dārzs', mapPosition: { u: 0.47, v: 0.62 } },
@@ -104,7 +109,7 @@ export const GUARDIANS: readonly Guardian[] = [
       'Children turn into forest detectives: they find leaves, cones and seeds, then make an ornament from salted dough and thread.',
     durationSec: 30,
     pitchBeats: [
-      { at: 0, speaker: 'mascot', cue: 'enter', text: "Psst! I'm Skats. Today, you're forest detectives!" },
+      { at: 0, speaker: 'mascot', cue: 'enter', text: "Hello! I'm Annele. Today, you're forest detectives!" },
       {
         at: 5,
         speaker: 'mascot',
@@ -140,22 +145,22 @@ export const GUARDIANS: readonly Guardian[] = [
   },
   {
     id: 'austina',
-    name: 'Austiņa',
+    name: 'Sprīdītis & Lutausis',
     sense: 'hearing',
     senseLabel: 'Hearing',
-    zone: { name: 'Fairy Tale Forest', nameLv: 'Pasaku mežs', mapPosition: { u: 0.52, v: 0.43 } },
+    zone: { name: 'Old Pine Park', nameLv: 'Veco priežu parks', mapPosition: { u: 0.64, v: 0.57 } },
     themeColor: '#4fa3b5', // ASSUMPTION: cool teal to separate hearing from the brand greens
     learningGoal: 'Sound sources and the layered sounds of the forest',
     physicalExperience:
       'Children learn to listen actively with wooden instruments, and by listening to birds, leaves and wind.',
     durationSec: 30,
     pitchBeats: [
-      { at: 0, speaker: 'mascot', cue: 'enter', text: "Shhh… I'm Austiņa. Close your eyes. What do you hear?" },
+      { at: 0, speaker: 'mascot', cue: 'enter', text: "Shhh… I'm Sprīdītis. Close your eyes. What do you hear?" },
       { at: 5, speaker: 'mascot', cue: 'activity', text: 'Birds above. Leaves rustling. Wind passing through.' },
       {
         at: 11,
         speaker: 'narrator',
-        text: 'In the Fairy Tale Forest, children listen actively to birds, leaves and wind…',
+        text: 'In Old Pine Park, children listen actively to birds, leaves and wind…',
       },
       {
         at: 15,
@@ -171,12 +176,12 @@ export const GUARDIANS: readonly Guardian[] = [
       kind: 'sound-aura',
       description: 'Bird, leaf and wind sounds stack into glowing, layered rings above the forest.',
     },
-    assetKeys: { mascot: 'mascot-austina', landmark: 'landmark-fairy-tale-forest', activity: 'activity-sound-layers' },
+    assetKeys: { mascot: 'mascot-austina', landmark: 'landmark-old-pine-park', activity: 'activity-sound-layers' },
     safetyNote: null,
   },
   {
     id: 'odzina',
-    name: 'Odziņa',
+    name: 'Rūķi',
     sense: 'taste',
     senseLabel: 'Taste',
     zone: { name: 'Gnome Forest', nameLv: 'Rūķīšu mežs', mapPosition: { u: 0.32, v: 0.33 } },
@@ -190,7 +195,7 @@ export const GUARDIANS: readonly Guardian[] = [
         at: 0,
         speaker: 'mascot',
         cue: 'enter',
-        text: "Hello, little tasters! I'm Odziņa. The forest is full of flavours.",
+        text: "Hello, little tasters! I'm a Rūķis. The forest is full of flavours.",
       },
       {
         at: 5,
@@ -232,7 +237,7 @@ export const GUARDIANS: readonly Guardian[] = [
   },
   {
     id: 'deguntins',
-    name: 'Deguntiņš',
+    name: 'Forest Mother & Forest King',
     sense: 'smell',
     senseLabel: 'Smell',
     zone: {
@@ -245,7 +250,7 @@ export const GUARDIANS: readonly Guardian[] = [
       'A scent wheel: children identify the smells of plants, trees and natural materials.',
     durationSec: 28,
     pitchBeats: [
-      { at: 0, speaker: 'mascot', cue: 'enter', text: "Sniff, sniff! I'm Deguntiņš, your aroma explorer." },
+      { at: 0, speaker: 'mascot', cue: 'enter', text: "Welcome, little explorers. We are the Forest Mother and the Forest King. Breathe in the forest!" },
       {
         at: 5,
         speaker: 'mascot',
@@ -280,17 +285,17 @@ export const GUARDIANS: readonly Guardian[] = [
   },
   {
     id: 'plaukstina',
-    name: 'Plaukstiņa',
+    name: 'Sikstulis',
     sense: 'touch',
     senseLabel: 'Touch',
-    zone: { name: 'Old Pine Park', nameLv: 'Veco priežu parks', mapPosition: { u: 0.64, v: 0.57 } },
+    zone: { name: 'Fairy Tale Forest', nameLv: 'Pasaku mežs', mapPosition: { u: 0.52, v: 0.43 } },
     themeColor: '#c98f5a', // ASSUMPTION: warm wood / bark
     learningGoal: 'Textures and natural materials',
     physicalExperience:
       'A touch panel with hidden objects, and a sensory trail of bark, cones, moss, sand and wood.',
     durationSec: 30,
     pitchBeats: [
-      { at: 0, speaker: 'mascot', cue: 'enter', text: "Hello! I'm Plaukstiņa. Put your hand in. What do you feel?" },
+      { at: 0, speaker: 'mascot', cue: 'enter', text: "Psst! I'm Sikstulis. Put your hand in. What do you feel?" },
       {
         at: 5,
         speaker: 'mascot',
@@ -300,7 +305,7 @@ export const GUARDIANS: readonly Guardian[] = [
       {
         at: 11,
         speaker: 'narrator',
-        text: 'At Old Pine Park, children find hidden objects on a touch panel…',
+        text: 'In the Fairy Tale Forest, children find hidden objects on a touch panel…',
       },
       {
         at: 15,
@@ -316,7 +321,7 @@ export const GUARDIANS: readonly Guardian[] = [
       kind: 'handprint-glow',
       description: 'A glowing hand-print blooms on the panel while the five textures light up in turn.',
     },
-    assetKeys: { mascot: 'mascot-plaukstina', landmark: 'landmark-old-pine-park', activity: 'activity-touch-trail' },
+    assetKeys: { mascot: 'mascot-plaukstina', landmark: 'landmark-fairy-tale-forest', activity: 'activity-touch-trail' },
     safetyNote: null,
   },
 ];

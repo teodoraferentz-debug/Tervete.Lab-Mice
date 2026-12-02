@@ -41,7 +41,7 @@ interface Inspectable {
 }
 
 /**
- * Skats · Hornet Garden: a forest-detective workshop. Leaves, cones and seeds on a wooden table, a magnifier
+ * Annele · Hornet Garden: a forest-detective workshop. Leaves, cones and seeds on a wooden table, a magnifier
  * that reveals shape, colour and pattern, and a salted-dough ornament that takes the print of a leaf and,
  * at the story's moment, rises and glows amber. All of it is the physical activity from the brief; nothing
  * here is a new park activity.
@@ -73,7 +73,7 @@ export class SkatsProps extends BaseProps {
     super(ctx);
     const shadow = shadowTexture();
     this.group.add(buildTable(shadow));
-    this.gateway = new Gateway(ctx, 'IRŠU DĀRZS', 'Skats · Sight', '#e2aa18');
+    this.gateway = new Gateway(ctx, 'IRŠU DĀRZS', 'Annele · Sight', '#e2aa18');
     this.addGateway(this.gateway);
 
     // ── dough board with the ornament ──────────────────────────────────────────

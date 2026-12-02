@@ -23,11 +23,11 @@ cele cinci atracții fizice din parc, înainte să fie construite. Nu este jocul
 |---|---|---|---|
 | 1 | Spui ce este (preview, nu joc) | Ecran de bun venit | 0:40 |
 | 2 | **Start AR** și scanezi harta A3, sau **Magic Mode** | Scanare → diorama pădurii, cinci zone adormite | 0:30 |
-| 3 | Atingi **Skats** | Scena Sight (30 s) → harta, zona luminată | 0:50 |
-| 4 | Atingi **Austiņa** | Scena Hearing (30 s) → harta | 0:50 |
-| 5 | Atingi **Odziņa** | Scena Taste (32 s) → harta | 0:50 |
-| 6 | Atingi **Deguntiņš** | Scena Smell (28 s) → harta | 0:50 |
-| 7 | Atingi **Plaukstiņa** | Scena Touch (30 s) → harta | 0:50 |
+| 3 | Atingi **Annele** | Scena Sight (30 s) → harta, zona luminată | 0:50 |
+| 4 | Atingi **Sprīdītis & Lutausis** | Scena Hearing (30 s) → harta | 0:50 |
+| 5 | Atingi **Rūķi** | Scena Taste (32 s) → harta | 0:50 |
+| 6 | Atingi **Forest Mother & Forest King** | Scena Smell (28 s) → harta | 0:50 |
+| 7 | Atingi **Sikstulis** | Scena Touch (30 s) → harta | 0:50 |
 | 8 | **Awaken the Tree of Five Senses** | Finala: toți gardienii împreună (24 s) | 0:40 |
 | 9 | Închidere și întrebări | Ultima imagine rămâne pe ecran | 0:40 |
 
@@ -39,7 +39,7 @@ Fiecare atracție este o mică poveste în trei timpi, cu text discret (doar sub
 
 1. **Welcome:** decorul (pădure reală, instalații din lemn) și mascota apar; familia e la masă.
 2. **Activity:** apare recuzita reală; AR-ul scoate la iveală forme, culori și modele ascunse în natură.
-3. **Keepsake:** acolo unde brief-ul are unul (ornamentul la Skats, colierul la Odziņa), suvenirul
+3. **Keepsake:** acolo unde brief-ul are unul (ornamentul la Annele, colierul la Rūķi), suvenirul
    urcă în centrul scenei și strălucește. Apoi mesajul „Presenter" îți cere să ridici recuzita reală.
 
 Harta este doar poarta de intrare și ecranul de progres.
@@ -50,13 +50,13 @@ Mesajul galben „Presenter" apare în a doua jumătate a fiecărei scene. Ridic
 
 | Gardian | Simț · Zonă | Recuzită fizică |
 |---|---|---|
-| Skats | Sight · Hornet Garden | frunze, conuri, semințe + ornamentul din aluat sărat cu fire |
-| Austiņa | Hearing · Fairy Tale Forest | instrumentele de lemn |
-| Odziņa | Taste · Gnome Forest | colierul din felii de portocală uscată, fructe de pădure și nuci |
-| Deguntiņš | Smell · Green Classroom–Forest Trail Connector | roata de mirosuri |
-| Plaukstiņa | Touch · Old Pine Park | panoul tactil cu obiecte ascunse |
+| Annele | Sight · Hornet Garden | frunze, conuri, semințe + ornamentul din aluat sărat cu fire |
+| Sprīdītis & Lutausis | Hearing · Fairy Tale Forest | instrumentele de lemn |
+| Rūķi | Taste · Gnome Forest | colierul din felii de portocală uscată, fructe de pădure și nuci |
+| Forest Mother & Forest King | Smell · Green Classroom–Forest Trail Connector | roata de mirosuri |
+| Sikstulis | Touch · Old Pine Park | panoul tactil cu obiecte ascunse |
 
-La Odziņa apare și nota de siguranță: degustarea este pregătită în siguranță, iar plantele găsite în
+La Rūķi apare și nota de siguranță: degustarea este pregătită în siguranță, iar plantele găsite în
 pădure nu se mănâncă. Nu o sări.
 
 ## Controale de prezentator

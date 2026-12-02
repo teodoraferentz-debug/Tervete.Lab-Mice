@@ -3,13 +3,13 @@
 Everything here is loaded by `src/three/forest/` and is optimised for a Meta Quest 1 (meshopt-compressed GLB,
 WebP textures, a few thousand triangles each).
 
-## Mascots
+## Characters (`characters/`)
 
-The guardians are modelled in code, from the brand illustrations, in `src/three/forest/mascots3d.ts` (soft
-rounded bodies, the big mushroom cap, black eyes with two highlights, the thick black outline of the artwork
-drawn with an inverted hull, three-step cel shading with a paper grain). Skats, Deguntiņš and Plaukstiņa are
-done. Austiņa and Odziņa have no illustration yet: they stand as a carved-wood totem with their sense emblem
-until theirs are modelled the same way (add a builder in `mascots3d.ts` and a case in `buildMascot3D`).
+The team's Blender models, exported as GLB and decimated (about 100-150 KB each): `annele`, `spriditis`, `rukis`,
+`forest-mother`, `forest-king`. Registry: `src/content/characters.ts`. Sikstulis (Touch) and Lutausis (Hearing) are
+not here yet: add `characters/<file>.glb` and a registry entry and they appear in their scenes. Face parts are found by
+their material names (`Ink`, `EyeShine`, `MouthLine`, `Mouth`, `Tongue`, `Teeth`, `Butterfly`) so they can blink and
+talk; keep those names when exporting.
 
 ## Forest set dressing (CC0, Poly Haven)
 

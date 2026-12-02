@@ -113,7 +113,7 @@ describe('ForestScene (the five 3D scenes)', () => {
     const cues = cueTimes(g.pitchBeats);
     scene.start();
     scene.update(0, cues, 0, 1, []);
-    expect(ctx.speak).toHaveBeenCalledWith('skats', g.pitchBeats[0]!.text);
+    expect(ctx.speak).toHaveBeenCalledWith('annele', g.pitchBeats[0]!.text);
     scene.update(0.5, cues, 0.5, 1, []); // same line: not repeated
     expect(ctx.speak).toHaveBeenCalledTimes(1);
     scene.update(12, cues, 12, 1, []); // a narrator line
@@ -124,7 +124,7 @@ describe('ForestScene (the five 3D scenes)', () => {
   });
 
   it('mushrooms can be picked and collected in the basket, and a replay puts them back', () => {
-    const g = GUARDIANS[2]!;
+    const g = GUARDIANS[0]!;
     const ctx = make();
     const scene = new ForestScene(g, ctx);
     scene.start();
@@ -151,9 +151,35 @@ describe('ForestScene (the five 3D scenes)', () => {
     const scene = new ForestScene(g, ctx);
     scene.start();
     const items = [...ctx.interaction['tracked' as never] as unknown as Array<{ item: Interactable }>].map((t) => t.item);
-    const guardian = items.find((i) => i.id === 'guardian')!;
-    guardian.onPress?.({} as never, 0);
-    expect(ctx.speak).toHaveBeenCalledWith(g.id, expect.stringContaining('Hello'));
+    const character = items.find((i) => i.id === 'character-spriditis')!;
+    character.onPress?.({} as never, 0);
+    expect(ctx.speak).toHaveBeenCalledWith('spriditis', expect.stringContaining('Hello'));
+  });
+
+  it('places the characters: two for Smell, a carved post for Touch until Sikstulis is modelled, none picking mushrooms in Taste', () => {
+    const ids = (g: (typeof GUARDIANS)[number]) => {
+      const ctx = make();
+      const scene = new ForestScene(g, ctx);
+      scene.start();
+      return [...ctx.interaction['tracked' as never] as unknown as Array<{ item: Interactable }>].map((t) => t.item.id);
+    };
+    const by = (sense: string) => GUARDIANS.find((g) => g.sense === sense)!;
+    expect(ids(by('smell'))).toEqual(expect.arrayContaining(['character-forest-mother', 'character-forest-king']));
+    expect(ids(by('touch'))).toContain('guardian');
+    expect(ids(by('taste')).filter((i) => i.startsWith('mushroom-') || i === 'basket')).toHaveLength(0);
+    expect(ids(by('taste'))).toContain('character-rukis');
+  });
+
+  it('the guardians alternate their lines between their two characters', () => {
+    const g = GUARDIANS.find((x) => x.sense === 'smell')!;
+    const ctx = make();
+    const scene = new ForestScene(g, ctx);
+    const cues = cueTimes(g.pitchBeats);
+    scene.start();
+    scene.update(0, cues, 0, 1, []);
+    scene.update(5, cues, 5, 1, []);
+    const voices = (ctx.speak as unknown as { mock: { calls: Array<[string, string]> } }).mock.calls.map((c) => c[0]);
+    expect(voices.slice(0, 2)).toEqual(['forest-mother', 'forest-king']);
   });
 
   it('every item is a press, grab or drag with a hover label', () => {

@@ -84,7 +84,7 @@ interface Ripple {
 }
 
 /**
- * Austiņa · Fairy Tale Forest: wooden instruments to play (a xylophone and claves) and the sounds of the
+ * Sprīdītis & Lutausis · Old Pine Park: wooden instruments to play (a xylophone and claves) and the sounds of the
  * forest to find (birds, leaves, wind). The moment layers them into glowing rings above the forest.
  */
 export class AustinaProps extends BaseProps {
@@ -99,7 +99,7 @@ export class AustinaProps extends BaseProps {
 
   constructor(ctx: SceneCtx) {
     super(ctx);
-    this.gateway = new Gateway(ctx, 'PASAKU MEŽS', 'Austiņa · Hearing', TEAL);
+    this.gateway = new Gateway(ctx, 'VECO PRIEŽU PARKS', 'Sprīdītis & Lutausis · Hearing', TEAL);
     this.addGateway(this.gateway);
     this.group.add(buildTable(shadowTexture()));
 

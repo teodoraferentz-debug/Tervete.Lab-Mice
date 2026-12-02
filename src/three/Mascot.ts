@@ -1,7 +1,8 @@
-import { Box3, Group, SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader, Vector3 } from 'three';
+import { Group, SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader } from 'three';
+import { charactersOf } from '../content/characters';
 import { getAsset, isReady } from '../content/assets';
 import type { Guardian } from '../content/guardians';
-import { buildMascot3D } from './forest/mascots3d';
+import { loadCharacter, poseCharacter, type CharacterRig } from './forest/characters3d';
 import { easeOutBack } from './util';
 
 export interface MascotRig {
@@ -11,9 +12,9 @@ export interface MascotRig {
 }
 
 /**
- * A mascot standing in the 3D diorama (the finale). A guardian with a real 3D model
- * (public/assets/models/mascots/<id>.glb) stands there as that model; otherwise its illustration is a
- * billboard, and the main Tērvete mascot stands in when there is none.
+ * A guardian standing in the 3D diorama (the finale): its characters (the team's 3D models), side by side when
+ * there are two. Until a sense's characters are modelled, its illustration stands there as a billboard, and the
+ * main Tērvete mascot stands in when there is none.
  */
 export function buildMascot(guardian: Guardian, scale = 1): MascotRig {
   const key = isReady(guardian.assetKeys.mascot) ? guardian.assetKeys.mascot : 'mascot-default';
@@ -39,23 +40,27 @@ export function buildMascot(guardian: Guardian, scale = 1): MascotRig {
       () => console.warn('[mascot] art not available'),
     );
   }
-  const model = buildMascot3D(guardian.id);
-  if (model) {
-    const box = new Box3().setFromObject(model);
-    const size = box.getSize(new Vector3());
-    model.scale.setScalar(height / Math.max(0.001, size.y));
-    box.setFromObject(model);
-    model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
-    sprite.visible = false;
-    group.add(model);
-  }
+
+  const rigs: CharacterRig[] = [];
+  const characters = charactersOf(guardian.id);
+  characters.forEach((c, i) => {
+    // The finale is in map units (one unit is about 12 cm): characters keep their relative heights.
+    void loadCharacter({ ...c, height: (c.height / 1.5) * height }).then((rig) => {
+      if (!rig) return;
+      rig.holder.position.x = (i - (characters.length - 1) / 2) * 0.42 * scale;
+      group.add(rig.holder);
+      rigs.push(rig);
+      sprite.visible = false;
+    });
+  });
 
   return {
     group,
-    update(t, appear, _speaking, motion) {
+    update(t, appear, speaking, motion) {
       const p = appear < 0 ? 0 : easeOutBack(appear / 0.7);
       group.scale.setScalar(Math.max(0.0001, p));
       sprite.position.y = height / 2 + Math.sin(t * 1.8) * 0.01 * motion;
+      rigs.forEach((rig, i) => poseCharacter(rig, { time: t, motion, talking: speaking, react: -1, phase: i * 1.7 }));
     },
   };
 }

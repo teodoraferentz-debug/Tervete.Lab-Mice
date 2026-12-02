@@ -40,7 +40,7 @@ describe('Magic Mode, end to end', () => {
     expect(screen.getByText('AR Experience Preview')).toBeTruthy();
   });
 
-  it('opens a map with five inactive zones, runs Skats and lights its zone', () => {
+  it('opens a map with five inactive zones, runs Annele and lights its zone', () => {
     const { stage } = setup();
     fireEvent.click(screen.getByRole('button', { name: /Magic Mode/ }));
 
@@ -49,10 +49,10 @@ describe('Magic Mode, end to end', () => {
       expect(screen.getByRole('button', { name: new RegExp(`Open ${g.name}.*Asleep`) })).toBeTruthy();
     }
 
-    fireEvent.click(screen.getByRole('button', { name: /Open Skats/ }));
-    expect(screen.getByRole('heading', { name: 'Skats' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Open Annele/ }));
+    expect(screen.getByRole('heading', { name: 'Annele' })).toBeTruthy();
     expect(stage().calls.at(-1)).toBe('attraction:skats');
-    expect(screen.getByText(/Psst! I'm Skats/)).toBeTruthy(); // caption at t = 0
+    expect(screen.getByText(/Hello! I'm Annele/)).toBeTruthy(); // caption at t = 0
     expect(screen.queryByText(/Raise the leaves/)).toBeNull(); // prompt only after its cue
 
     act(() => stage().clock?.seek(12));
@@ -65,7 +65,7 @@ describe('Magic Mode, end to end', () => {
     finishScene(stage);
     expect(screen.getByText('1 of 5 guardians awake')).toBeTruthy();
     expect(stage().lastMap).toMatchObject({ visited: ['skats'], justActivated: 'skats' });
-    expect(screen.getByRole('button', { name: /Replay Skats.*Awake/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Replay Annele.*Awake/ })).toBeTruthy();
   });
 
   it('plays all five scenes, then awakens the Tree of Five Senses', () => {
@@ -87,7 +87,7 @@ describe('Magic Mode, end to end', () => {
   it('shows the taste safety note once the activity starts', () => {
     const { stage } = setup();
     fireEvent.click(screen.getByRole('button', { name: /Magic Mode/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Open Odziņa/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Open Rūķi/ }));
     expect(screen.queryByText(/Never eat plants/)).toBeNull();
     act(() => stage().clock?.seek(6));
     expect(screen.getByText(/Never eat plants you find in the forest/)).toBeTruthy();
@@ -100,7 +100,7 @@ describe('presenter controls', () => {
     fireEvent.click(screen.getByRole('button', { name: /Magic Mode/ }));
     press('p');
     const panel = screen.getByRole('group', { name: 'Presenter' });
-    fireEvent.click(within(panel).getByRole('button', { name: /Plaukstiņa/ }));
+    fireEvent.click(within(panel).getByRole('button', { name: /Sikstulis/ }));
     expect(stage().calls.at(-1)).toBe('attraction:plaukstina');
     press('ArrowRight'); // completes the scene → map
     expect(stage().calls.at(-1)).toBe('map');
@@ -114,7 +114,7 @@ describe('presenter controls', () => {
   it('restart needs a second press and returns to a clean welcome screen', () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: /Magic Mode/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Open Skats/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Open Annele/ }));
     press('ArrowRight');
     press('p');
     fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
@@ -171,8 +171,8 @@ describe('AR mode and its fallbacks', () => {
     });
     expect(screen.getByText(message)).toBeTruthy();
     expect(screen.getByText('0 of 5 guardians awake')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Open Skats/ }));
-    expect(screen.getByRole('heading', { name: 'Skats' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Open Annele/ }));
+    expect(screen.getByRole('heading', { name: 'Annele' })).toBeTruthy();
   });
 
   it('the scan screen always offers Magic Mode', () => {
@@ -212,7 +212,7 @@ describe('accessibility', () => {
   it('captions are announced politely and markers are real, labelled buttons', () => {
     const { stage } = setup();
     fireEvent.click(screen.getByRole('button', { name: /Magic Mode/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Open Austiņa/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Open Sprīdītis/ }));
     const caption = screen.getAllByRole('status').find((el) => el.classList.contains('subtitles'));
     expect(caption?.getAttribute('aria-live')).toBe('polite');
     expect(stage().calls.at(-1)).toBe('attraction:austina');

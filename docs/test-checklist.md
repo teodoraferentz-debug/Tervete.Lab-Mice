@@ -19,9 +19,9 @@ dispozitivele reale.
       un moment vizual memorabil, subtitrări, mesajul galben „Presenter" cu recuzita, apoi revine pe hartă.
 - [ ] La revenire, **zona vizitată se luminează** în culoarea ei, are bifă, iar contorul crește.
 - [ ] Scenele sunt compoziții pe straturi (backdrop foto, mascotă ilustrată, recuzită, familie, AR), fără personaje low-poly și fără text mare peste scenă.
-- [ ] **Skats (hero):** masă de atelier cu frunze, conuri, semințe, aluat sărat, fire, lupă; copil și părinte; AR scoate la iveală spirala conului, culorile, forma frunzei ascunse în natură; ornamentul-suvenir urcă în centru.
-- [ ] **Odziņa:** colierul din portocală uscată, fructe de pădure și nuci apare ca suvenir; zonele fără suvenir în brief (Austiņa, Deguntiņš, Plaukstiņa) nu inventează unul.
-- [ ] Scena **Odziņa** arată nota de siguranță, iar replicile nu încurajează consumul de plante din pădure.
+- [ ] **Annele (hero):** masă de atelier cu frunze, conuri, semințe, aluat sărat, fire, lupă; copil și părinte; AR scoate la iveală spirala conului, culorile, forma frunzei ascunse în natură; ornamentul-suvenir urcă în centru.
+- [ ] **Rūķi:** colierul din portocală uscată, fructe de pădure și nuci apare ca suvenir; zonele fără suvenir în brief (Sprīdītis & Lutausis, Forest Mother & Forest King, Sikstulis) nu inventează unul.
+- [ ] Scena **Rūķi** arată nota de siguranță, iar replicile nu încurajează consumul de plante din pădure.
 - [ ] După a cincea zonă apare butonul **Awaken the Tree of Five Senses**; finala arată toți cei cinci
       gardieni și copacul cu cinci culori.
 - [ ] O zonă vizitată se poate redeschide (Replay) fără să se dubleze în contor.

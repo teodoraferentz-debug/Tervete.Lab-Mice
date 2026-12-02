@@ -23,7 +23,7 @@ interface Bead {
 }
 
 /**
- * Odziņa · Gnome Forest: dried orange slices, forest berries and nuts to thread into a necklace. You pick a
+ * Rūķi · Gnome Forest: dried orange slices, forest berries and nuts to thread into a necklace. You pick a
  * bead up and let go near the string; at the story's moment the rest thread themselves and the finished
  * necklace rises and glows. (The tasting itself is never shown: only the necklace from the brief.)
  */
@@ -38,7 +38,7 @@ export class OdzinaProps extends BaseProps {
 
   constructor(ctx: SceneCtx) {
     super(ctx);
-    this.gateway = new Gateway(ctx, 'RŪĶĪŠU MEŽS', 'Odziņa · Taste', ORANGE);
+    this.gateway = new Gateway(ctx, 'RŪĶĪŠU MEŽS', 'Rūķi · Taste', ORANGE);
     this.addGateway(this.gateway);
     this.group.add(buildTable(shadowTexture()));
 

@@ -21,7 +21,7 @@ const RIBBON_POINTS = 150;
 const SECTOR = (Math.PI * 2) / N;
 
 /**
- * Deguntiņš · Green Classroom–Forest Trail Connector: a scent wheel to spin (drag it with the controller or
+ * Forest Mother & Forest King · Green Classroom–Forest Trail Connector: a scent wheel to spin (drag it with the controller or
  * mouse). Where it stops, ribbons of that scent family rise and spiral up through the trees; the story's
  * moment sends all five up together. The wheel only names families of natural smells.
  */
@@ -48,7 +48,7 @@ export class DeguntinsProps extends BaseProps {
 
   constructor(ctx: SceneCtx) {
     super(ctx);
-    this.gateway = new Gateway(ctx, 'GREEN CLASSROOM', 'Deguntiņš · Smell', LAVENDER);
+    this.gateway = new Gateway(ctx, 'GREEN CLASSROOM', 'Forest Mother & King · Smell', LAVENDER);
     this.addGateway(this.gateway);
 
     // stand: an A-frame of two posts and a cross-beam with an axle

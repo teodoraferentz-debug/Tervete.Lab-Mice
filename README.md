@@ -4,9 +4,9 @@ Prototip web pentru o demonstrație **AR Experience Preview** de pitch: arată c
 cele cinci atracții fizice din parcul natural Tērvete înainte să fie construite. AR-ul **nu înlocuiește**
 experiența din parc și nu este jocul vizitatorului: este o prezentare navigabilă.
 
-Cele cinci zone și gardieni (din brief): **Skats** (Sight · Hornet Garden), **Austiņa** (Hearing · Fairy
-Tale Forest), **Odziņa** (Taste · Gnome Forest), **Deguntiņš** (Smell · Green Classroom–Forest Trail
-Connector), **Plaukstiņa** (Touch · Old Pine Park) și finala **Tree of Five Senses**.
+Cele cinci zone și gardieni (din brief): **Annele** (Sight · Hornet Garden), **Sprīdītis & Lutausis** (Hearing · Fairy
+Tale Forest), **Rūķi** (Taste · Gnome Forest), **Forest Mother & Forest King** (Smell · Green Classroom–Forest Trail
+Connector), **Sikstulis** (Touch · Old Pine Park) și finala **Tree of Five Senses**.
 
 > Stare: tehnic complet și demonstrabil. Harta este, provizoriu, posterul oficial al parcului, în relief
 > 3D; fiecare atracție este o scenă cinematică pe straturi (backdrop foto, mascotă ilustrată, recuzită,

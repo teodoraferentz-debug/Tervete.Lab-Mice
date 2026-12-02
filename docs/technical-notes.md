@@ -97,7 +97,7 @@ cinematică, nu un decor 3D: ilustrații plate așezate în adâncime, fără pe
 
 | Strat (de la fundal spre cameră) | Ce este |
 |---|---|
-| Backdrop fotografic | fotografie reală din parc, defocalizată (Odziņa folosește fotografia „Rūķišu Mežs" clară, cu o familie reală) |
+| Backdrop fotografic | fotografie reală din parc, defocalizată (Rūķi folosește fotografia „Rūķišu Mežs" clară, cu o familie reală) |
 | Siluete de pini decupate din hârtie, lumină prin copaci, particule | adâncime și atmosferă |
 | Set de lemn: pergolă, felinare-cuib de viespe (Hornet Garden), masă de atelier, panou tactil, roata de mirosuri etc. | instalațiile fizice |
 | Mascota ilustrată | respirație și legănare subtile |
@@ -108,7 +108,7 @@ cinematică, nu un decor 3D: ilustrații plate așezate în adâncime, fără pe
 
 Arcul fiecărei scene: **welcome** (apar decorul și mascota) → **activity** (apar recuzita reală, apoi
 evidențierile AR) → **keepsake** (suvenirul călătorește de pe masă în centru și strălucește).
-Suvenir există doar unde îl dă brief-ul: ornamentul din aluat sărat (Skats) și colierul (Odziņa).
+Suvenir există doar unde îl dă brief-ul: ornamentul din aluat sărat (Annele) și colierul (Rūķi).
 La celelalte nu se inventează unul.
 
 - **Date, nu cod:** `three/story/compositions.ts` descrie straturile (poziție în „unități de ecran" pe
@@ -119,8 +119,8 @@ La celelalte nu se inventează unul.
   ca subtitrările să nu acopere recuzita. Fără mișcare dacă `prefers-reduced-motion`.
 - **În AR** scena devine un **pop-up** care plutește deasupra zonei, orientat spre cameră (billboard
   complet), cu harta tipărită vizibilă dedesubt. Telefonul mișcat dă parallax real.
-- **Skats este scena hero:** pergolă cu felinare-cuib de viespe, masă de atelier cu frunze, conuri,
-  semințe, aluat sărat, fire, lupă, copil și părinte, Skats ilustrat care îi ghidează. Celelalte patru
+- **Annele este scena hero:** pergolă cu felinare-cuib de viespe, masă de atelier cu frunze, conuri,
+  semințe, aluat sărat, fire, lupă, copil și părinte, Annele ilustrat care îi ghidează. Celelalte patru
   folosesc același sistem, cu recuzita lor.
 
 **ART PROVIZORIU.** Ilustrațiile de recuzită, familie și decor sunt desenate de cod (vectoriale), ca
@@ -167,7 +167,7 @@ re-măsori `zone.mapPosition`.
 | Ce | Sursă | Stare |
 |---|---|---|
 | Harta (poster) și fotografiile de backdrop | site-ul oficial LVM (atputa.lvm.lv) | **provizoriu.** Drepturile aparțin LVM; echipa a confirmat că are acordul lor (de păstrat dovada scrisă), deci pot fi publice |
-| Skats ilustrat | ilustrația mascotei din board-ul Figma, decupată din pagina albă | provizoriu; marginile decupajului pot fi retușate |
+| Annele ilustrat | ilustrația mascotei din board-ul Figma, decupată din pagina albă | provizoriu; marginile decupajului pot fi retușate |
 | Recuzită, familie, pergolă, felinare, panouri | desenate în cod | provizoriu, înlocuibile |
 | Logo LVM, font Franklin Gothic | — | nu sunt incluse (licențe) |
 
@@ -188,7 +188,7 @@ re-măsori `zone.mapPosition`.
   oprite, fără animații CSS decorative. Informația rămâne (bara de progres și subtitrările).
 - Toate replicile au subtitrări (`role="status"`, `aria-live="polite"`); narațiunea despre parc se
   distinge de vocea mascotei. Sunetul este opțional și nu poartă informație.
-- Marcajele zonelor sunt butoane reale, cu etichete (`Open Skats: Sight, Hornet Garden. Asleep.`), în
+- Marcajele zonelor sunt butoane reale, cu etichete (`Open Annele: Sight, Hornet Garden. Asleep.`), în
   ordine de tab, cu focus vizibil. Panoul de prezentator se folosește complet de la tastatură.
 - Culori din paleta LVM; text pe fundaluri închise opace/semi-opace, peste 7:1.
 
@@ -201,8 +201,8 @@ Conținutul celor cinci zone urmează brief-ul întocmai. Ce urmează este scris
 |---|---|
 | Formularea tuturor replicilor mascotelor și a naratorului (fără activități noi) | `guardians.ts`, `pitchScript.ts` |
 | Momentele vizuale și evidențierile AR (contur luminos, spirala conului, frunza ascunsă, culori, unde, amprentă) | `rewardVisual`, `three/story/compositions.ts` |
-| Suvenir doar la Skats (ornament) și Odziņa (colier), cum cere brief-ul; la celelalte nu se inventează | `three/story/compositions.ts` |
-| Culorile gardienilor, în afară de auriul brandului la Skats | `guardians.ts` |
+| Suvenir doar la Annele (ornament) și Rūķi (colier), cum cere brief-ul; la celelalte nu se inventează | `three/story/compositions.ts` |
+| Culorile gardienilor, în afară de auriul brandului la Annele | `guardians.ts` |
 | Pozițiile zonelor, măsurate pe posterul oficial; forma de relief și culorile copacilor | `zone.mapPosition`, `scripts/make-relief.py` |
 | Mascota principală stă în locul celorlalți patru gardieni până vin ilustrațiile lor | `content/assets.ts` (`mascot-default`) |
 | Ilustrațiile de recuzită, familie, decor și locul Arborelui (provizorii) | `three/story/art.ts`, `World.ts` |
@@ -256,19 +256,18 @@ What each scene lets you do (all drawn from the brief's physical activities, not
 
 | Guardian | Interactions |
 | --- | --- |
-| Skats | pick up leaves, cones, seeds; the magnifier reads shape / colour / pattern; press a leaf into the salted dough; the ornament rises and glows |
-| Austiņa | strike the xylophone bars, tap the claves, find the bird, leaves and wind; layered rings of sound |
-| Odziņa | thread orange slices, berries and nuts onto the string; the necklace lifts and glows (tasting is never shown) |
-| Deguntiņš | spin the scent wheel; ribbons of the chosen family spiral up |
-| Plaukstiņa | open the five hatches (bark, cones, moss, sand, wood); a hand-print blooms; the sensory trail appears |
+| Annele | pick up leaves, cones, seeds; the magnifier reads shape / colour / pattern; press a leaf into the salted dough; the ornament rises and glows |
+| Sprīdītis & Lutausis | strike the xylophone bars, tap the claves, find the bird, leaves and wind; layered rings of sound |
+| Rūķi | thread orange slices, berries and nuts onto the string; the necklace lifts and glows (tasting is never shown) |
+| Forest Mother & Forest King | spin the scent wheel; ribbons of the chosen family spiral up |
+| Sikstulis | open the five hatches (bark, cones, moss, sand, wood); a hand-print blooms; the sensory trail appears |
 
 In AR the same scene stands as a miniature on the printed map (look only; pointing is for Magic Mode and VR).
 
 ### Characters, voices and the forest floor
 
-- **Mascots** (`mascots3d.ts`, `Totem.ts`): 3D characters with named parts (Head, Cap, Eye Left/Right, Mouth,
-  Arm Left/Right, Foot Left/Right). They blink, sway, open and close the mouth while their voice plays, and wave
-  and hop when you point at them and press (they say hello).
+- **Characters** (`characters3d.ts`, `Totem.ts`): the Blender models. They blink, sway, move the mouth while their voice
+  plays, and hop and say hello when you point at them and press.
 - **Voices** (`AudioEngine.speak`): until real recordings arrive, every line of text is voiced as a babble of short
   pitched syllables shaped by the text (one to three per word, pauses at punctuation, a lift at a question mark).
   Each guardian has its own pitch and timbre; the narrator is soft. The same line always sounds the same. To
@@ -281,3 +280,15 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
   addition for VR play, not one of the park's activities from the brief.
 - **Everything is pokeable**: lanterns (bell), trail sign (creak), ferns and young pines (rustle), stumps and rocks
   (knock), the guardian, the basket, every prop.
+
+### Characters and zones (newer artwork)
+
+The five characters are the team's Blender models (`public/assets/models/characters/*.glb`, decimated for a Quest 1):
+Annele (Sight), Sprīdītis (Hearing, Lutausis to come), the Rūķis (Taste), the Forest Mother and the Forest King
+(Smell). Sikstulis (Touch) has no model yet: a carved post stands in. The registry is `src/content/characters.ts`;
+`src/three/forest/characters3d.ts` gives the face parts pivots (blink, mouth) and animates the body as one piece.
+To add a character: export a GLB from Blender (one file, materials named Ink / EyeShine / MouthLine for the face parts),
+drop it in that folder and add an entry to the registry. The model files carry no names: which model is which
+character is an assumption (see the header of `characters.ts`). Against the first brief, Hearing and Touch swapped
+zones (Hearing: Old Pine Park; Touch: Fairy Tale Forest), as on the newer map. The Taste scene has no mushroom game
+(it teaches never to eat what you find in the forest).

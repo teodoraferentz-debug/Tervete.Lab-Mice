@@ -10,7 +10,7 @@ import { DeguntinsProps } from './props/deguntins';
 import { OdzinaProps } from './props/odzina';
 import { PlaukstinaProps } from './props/plaukstina';
 import { SkatsProps } from './props/skats';
-import { Totem } from './Totem';
+import { Cast } from './Totem';
 import type { Cues, PropSet, SceneCtx } from './types';
 
 const MOTES = 46;
@@ -46,8 +46,8 @@ interface Callout {
 export class ForestScene {
   readonly group = new Group();
   readonly props: PropSet;
-  private readonly totem: Totem;
-  private readonly patch: MushroomPatch;
+  private readonly cast: Cast;
+  private readonly patch: MushroomPatch | null;
   private lastBeat = -1;
   private readonly label = new HoverLabel();
   private readonly motes: Points;
@@ -62,20 +62,19 @@ export class ForestScene {
     this.props = propsFor(guardian, ctx);
     this.group.add(this.props.group);
 
-    // Mushrooms to pick in the forest floor, and the basket to collect them in
-    this.patch = new MushroomPatch(ctx, TABLE.top, (p) => Math.abs(p.x - TABLE.x) < TABLE.width / 2 && Math.abs(p.z - TABLE.z) < TABLE.depth / 2 && p.y > 0.5);
-    this.group.add(this.patch.group);
+    // Mushrooms to pick on the forest floor, and the basket to collect them in. Not in the Taste scene: it teaches
+    // never to eat what you find in the forest, so no foraging game there.
+    this.patch = guardian.sense === 'taste' ? null : new MushroomPatch(ctx, TABLE.top, (p) => Math.abs(p.x - TABLE.x) < TABLE.width / 2 && Math.abs(p.z - TABLE.z) < TABLE.depth / 2 && p.y > 0.5);
+    if (this.patch) this.group.add(this.patch.group);
 
-    this.totem = new Totem(guardian, ctx.glow);
-    this.totem.onPoke = () => {
-      // pointing at the guardian: it says hello (its voice, its mouth)
-      const dur = ctx.speak(guardian.id, 'Hello hello! Nice to see you!');
-      this.totem.speak(this.wall, dur);
+    this.cast = new Cast(guardian, ctx.glow);
+    this.cast.onPoke = ({ voice, hello, member }) => {
+      // pointing at a character: it says hello (its voice, its mouth) and hops
+      this.cast.speak(member, this.wall, ctx.speak(voice, hello));
+      this.cast.react(member);
       ctx.sound('hop');
     };
-    this.totem.group.position.set(1.45, 0, -1.75);
-    this.totem.group.rotation.y = -0.5;
-    this.group.add(this.totem.group);
+    this.group.add(this.cast.group);
 
     const geo = new BufferGeometry();
     geo.setAttribute('position', new BufferAttribute(new Float32Array(MOTES * 3), 3));
@@ -99,8 +98,8 @@ export class ForestScene {
   start(): void {
     this.active = true;
     this.props.reset();
-    this.patch.reset(this.ctx.interaction);
-    this.totem.reset();
+    this.patch?.reset(this.ctx.interaction);
+    this.cast.reset();
     this.lastBeat = -1;
     this.refreshItems();
     this.label.hide();
@@ -109,7 +108,7 @@ export class ForestScene {
   /** Everything pointable in this scene: its props, the guardian, the mushrooms and the clearing's plants. */
   refreshItems(): void {
     if (!this.active) return;
-    this.ctx.interaction.setItems([...this.props.items, this.totem.item, ...this.patch.items, ...this.ctx.envItems()]);
+    this.ctx.interaction.setItems([...this.props.items, ...this.cast.items, ...(this.patch?.items ?? []), ...this.ctx.envItems()]);
   }
 
   stop(): void {
@@ -126,11 +125,14 @@ export class ForestScene {
     // A new line of text starts: its speaker's placeholder voice plays (and the mascot's mouth moves)
     if (found && found.index !== this.lastBeat) {
       this.lastBeat = found.index;
-      if (caption!.speaker === 'mascot') this.totem.speak(time, this.ctx.speak(this.guardian.id, caption!.text));
+      if (caption!.speaker === 'mascot') {
+        const who = this.cast.pickSpeaker();
+        this.cast.speak(who.member, time, this.ctx.speak(who.voice, caption!.text));
+      }
       else this.ctx.speak('narrator', caption!.text);
     } else if (!found) this.lastBeat = -1;
     // The guardian is "speaking" while its own line is the active caption
-    this.totem.update(time, motion);
+    this.cast.update(time, motion);
     this.props.update(t, cues, time, motion);
 
     const pos = this.motes.geometry.getAttribute('position') as BufferAttribute;

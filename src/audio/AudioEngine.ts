@@ -24,6 +24,14 @@ const VOICES: Record<string, Voice> = {
   deguntins: { base: 255, type: 'sawtooth', formant: [600, 1300], tempo: 1.05, range: 0.9, gain: 0.04 },
   plaukstina: { base: 300, type: 'triangle', formant: [700, 1500], tempo: 0.9, range: 0.7, gain: 0.07 },
   narrator: { base: 190, type: 'sine', formant: [500, 900], tempo: 1.15, range: 0.5, gain: 0.04 },
+  // the characters of the trail
+  annele: { base: 400, type: 'triangle', formant: [1100, 2300], tempo: 1, range: 0.9, gain: 0.07 },
+  spriditis: { base: 340, type: 'triangle', formant: [1000, 2000], tempo: 0.95, range: 1, gain: 0.07 },
+  rukis: { base: 480, type: 'square', formant: [900, 2200], tempo: 0.9, range: 1.1, gain: 0.03 },
+  'forest-mother': { base: 270, type: 'sine', formant: [700, 1500], tempo: 1.2, range: 0.6, gain: 0.08 },
+  'forest-king': { base: 140, type: 'sawtooth', formant: [450, 1000], tempo: 1.3, range: 0.5, gain: 0.04 },
+  sikstulis: { base: 175, type: 'sawtooth', formant: [550, 1200], tempo: 1.05, range: 0.8, gain: 0.04 },
+  lutausis: { base: 120, type: 'sawtooth', formant: [400, 900], tempo: 1.2, range: 0.6, gain: 0.04 },
 };
 
 export class AudioEngine {

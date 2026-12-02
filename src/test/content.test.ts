@@ -9,13 +9,13 @@ describe('guardian content', () => {
     expect(GUARDIANS.map((g) => g.sense)).toEqual(['sight', 'hearing', 'taste', 'smell', 'touch']);
   });
 
-  it('maps each guardian to its zone from the brief', () => {
+  it('maps each guardian to its zone on the team\'s newer map (Hearing and Touch swapped against the first brief)', () => {
     expect(GUARDIANS.map((g) => g.zone.name)).toEqual([
       'Hornet Garden',
-      'Fairy Tale Forest',
+      'Old Pine Park',
       'Gnome Forest',
       'Green Classroom–Forest Trail Connector',
-      'Old Pine Park',
+      'Fairy Tale Forest',
     ]);
   });
 

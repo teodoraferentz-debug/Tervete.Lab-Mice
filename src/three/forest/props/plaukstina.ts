@@ -35,7 +35,7 @@ const HATCHES: Array<{ kind: Swatch; name: string; feel: string; x: number; y: n
 ];
 
 /**
- * Plaukstiņa · Old Pine Park: a touch panel with five hidden objects behind wooden hatches (bark, cones,
+ * Sikstulis · Fairy Tale Forest: a touch panel with five hidden objects behind wooden hatches (bark, cones,
  * moss, sand, wood). Open them by pointing; when all five have been felt, a hand-print blooms on the panel
  * and the five textures light up in turn. At the moment the sensory trail appears on the ground below.
  */
@@ -50,7 +50,7 @@ export class PlaukstinaProps extends BaseProps {
 
   constructor(ctx: SceneCtx) {
     super(ctx);
-    this.gateway = new Gateway(ctx, 'VECO PRIEŽU PARKS', 'Plaukstiņa · Touch', WOOD);
+    this.gateway = new Gateway(ctx, 'PASAKU MEŽS', 'Sikstulis · Touch', WOOD);
     this.addGateway(this.gateway);
 
     // panel: a board on two posts, tilted back a little
