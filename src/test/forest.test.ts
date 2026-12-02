@@ -113,11 +113,11 @@ describe('ForestScene (the five 3D scenes)', () => {
     const cues = cueTimes(g.pitchBeats);
     scene.start();
     scene.update(0, cues, 0, 1, []);
-    expect(ctx.speak).toHaveBeenCalledWith('annele', g.pitchBeats[0]!.text);
+    expect(ctx.speak).toHaveBeenCalledWith('annele', g.pitchBeats[0]!.text, 'skats-1');
     scene.update(0.5, cues, 0.5, 1, []); // same line: not repeated
     expect(ctx.speak).toHaveBeenCalledTimes(1);
-    scene.update(12, cues, 12, 1, []); // a narrator line
-    expect(ctx.speak).toHaveBeenLastCalledWith('narrator', expect.any(String));
+    scene.update(g.pitchBeats[2]!.at + 0.1, cues, 12, 1, []); // a narrator line
+    expect(ctx.speak).toHaveBeenLastCalledWith('narrator', expect.any(String), expect.any(String));
     scene.start(); // replay: the first line speaks again
     scene.update(0, cues, 0, 1, []);
     expect(ctx.speak).toHaveBeenCalledTimes(3);
@@ -153,7 +153,7 @@ describe('ForestScene (the five 3D scenes)', () => {
     const items = [...ctx.interaction['tracked' as never] as unknown as Array<{ item: Interactable }>].map((t) => t.item);
     const character = items.find((i) => i.id === 'character-spriditis')!;
     character.onPress?.({} as never, 0);
-    expect(ctx.speak).toHaveBeenCalledWith('spriditis', expect.stringContaining('Hello'));
+    expect(ctx.speak).toHaveBeenCalledWith('spriditis', expect.stringContaining('Hello'), 'hello-spriditis');
   });
 
   it('places the characters: two for Smell, a carved post for Touch until Sikstulis is modelled, none picking mushrooms in Taste', () => {
@@ -170,16 +170,16 @@ describe('ForestScene (the five 3D scenes)', () => {
     expect(ids(by('taste'))).toContain('character-rukis');
   });
 
-  it('the guardians alternate their lines between their two characters', () => {
+  it('the Smell lines are spoken by the character each one names', () => {
     const g = GUARDIANS.find((x) => x.sense === 'smell')!;
     const ctx = make();
     const scene = new ForestScene(g, ctx);
     const cues = cueTimes(g.pitchBeats);
     scene.start();
     scene.update(0, cues, 0, 1, []);
-    scene.update(5, cues, 5, 1, []);
+    scene.update(g.pitchBeats[1]!.at + 0.1, cues, 6, 1, []);
     const voices = (ctx.speak as unknown as { mock: { calls: Array<[string, string]> } }).mock.calls.map((c) => c[0]);
-    expect(voices.slice(0, 2)).toEqual(['forest-mother', 'forest-king']);
+    expect(voices.slice(0, 2)).toEqual(['forest-mother', 'forest-king']); // the lines name their speaker
   });
 
   it('every item is a press, grab or drag with a hover label', () => {

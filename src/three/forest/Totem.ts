@@ -12,7 +12,7 @@ import {
   type Texture,
 } from 'three';
 import type { Interactable } from './interaction';
-import { charactersOf, type Character } from '../../content/characters';
+import { charactersOf, helloClip, type Character } from '../../content/characters';
 import type { Guardian, Sense } from '../../content/guardians';
 import { mulberry32 } from '../util';
 import { loadCharacter, poseCharacter, type CharacterRig } from './characters3d';
@@ -148,7 +148,7 @@ export class Cast {
   private postSpeakUntil = -1;
   private nextSpeaker = 0;
   /** A character was poked: the scene plays its greeting. */
-  onPoke: ((c: { voice: string; name: string; hello: string; member: number }) => void) | null = null;
+  onPoke: ((c: { voice: string; name: string; hello: string; clip: string; member: number }) => void) | null = null;
 
   constructor(
     private readonly guardian: Guardian,
@@ -177,7 +177,7 @@ export class Cast {
         accent: guardian.themeColor,
         onPress: () => {
           member.reactNext = true;
-          this.onPoke?.({ voice: character.voice, name: character.name, hello: character.hello, member: index });
+          this.onPoke?.({ voice: character.voice, name: character.name, hello: character.hello, clip: helloClip(character.id), member: index });
         },
       };
       this.members.push(member);
@@ -236,10 +236,19 @@ export class Cast {
       kind: 'press',
       label: `Say hello to ${guardian.name}`,
       accent: guardian.themeColor,
-      onPress: () => this.onPoke?.({ voice: guardian.id, name: guardian.name, hello: `Hello! I'm ${guardian.name}.`, member: 0 }),
+      onPress: () => this.onPoke?.({ voice: guardian.id, name: guardian.name, hello: `Hello! I'm ${guardian.name}.`, clip: helloClip(guardian.id), member: 0 }),
     };
     this.items.push(item);
     return halo;
+  }
+
+  /** The speaker of a line: the character it names, else whoever is next (they take turns). */
+  speakerFor(who?: string): { voice: string; member: number } {
+    const i = who ? this.members.findIndex((m) => m.character.id === who) : -1;
+    if (i >= 0) return { voice: this.members[i]!.character.voice, member: i };
+    // no model for this character yet (the carved post speaks for it): use the voice that was asked for
+    if (who && this.members.length === 0) return { voice: who, member: 0 };
+    return this.pickSpeaker();
   }
 
   /** Which character speaks the next line (they take turns). */

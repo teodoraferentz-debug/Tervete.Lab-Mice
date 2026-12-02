@@ -68,9 +68,9 @@ export class ForestScene {
     if (this.patch) this.group.add(this.patch.group);
 
     this.cast = new Cast(guardian, ctx.glow);
-    this.cast.onPoke = ({ voice, hello, member }) => {
+    this.cast.onPoke = ({ voice, hello, clip, member }) => {
       // pointing at a character: it says hello (its voice, its mouth) and hops
-      this.cast.speak(member, this.wall, ctx.speak(voice, hello));
+      this.cast.speak(member, this.wall, ctx.speak(voice, hello, clip));
       this.cast.react(member);
       ctx.sound('hop');
     };
@@ -114,6 +114,7 @@ export class ForestScene {
   stop(): void {
     if (!this.active) return;
     this.active = false;
+    this.ctx.speak('', ''); // stop talking
     this.ctx.interaction.setItems([]);
     this.label.hide();
   }
@@ -125,11 +126,11 @@ export class ForestScene {
     // A new line of text starts: its speaker's placeholder voice plays (and the mascot's mouth moves)
     if (found && found.index !== this.lastBeat) {
       this.lastBeat = found.index;
+      const clip = caption!.audio;
       if (caption!.speaker === 'mascot') {
-        const who = this.cast.pickSpeaker();
-        this.cast.speak(who.member, time, this.ctx.speak(who.voice, caption!.text));
-      }
-      else this.ctx.speak('narrator', caption!.text);
+        const who = this.cast.speakerFor(caption!.who);
+        this.cast.speak(who.member, time, this.ctx.speak(who.voice, caption!.text, clip));
+      } else this.ctx.speak('narrator', caption!.text, clip);
     } else if (!found) this.lastBeat = -1;
     // The guardian is "speaking" while its own line is the active caption
     this.cast.update(time, motion);

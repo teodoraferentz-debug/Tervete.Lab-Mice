@@ -1,3 +1,5 @@
+import { assetUrl } from '../content/assets';
+
 /**
  * Placeholder soundscape, generated with WebAudio (no audio files, nothing to license):
  * soft wind, the occasional bird, and a chime when a zone lights up.
@@ -39,6 +41,10 @@ export class AudioEngine {
   private master: GainNode | null = null;
   private birdTimer: ReturnType<typeof setTimeout> | null = null;
   private ambTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Decoded voice clips by key (public/assets/audio/voices/<key>.mp3), and the one playing now. */
+  private readonly clips = new Map<string, AudioBuffer>();
+  private readonly loading = new Map<string, Promise<void>>();
+  private voiceNow: AudioBufferSourceNode | null = null;
   private muted = false;
 
   get supported(): boolean {
@@ -153,13 +159,67 @@ export class AudioEngine {
     }
   }
 
+  /** Starts loading and decoding the voice clips (call after the first tap, when audio is allowed). */
+  preload(keys: readonly string[]): void {
+    for (const key of keys) void this.load(key);
+  }
+
+  private load(key: string): Promise<void> {
+    const ctx = this.ctx;
+    let p = this.loading.get(key);
+    if (!p && ctx) {
+      p = fetch(assetUrl(`audio/voices/${key}.mp3`))
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((data) => ctx.decodeAudioData(data))
+        .then((buffer) => {
+          this.clips.set(key, buffer);
+        })
+        .catch((error: unknown) => {
+          console.warn(`[voice] "${key}" could not be loaded; the generated babble is used instead`, error);
+        });
+      this.loading.set(key, p);
+    }
+    return p ?? Promise.resolve();
+  }
+
+  /** Stops whatever is being said. */
+  stopSpeech(): void {
+    try {
+      this.voiceNow?.stop();
+    } catch {
+      // already ended
+    }
+    this.voiceNow = null;
+  }
+
   /**
-   * A placeholder "voice" for a character: a babble of short pitched syllables shaped by the text (one to
-   * three per word, longer pauses at punctuation, a lift at a question mark). Each character has its own
-   * pitch and timbre; the same line always sounds the same. Real recordings replace this later.
-   * Returns the approximate length in seconds.
+   * A character says a line. With a voice clip (the generated speech of the trail) it plays that; if the clip is
+   * not ready, or there is none, it falls back to a placeholder babble of short pitched syllables shaped by the
+   * text (one to three per word, pauses at punctuation, a lift at a question mark), one pitch and timbre per
+   * character. Empty text just stops the voice. Returns the length in seconds (the mouth moves for that long).
    */
-  speak(voice: string, text: string): number {
+  speak(voice: string, text: string, clip?: string): number {
+    this.stopSpeech();
+    if (!text) return 0;
+    const buffer = clip ? this.clips.get(clip) : undefined;
+    if (clip && !buffer) void this.load(clip); // ready for next time
+    if (buffer && this.ctx && this.master) {
+      if (!this.muted) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(this.master);
+        src.onended = () => {
+          if (this.voiceNow === src) this.voiceNow = null;
+        };
+        src.start();
+        this.voiceNow = src;
+      }
+      return buffer.duration;
+    }
+    return this.babble(voice, text);
+  }
+
+  private babble(voice: string, text: string): number {
     const v = VOICES[voice] ?? VOICES.narrator!;
     const words = text.split(/\s+/).filter(Boolean);
     let h = 2166136261;

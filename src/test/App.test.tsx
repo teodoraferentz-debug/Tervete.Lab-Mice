@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../app/App';
 import { MockArAdapter } from '../ar/MockArAdapter';
-import { GUARDIANS } from '../content/guardians';
+import { GUARDIANS, getGuardian } from '../content/guardians';
 import { PITCH } from '../content/pitchScript';
 import { fakeStageFactory, type FakeStage } from './fakeStage';
 
@@ -55,11 +55,11 @@ describe('Magic Mode, end to end', () => {
     expect(screen.getByText(/Hello! I'm Annele/)).toBeTruthy(); // caption at t = 0
     expect(screen.queryByText(/Raise the leaves/)).toBeNull(); // prompt only after its cue
 
-    act(() => stage().clock?.seek(12));
+    act(() => stage().clock?.seek(getGuardian('skats').pitchBeats[2]!.at + 0.1));
     expect(screen.getByText(/At the Hornet Garden/)).toBeTruthy();
     expect(screen.getByText('In the park')).toBeTruthy();
 
-    act(() => stage().clock?.seek(25));
+    act(() => stage().clock?.seek(getGuardian('skats').pitchBeats.find((b) => b.speaker === 'presenter')!.at + 0.1));
     expect(screen.getByText(/Raise the leaves, cones and seeds/)).toBeTruthy();
 
     finishScene(stage);
@@ -89,7 +89,7 @@ describe('Magic Mode, end to end', () => {
     fireEvent.click(screen.getByRole('button', { name: /Magic Mode/ }));
     fireEvent.click(screen.getByRole('button', { name: /Open Rūķi/ }));
     expect(screen.queryByText(/Never eat plants/)).toBeNull();
-    act(() => stage().clock?.seek(6));
+    act(() => stage().clock?.seek(getGuardian('odzina').pitchBeats[1]!.at + 0.1));
     expect(screen.getByText(/Never eat plants you find in the forest/)).toBeTruthy();
   });
 });

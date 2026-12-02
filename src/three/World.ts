@@ -124,7 +124,7 @@ export class World {
   /** Called once when a guardian's memorable moment starts. */
   onMoment: ((id: GuardianId | 'finale') => void) | null = null;
   /** A character starts a line; the app plays its placeholder voice and says how long it lasts. */
-  onSpeak: ((voice: string, text: string) => number) | null = null;
+  onSpeak: ((voice: string, text: string, clip?: string) => number) | null = null;
   /** Sounds the interactive scenes ask for (the app plays them). */
   onSound: ((kind: SoundKind, index?: number) => void) | null = null;
   /** The clearing was shown or hidden (the stage sets fog and background to match). */
@@ -267,7 +267,7 @@ export class World {
       beam,
       interaction: this.interaction,
       sound: (kind, index) => this.onSound?.(kind, index),
-      speak: (voice, text) => this.onSpeak?.(voice, text) ?? 0,
+      speak: (voice, text, clip) => this.onSpeak?.(voice, text, clip) ?? 0,
       envItems: () => this.forest.items,
     };
     this.forest.sound = (kind, index) => this.onSound?.(kind, index);

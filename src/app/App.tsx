@@ -6,7 +6,8 @@ import { Notice } from '../components/Notice';
 import { ScanOverlay } from '../components/ScanOverlay';
 import { StageCanvas, type StageFactory } from '../components/StageCanvas';
 import { WelcomeScreen } from '../components/WelcomeScreen';
-import { GUARDIAN_IDS, getGuardian } from '../content/guardians';
+import { CHARACTERS, charactersOf, helloClip } from '../content/characters';
+import { GUARDIAN_IDS, GUARDIANS, getGuardian } from '../content/guardians';
 import { PITCH } from '../content/pitchScript';
 import { ExperienceController } from '../experience/ExperienceController';
 import { isGuardianScene } from '../experience/sceneState';
@@ -29,6 +30,13 @@ const NOTICE_TEXT: Record<NoticeCode, string> = {
   'vr-error': PITCH.notices.vrError,
 };
 
+/** Every spoken line of the trail (preloaded after the first tap). */
+const VOICE_CLIPS = [
+  ...GUARDIANS.flatMap((g) => g.pitchBeats.flatMap((b) => (b.audio ? [b.audio] : []))),
+  ...CHARACTERS.map((c) => helloClip(c.id)),
+  ...GUARDIANS.filter((g) => charactersOf(g.id).length === 0).map((g) => helloClip(g.id)),
+];
+
 export interface AppProps {
   /** Tests inject a fake stage (jsdom has no WebGL). */
   stageFactory?: StageFactory;
@@ -50,6 +58,7 @@ export function App({ stageFactory = defaultStageFactory, arFactory = createArAd
   useEffect(() => {
     const unlock = () => {
       audio.start();
+      audio.preload(VOICE_CLIPS); // the spoken lines, ready before the first scene
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
@@ -67,7 +76,7 @@ export function App({ stageFactory = defaultStageFactory, arFactory = createArAd
   const onMoment = useCallback((id: (typeof GUARDIAN_IDS)[number] | 'finale') => audio.chime(id === 'finale' ? 5 : GUARDIAN_IDS.indexOf(id)), [audio]);
 
   const onSound = useCallback<NonNullable<StageOptions['onSound']>>((kind, index) => audio.play(kind, index), [audio]);
-  const onSpeak = useCallback<NonNullable<StageOptions['onSpeak']>>((voice, text) => audio.speak(voice, text), [audio]);
+  const onSpeak = useCallback<NonNullable<StageOptions['onSpeak']>>((voice, text, clip) => audio.speak(voice, text, clip), [audio]);
 
   // Entering a headset needs the browser's permission prompt, so it starts straight from the button press.
   const enterVr = useCallback(async () => {

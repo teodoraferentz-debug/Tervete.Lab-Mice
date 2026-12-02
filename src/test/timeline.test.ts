@@ -9,14 +9,16 @@ describe('timeline', () => {
   it('finds the active beat and cue times', () => {
     expect(activeBeat(skats.pitchBeats, -1)).toBeNull();
     expect(activeBeat(skats.pitchBeats, 0)?.index).toBe(0);
-    expect(activeBeat(skats.pitchBeats, 12)?.beat.speaker).toBe('narrator');
-    expect(cueTimes(skats.pitchBeats)).toEqual({ enter: 0, activity: 5, moment: 15, prompt: 24 });
+    const [, activity, narrator, moment, , prompt] = skats.pitchBeats;
+    expect(activeBeat(skats.pitchBeats, narrator!.at + 0.1)?.beat.speaker).toBe('narrator');
+    expect(cueTimes(skats.pitchBeats)).toEqual({ enter: 0, activity: activity!.at, moment: moment!.at, prompt: prompt!.at });
   });
 
   it('keeps presenter beats out of the captions and shows the prompt only once reached', () => {
-    expect(activeCaption(skats.pitchBeats, 25)?.beat.speaker).toBe('mascot');
-    expect(activePrompt(skats.pitchBeats, 23)).toBeNull();
-    expect(activePrompt(skats.pitchBeats, 24)?.text).toMatch(/Raise/);
+    const prompt = skats.pitchBeats.find((b) => b.speaker === 'presenter')!;
+    expect(activeCaption(skats.pitchBeats, prompt.at + 1)?.beat.speaker).toBe('mascot');
+    expect(activePrompt(skats.pitchBeats, prompt.at - 0.1)).toBeNull();
+    expect(activePrompt(skats.pitchBeats, prompt.at)?.text).toMatch(/Raise/);
   });
 });
 
@@ -39,7 +41,7 @@ describe('SceneClock', () => {
     const clock = new SceneClock(skats.durationSec, skats.pitchBeats);
     let calls = 0;
     clock.subscribe(() => calls++);
-    for (let i = 0; i < 100; i++) clock.tick(0.1); // 0 → 10 s: beats at 5 only
+    for (let i = 0; i < 100; i++) clock.tick(0.1); // 0 → 10 s: only the second beat (the activity) starts
     expect(calls).toBe(1);
   });
 

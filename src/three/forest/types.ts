@@ -15,10 +15,10 @@ export interface SceneCtx {
   interaction: InteractionManager;
   sound: (kind: SoundKind, index?: number) => void;
   /**
-   * A character starts a line: the app plays a placeholder voice for it (until real recordings replace it) and
-   * returns roughly how many seconds it lasts, so the mascot can move its mouth for that long.
+   * A character starts a line: the app plays its voice clip (or a placeholder babble) and returns how many
+   * seconds it lasts, so the character can move its mouth for that long. Empty text stops the voice.
    */
-  speak: (voice: string, text: string) => number;
+  speak: (voice: string, text: string, clip?: string) => number;
   /** What can be pointed at in the clearing itself (plants, stumps, rocks). May grow as models load. */
   envItems: () => Interactable[];
 }

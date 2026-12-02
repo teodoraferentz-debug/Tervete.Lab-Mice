@@ -40,7 +40,7 @@ export function StageCanvas({ factory, reducedMotion, onActivate, onMoment, onVr
       onMoment: (id) => callbacks.current.onMoment?.(id),
       onVrEnd: () => callbacks.current.onVrEnd?.(),
       onSound: (kind, index) => callbacks.current.onSound?.(kind, index),
-      onSpeak: (voice, text) => callbacks.current.onSpeak?.(voice, text) ?? 0,
+      onSpeak: (voice, text, clip) => callbacks.current.onSpeak?.(voice, text, clip) ?? 0,
     });
     setStage(created);
     callbacks.current.onStage?.(created);

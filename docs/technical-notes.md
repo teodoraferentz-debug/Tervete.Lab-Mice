@@ -268,10 +268,15 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
 
 - **Characters** (`characters3d.ts`, `Totem.ts`): the Blender models. They blink, sway, move the mouth while their voice
   plays, and hop and say hello when you point at them and press.
-- **Voices** (`AudioEngine.speak`): until real recordings arrive, every line of text is voiced as a babble of short
-  pitched syllables shaped by the text (one to three per word, pauses at punctuation, a lift at a question mark).
-  Each guardian has its own pitch and timbre; the narrator is soft. The same line always sounds the same. To
-  replace one with a recording, play the file from `AudioEngine.speak` (the text and the voice id are passed in).
+- **Voices**: every character says who it is and what to do in its scene, with real speech (generated, mono MP3, about
+  1 MB in all, in `public/assets/audio/voices/`). `AudioEngine.speak` plays the clip of a beat (`beat.audio`), preloaded after
+  the first tap; if a clip is missing it falls back to a generated babble. A line's caption is its script: the text,
+  the clip, the speaker (`beat.who`) and the time slot are kept in step by `src/test/voices.test.ts`. The clips come from
+  `scripts/make-voices.mjs` (Kokoro 82M, Apache-2.0, run locally; each character has its own base voice, speed and pitch)
+  reading `src/content/voiceLines.json`, where the spoken text can differ from the caption (names respelled for the
+  voice, e.g. "Spree-dee-tis"). To change a line: edit the JSON and the beat in `guardians.ts`, rerun the script, then retime the
+  beats (it writes the clip lengths to `src/content/voiceDurations.json`). To replace a voice with a real recording, drop an MP3
+  of the same name in that folder. The finale lines are not voiced yet.
 - **Sounds**: pick, drop, tap, wooden notes, bird, leaves, wind, knock, plucking a mushroom, basket, lantern bell,
   sign creak, a hop, a tick when something is hovered, and an ambience of wind gusts and a distant woodpecker.
 - **Mushrooms** (`mushrooms.ts`): fly agaric, porcini, chanterelle and birch bolete on the forest floor of every

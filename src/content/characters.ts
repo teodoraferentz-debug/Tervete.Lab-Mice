@@ -81,3 +81,6 @@ export const CHARACTERS: readonly Character[] = [
 export function charactersOf(guardian: GuardianId): Character[] {
   return CHARACTERS.filter((c) => c.guardian === guardian);
 }
+
+/** The voice clip of a character's greeting (a sense with no modelled character uses its guardian id). */
+export const helloClip = (id: string): string => `hello-${id}`;

@@ -1,0 +1,234 @@
+{
+  "_note": "Every spoken line of the trail. `text` is the caption (and must match the beat in src/content/guardians.ts); `say` is what the speech engine reads (names respelled so an English voice says them right). Run scripts/make-voices.mjs to (re)generate public/assets/audio/voices/<file>.mp3 and src/content/voiceDurations.json.",
+  "voices": {
+    "annele": {
+      "voice": "bf_lily",
+      "speed": 1.0,
+      "pitch": 0
+    },
+    "spriditis": {
+      "voice": "am_liam",
+      "speed": 1.05,
+      "pitch": 2.5
+    },
+    "rukis": {
+      "voice": "bm_lewis",
+      "speed": 1.1,
+      "pitch": 5
+    },
+    "forest-mother": {
+      "voice": "af_heart",
+      "speed": 0.95,
+      "pitch": 0
+    },
+    "forest-king": {
+      "voice": "bm_fable",
+      "speed": 0.92,
+      "pitch": -2
+    },
+    "sikstulis": {
+      "voice": "bm_george",
+      "speed": 0.9,
+      "pitch": -3
+    },
+    "narrator": {
+      "voice": "bf_isabella",
+      "speed": 1.0,
+      "pitch": 0
+    }
+  },
+  "lines": [
+    {
+      "file": "skats-1",
+      "who": "annele",
+      "text": "Hello! I'm Annele, and today you are a forest detective. Look closely: the forest hides little details everywhere.",
+      "say": "Hello! I'm Ann-eh-leh, and today you are a forest detective. Look closely: the forest hides little details everywhere."
+    },
+    {
+      "file": "skats-2",
+      "who": "annele",
+      "text": "Pick up the magnifying glass and hold it over a leaf, a cone or the seeds. What shape is it? What colour? Then press a leaf into the dough to leave its print.",
+      "say": "Pick up the magnifying glass and hold it over a leaf, a cone or the seeds. What shape is it? What colour? Then press a leaf into the dough to leave its print."
+    },
+    {
+      "file": "skats-3",
+      "who": "narrator",
+      "text": "At the Hornet Garden, children find leaves, cones and seeds in the forest…",
+      "say": "At the Hornet Garden, children find leaves, cones and seeds in the forest…"
+    },
+    {
+      "file": "skats-4",
+      "who": "narrator",
+      "text": "…then make an ornament from salted dough and thread.",
+      "say": "…then make an ornament from salted dough and thread."
+    },
+    {
+      "file": "skats-5",
+      "who": "annele",
+      "text": "Shapes, colours, patterns: you noticed them all! Well done, detective.",
+      "say": "Shapes, colours, patterns: you noticed them all! Well done, detective."
+    },
+    {
+      "file": "austina-1",
+      "who": "spriditis",
+      "text": "Hello! I'm Sprīdītis. Shh… close your eyes and listen to the forest.",
+      "say": "Hello! I'm Spree-dee-tis. Shh… close your eyes and listen to the forest."
+    },
+    {
+      "file": "austina-2",
+      "who": "spriditis",
+      "text": "Look up into the trees. Point at the bird, the rustling leaves and the wind to hear each one. Then strike the wooden bars and play your own tune.",
+      "say": "Look up into the trees. Point at the bird, the rustling leaves and the wind to hear each one. Then strike the wooden bars and play your own tune."
+    },
+    {
+      "file": "austina-3",
+      "who": "narrator",
+      "text": "In Old Pine Park, children listen actively to birds, leaves and wind…",
+      "say": "In Old Pine Park, children listen actively to birds, leaves and wind…"
+    },
+    {
+      "file": "austina-4",
+      "who": "narrator",
+      "text": "…and play wooden instruments, layer upon layer of forest sound.",
+      "say": "…and play wooden instruments, layer upon layer of forest sound."
+    },
+    {
+      "file": "austina-5",
+      "who": "spriditis",
+      "text": "Every sound has a source. Well done, little listener!",
+      "say": "Every sound has a source. Well done, little listener!"
+    },
+    {
+      "file": "odzina-1",
+      "who": "rukis",
+      "text": "Hello, little taster! I'm a Rūķis, a forest gnome. Today we make a necklace from the woodland's treats.",
+      "say": "Hello, little taster! I'm a Roo-tyis, a forest gnome. Today we make a necklace from the woodland's treats."
+    },
+    {
+      "file": "odzina-2",
+      "who": "rukis",
+      "text": "Grab the orange slices, the berries and the nuts, and let go close to the string to thread them on.",
+      "say": "Grab the orange slices, the berries and the nuts, and let go close to the string to thread them on."
+    },
+    {
+      "file": "odzina-3",
+      "who": "narrator",
+      "text": "In the Gnome Forest, the tasting is prepared safely for the children…",
+      "say": "In the Gnome Forest, the tasting is prepared safely for the children…"
+    },
+    {
+      "file": "odzina-4",
+      "who": "narrator",
+      "text": "…and they thread a necklace of dried orange slices, berries and nuts.",
+      "say": "…and they thread a necklace of dried orange slices, berries and nuts."
+    },
+    {
+      "file": "odzina-5",
+      "who": "rukis",
+      "text": "Orange, berries, nuts: what's your favourite taste?",
+      "say": "Orange, berries, nuts: what's your favourite taste?"
+    },
+    {
+      "file": "odzina-6",
+      "who": "narrator",
+      "text": "Tasting is always prepared safely. We never eat plants found in the forest.",
+      "say": "Tasting is always prepared safely. We never eat plants found in the forest."
+    },
+    {
+      "file": "deguntins-1",
+      "who": "forest-mother",
+      "text": "Welcome, little explorer. I am the Forest Mother, and this is the Forest King.",
+      "say": "Welcome, little explorer. I am the Forest Mother, and this is the Forest King."
+    },
+    {
+      "file": "deguntins-2",
+      "who": "forest-king",
+      "text": "We look after the scents of the forest. Grab the wheel and spin it. When it stops, breathe in slowly: is it a plant, a tree or wood?",
+      "say": "We look after the scents of the forest. Grab the wheel and spin it. When it stops, breathe in slowly: is it a plant, a tree or wood?"
+    },
+    {
+      "file": "deguntins-3",
+      "who": "narrator",
+      "text": "At the scent wheel, children identify the smells of plants, trees and natural materials.",
+      "say": "At the scent wheel, children identify the smells of plants, trees and natural materials."
+    },
+    {
+      "file": "deguntins-4",
+      "who": "narrator",
+      "text": "Slow, careful sniffs reveal the forest's natural aromas.",
+      "say": "Slow, careful sniffs reveal the forest's natural aromas."
+    },
+    {
+      "file": "deguntins-5",
+      "who": "forest-mother",
+      "text": "Close your eyes, sniff slowly… what do you smell?",
+      "say": "Close your eyes, sniff slowly… what do you smell?"
+    },
+    {
+      "file": "plaukstina-1",
+      "who": "sikstulis",
+      "text": "Psst! I'm Sikstulis, keeper of the forest's hidden treasures.",
+      "say": "Psst! I'm Sik-stoo-lis, keeper of the forest's hidden treasures."
+    },
+    {
+      "file": "plaukstina-2",
+      "who": "sikstulis",
+      "text": "Open the hatches on the board, one at a time. Bark, cones, moss, sand and wood: touch each one. Is it rough, soft, bumpy or smooth?",
+      "say": "Open the hatches on the board, one at a time. Bark, cones, moss, sand and wood: touch each one. Is it rough, soft, bumpy or smooth?"
+    },
+    {
+      "file": "plaukstina-3",
+      "who": "narrator",
+      "text": "In the Fairy Tale Forest, children find hidden objects on a touch panel…",
+      "say": "In the Fairy Tale Forest, children find hidden objects on a touch panel…"
+    },
+    {
+      "file": "plaukstina-4",
+      "who": "narrator",
+      "text": "…and walk a sensory trail of bark, cones, moss, sand and wood.",
+      "say": "…and walk a sensory trail of bark, cones, moss, sand and wood."
+    },
+    {
+      "file": "plaukstina-5",
+      "who": "sikstulis",
+      "text": "Every texture tells a story. Which one is your favourite?",
+      "say": "Every texture tells a story. Which one is your favourite?"
+    },
+    {
+      "file": "hello-annele",
+      "who": "annele",
+      "text": "Hello! Look closer, there is so much to see!",
+      "say": "Hello! Look closer, there is so much to see!"
+    },
+    {
+      "file": "hello-spriditis",
+      "who": "spriditis",
+      "text": "Hello! Shh, listen to the forest!",
+      "say": "Hello! Shh, listen to the forest!"
+    },
+    {
+      "file": "hello-rukis",
+      "who": "rukis",
+      "text": "Hello, little taster! The woodland is full of flavours.",
+      "say": "Hello, little taster! The woodland is full of flavours."
+    },
+    {
+      "file": "hello-forest-mother",
+      "who": "forest-mother",
+      "text": "Welcome, little one. Breathe in the forest.",
+      "say": "Welcome, little one. Breathe in the forest."
+    },
+    {
+      "file": "hello-forest-king",
+      "who": "forest-king",
+      "text": "Welcome to my forest.",
+      "say": "Welcome to my forest."
+    },
+    {
+      "file": "hello-plaukstina",
+      "who": "sikstulis",
+      "text": "Hello! I'm Sikstulis.",
+      "say": "Hello! I'm Sik-stoo-lis."
+    }
+  ]
+}

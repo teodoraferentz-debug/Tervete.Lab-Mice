@@ -34,6 +34,10 @@ export interface PitchBeat {
   speaker: 'mascot' | 'narrator' | 'presenter';
   text: string;
   cue?: CueKind;
+  /** Which character speaks it (id from content/characters.ts, or 'narrator'); used for the voice. */
+  who?: string;
+  /** The recorded (or generated) voice clip: public/assets/audio/voices/<audio>.mp3. */
+  audio?: string;
 }
 
 export type RewardKind =
@@ -107,33 +111,14 @@ export const GUARDIANS: readonly Guardian[] = [
     learningGoal: 'Shapes, colours, patterns, observation',
     physicalExperience:
       'Children turn into forest detectives: they find leaves, cones and seeds, then make an ornament from salted dough and thread.',
-    durationSec: 30,
+    durationSec: 32,
     pitchBeats: [
-      { at: 0, speaker: 'mascot', cue: 'enter', text: "Hello! I'm Annele. Today, you're forest detectives!" },
-      {
-        at: 5,
-        speaker: 'mascot',
-        cue: 'activity',
-        text: 'Look closely: every leaf, cone and seed hides a shape, a colour, a pattern.',
-      },
-      {
-        at: 11,
-        speaker: 'narrator',
-        text: 'At the Hornet Garden, children find leaves, cones and seeds in the forest…',
-      },
-      {
-        at: 15,
-        speaker: 'narrator',
-        cue: 'moment',
-        text: '…then make an ornament from salted dough and thread.',
-      },
-      { at: 21, speaker: 'mascot', text: 'Shapes, colours, patterns: you noticed them all!' },
-      {
-        at: 24,
-        speaker: 'presenter',
-        cue: 'prompt',
-        text: 'Raise the leaves, cones and seeds, and the salted-dough ornament.',
-      },
+      { at: 0.0, speaker: 'mascot', cue: 'enter', who: 'annele', audio: 'skats-1', text: "Hello! I'm Annele, and today you are a forest detective. Look closely: the forest hides little details everywhere." },
+      { at: 7.4, speaker: 'mascot', cue: 'activity', who: 'annele', audio: 'skats-2', text: "Pick up the magnifying glass and hold it over a leaf, a cone or the seeds. What shape is it? What colour? Then press a leaf into the dough to leave its print." },
+      { at: 16.5, speaker: 'narrator', who: 'narrator', audio: 'skats-3', text: "At the Hornet Garden, children find leaves, cones and seeds in the forest…" },
+      { at: 21.1, speaker: 'narrator', cue: 'moment', who: 'narrator', audio: 'skats-4', text: "…then make an ornament from salted dough and thread." },
+      { at: 24.2, speaker: 'mascot', who: 'annele', audio: 'skats-5', text: "Shapes, colours, patterns: you noticed them all! Well done, detective." },
+      { at: 28.3, speaker: 'presenter', cue: 'prompt', text: 'Raise the leaves, cones and seeds, and the salted-dough ornament.' },
     ],
     propCue: 'Leaves, cones and seeds + the salted-dough ornament with thread',
     rewardVisual: {
@@ -153,23 +138,14 @@ export const GUARDIANS: readonly Guardian[] = [
     learningGoal: 'Sound sources and the layered sounds of the forest',
     physicalExperience:
       'Children learn to listen actively with wooden instruments, and by listening to birds, leaves and wind.',
-    durationSec: 30,
+    durationSec: 27,
     pitchBeats: [
-      { at: 0, speaker: 'mascot', cue: 'enter', text: "Shhh… I'm Sprīdītis. Close your eyes. What do you hear?" },
-      { at: 5, speaker: 'mascot', cue: 'activity', text: 'Birds above. Leaves rustling. Wind passing through.' },
-      {
-        at: 11,
-        speaker: 'narrator',
-        text: 'In Old Pine Park, children listen actively to birds, leaves and wind…',
-      },
-      {
-        at: 15,
-        speaker: 'narrator',
-        cue: 'moment',
-        text: '…and play wooden instruments, layer upon layer of forest sound.',
-      },
-      { at: 21, speaker: 'mascot', text: 'Every sound has a source. Can you find it?' },
-      { at: 25, speaker: 'presenter', cue: 'prompt', text: 'Raise the wooden instruments.' },
+      { at: 0.0, speaker: 'mascot', cue: 'enter', who: 'spriditis', audio: 'austina-1', text: "Hello! I'm Sprīdītis. Shh… close your eyes and listen to the forest." },
+      { at: 4.7, speaker: 'mascot', cue: 'activity', who: 'spriditis', audio: 'austina-2', text: "Look up into the trees. Point at the bird, the rustling leaves and the wind to hear each one. Then strike the wooden bars and play your own tune." },
+      { at: 12.1, speaker: 'narrator', who: 'narrator', audio: 'austina-3', text: "In Old Pine Park, children listen actively to birds, leaves and wind…" },
+      { at: 16.6, speaker: 'narrator', cue: 'moment', who: 'narrator', audio: 'austina-4', text: "…and play wooden instruments, layer upon layer of forest sound." },
+      { at: 20.6, speaker: 'mascot', who: 'spriditis', audio: 'austina-5', text: "Every sound has a source. Well done, little listener!" },
+      { at: 23.7, speaker: 'presenter', cue: 'prompt', text: 'Raise the wooden instruments.' },
     ],
     propCue: 'The wooden instruments',
     rewardVisual: {
@@ -189,43 +165,15 @@ export const GUARDIANS: readonly Guardian[] = [
     learningGoal: 'Tastes and ingredients',
     physicalExperience:
       'A tasting prepared safely, plus a necklace made of dried orange slices, forest berries and nuts.',
-    durationSec: 32,
+    durationSec: 33,
     pitchBeats: [
-      {
-        at: 0,
-        speaker: 'mascot',
-        cue: 'enter',
-        text: "Hello, little tasters! I'm a Rūķis. The forest is full of flavours.",
-      },
-      {
-        at: 5,
-        speaker: 'mascot',
-        cue: 'activity',
-        text: 'Sweet, sour, nutty… every ingredient has its own taste.',
-      },
-      {
-        at: 11,
-        speaker: 'narrator',
-        text: 'In the Gnome Forest, the tasting is prepared safely for the children…',
-      },
-      {
-        at: 15,
-        speaker: 'narrator',
-        cue: 'moment',
-        text: '…and they thread a necklace of dried orange slices, berries and nuts.',
-      },
-      { at: 21, speaker: 'mascot', text: "Orange, berries, nuts: what's your favourite taste?" },
-      {
-        at: 25,
-        speaker: 'narrator',
-        text: 'Tasting is always prepared safely. We never eat plants found in the forest.',
-      },
-      {
-        at: 28,
-        speaker: 'presenter',
-        cue: 'prompt',
-        text: 'Raise the dried-orange, berry and nut necklace.',
-      },
+      { at: 0.0, speaker: 'mascot', cue: 'enter', who: 'rukis', audio: 'odzina-1', text: "Hello, little taster! I'm a Rūķis, a forest gnome. Today we make a necklace from the woodland's treats." },
+      { at: 6.8, speaker: 'mascot', cue: 'activity', who: 'rukis', audio: 'odzina-2', text: "Grab the orange slices, the berries and the nuts, and let go close to the string to thread them on." },
+      { at: 13.0, speaker: 'narrator', who: 'narrator', audio: 'odzina-3', text: "In the Gnome Forest, the tasting is prepared safely for the children…" },
+      { at: 17.0, speaker: 'narrator', cue: 'moment', who: 'narrator', audio: 'odzina-4', text: "…and they thread a necklace of dried orange slices, berries and nuts." },
+      { at: 21.0, speaker: 'mascot', who: 'rukis', audio: 'odzina-5', text: "Orange, berries, nuts: what's your favourite taste?" },
+      { at: 24.4, speaker: 'narrator', who: 'narrator', audio: 'odzina-6', text: "Tasting is always prepared safely. We never eat plants found in the forest." },
+      { at: 29.3, speaker: 'presenter', cue: 'prompt', text: 'Raise the dried-orange, berry and nut necklace.' },
     ],
     propCue: 'The necklace of dried orange slices, berries and nuts',
     rewardVisual: {
@@ -248,28 +196,14 @@ export const GUARDIANS: readonly Guardian[] = [
     learningGoal: 'Natural smells and careful exploration',
     physicalExperience:
       'A scent wheel: children identify the smells of plants, trees and natural materials.',
-    durationSec: 28,
+    durationSec: 29,
     pitchBeats: [
-      { at: 0, speaker: 'mascot', cue: 'enter', text: "Welcome, little explorers. We are the Forest Mother and the Forest King. Breathe in the forest!" },
-      {
-        at: 5,
-        speaker: 'mascot',
-        cue: 'activity',
-        text: 'Spin the wheel. What does this smell like: a plant, a tree, wood?',
-      },
-      {
-        at: 11,
-        speaker: 'narrator',
-        text: 'At the scent wheel, children identify the smells of plants, trees and natural materials.',
-      },
-      {
-        at: 16,
-        speaker: 'narrator',
-        cue: 'moment',
-        text: "Slow, careful sniffs reveal the forest's natural aromas.",
-      },
-      { at: 21, speaker: 'mascot', text: 'Close your eyes, sniff slowly… what do you smell?' },
-      { at: 24, speaker: 'presenter', cue: 'prompt', text: 'Raise the scent wheel.' },
+      { at: 0.0, speaker: 'mascot', cue: 'enter', who: 'forest-mother', audio: 'deguntins-1', text: "Welcome, little explorer. I am the Forest Mother, and this is the Forest King." },
+      { at: 5.1, speaker: 'mascot', cue: 'activity', who: 'forest-king', audio: 'deguntins-2', text: "We look after the scents of the forest. Grab the wheel and spin it. When it stops, breathe in slowly: is it a plant, a tree or wood?" },
+      { at: 13.5, speaker: 'narrator', who: 'narrator', audio: 'deguntins-3', text: "At the scent wheel, children identify the smells of plants, trees and natural materials." },
+      { at: 19.1, speaker: 'narrator', cue: 'moment', who: 'narrator', audio: 'deguntins-4', text: "Slow, careful sniffs reveal the forest's natural aromas." },
+      { at: 22.9, speaker: 'mascot', who: 'forest-mother', audio: 'deguntins-5', text: "Close your eyes, sniff slowly… what do you smell?" },
+      { at: 26.0, speaker: 'presenter', cue: 'prompt', text: 'Raise the scent wheel.' },
     ],
     propCue: 'The scent wheel',
     rewardVisual: {
@@ -293,28 +227,14 @@ export const GUARDIANS: readonly Guardian[] = [
     learningGoal: 'Textures and natural materials',
     physicalExperience:
       'A touch panel with hidden objects, and a sensory trail of bark, cones, moss, sand and wood.',
-    durationSec: 30,
+    durationSec: 31,
     pitchBeats: [
-      { at: 0, speaker: 'mascot', cue: 'enter', text: "Psst! I'm Sikstulis. Put your hand in. What do you feel?" },
-      {
-        at: 5,
-        speaker: 'mascot',
-        cue: 'activity',
-        text: 'Rough, soft, bumpy, smooth… hidden objects are waiting inside.',
-      },
-      {
-        at: 11,
-        speaker: 'narrator',
-        text: 'In the Fairy Tale Forest, children find hidden objects on a touch panel…',
-      },
-      {
-        at: 15,
-        speaker: 'narrator',
-        cue: 'moment',
-        text: '…and walk a sensory trail of bark, cones, moss, sand and wood.',
-      },
-      { at: 21, speaker: 'mascot', text: 'Every texture tells a story. Which one is your favourite?' },
-      { at: 25, speaker: 'presenter', cue: 'prompt', text: 'Raise the touch panel and its hidden objects.' },
+      { at: 0.0, speaker: 'mascot', cue: 'enter', who: 'sikstulis', audio: 'plaukstina-1', text: "Psst! I'm Sikstulis, keeper of the forest's hidden treasures." },
+      { at: 4.7, speaker: 'mascot', cue: 'activity', who: 'sikstulis', audio: 'plaukstina-2', text: "Open the hatches on the board, one at a time. Bark, cones, moss, sand and wood: touch each one. Is it rough, soft, bumpy or smooth?" },
+      { at: 14.9, speaker: 'narrator', who: 'narrator', audio: 'plaukstina-3', text: "In the Fairy Tale Forest, children find hidden objects on a touch panel…" },
+      { at: 19.5, speaker: 'narrator', cue: 'moment', who: 'narrator', audio: 'plaukstina-4', text: "…and walk a sensory trail of bark, cones, moss, sand and wood." },
+      { at: 23.4, speaker: 'mascot', who: 'sikstulis', audio: 'plaukstina-5', text: "Every texture tells a story. Which one is your favourite?" },
+      { at: 27.9, speaker: 'presenter', cue: 'prompt', text: 'Raise the touch panel and its hidden objects.' },
     ],
     propCue: 'The touch panel with its hidden objects',
     rewardVisual: {
