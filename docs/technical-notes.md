@@ -359,7 +359,7 @@ the earlier Touch guardian.
 
 Each of the Sight, Smell and Touch trails now has three activities in a line: the table at the start (as before), then two
 stations beside the path. A station is a small self-contained activity with a sign, a beacon that fades when it is done, a
-pulse on the first thing to try, and a rule that only the visitor can finish it. A trail is done when all three are.
+pulse on the first thing to try, and a rule that only the visitor can finish it. A trail is done when all of them are (the Smell trail has a fourth, the take-home sachet).
 
 | Trail | Station 2 (left, ~10 m) | Station 3 (right, ~16 m) |
 | --- | --- | --- |
@@ -372,6 +372,16 @@ parts and bushcraft, the bug-hotel mission of the Forest Detective handbook, and
 give a smell or a feel, so the smell and touch stations are recognition games with a visual clue; this is stated on the
 stations' words, not hidden. `TrailProps` combines a scene's own props with its stations; `src/test/stations.test.ts` finishes
 each station the way a visitor would.
+
+**The take-home sachet (Smell, station 4, `SachetStation`, `SIDE_STATIONS.fourth`, right of the path at ~21 m)** ends the
+Smell trail, from the "Take-Home Scented Forest Sachet" idea on the ideas board. A table holds five bowls: pine needles, cedar
+shavings and three dried Latvian herbs (chamomile, peppermint, linden blossom). Grab a pinch and let go over the linen pouch
+(a drop anywhere else sends it back); each pinch fills the pouch a little and the sign names its smell. When all five are in,
+the drawstring pulls tight and the stamp (a press item, enabled only then) swings over, presses the Forest Mother's nose onto
+the pouch and releases a puff of scent: the station is done, and so is the Smell trail. In the real park the keepsake is a
+physical pouch; in VR it is the print on the pouch plus the sign "take the forest home". There is no new spoken line (the
+Smell clips were not re-recorded); the station speaks through its sign. The spot sits on the right because the river bends
+toward the path on the left near the end (`layout.test.ts` keeps every station 2.7 m clear of it).
 
 ### The Taste trail in the Dwarf Village (`props/tasteStations.ts`)
 

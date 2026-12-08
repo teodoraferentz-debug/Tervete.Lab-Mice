@@ -4,12 +4,15 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
+  CircleGeometry,
   CylinderGeometry,
   DodecahedronGeometry,
+  DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  PlaneGeometry,
   Points,
   PointsMaterial,
   SphereGeometry,
@@ -1255,6 +1258,306 @@ export class ShelterStation extends TrailStation {
   }
 }
 
+// ── Smell 4: the take-home sachet ───────────────────────────────────────────
+
+const SACHET_INGREDIENTS: Array<{ name: string; note: string; color: string; speck: string }> = [
+  { name: 'Pine needles', note: 'Pine needles: resin and sunshine', color: '#3f7a45', speck: '#2f6a43' },
+  { name: 'Cedar shavings', note: 'Cedar shavings: warm and woody', color: '#c98f5a', speck: '#b07a45' },
+  { name: 'Chamomile', note: 'Chamomile: soft and apple-sweet', color: '#f1e3a0', speck: '#ffffff' },
+  { name: 'Peppermint', note: 'Peppermint: cool and sharp', color: '#5fb36a', speck: '#3f9a55' },
+  { name: 'Linden blossom', note: 'Linden blossom: sweet like honey', color: '#d8d070', speck: '#e8e08a' },
+];
+
+/** The Forest Mother's nose: the stamp's picture (a purple ink print, or on a wooden disc). */
+function noseTexture(ink: string, background: string | null): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    if (background) {
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, 128, 128);
+    }
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    // the bridge and the round tip of the nose
+    ctx.beginPath();
+    ctx.moveTo(52, 22);
+    ctx.quadraticCurveTo(46, 70, 34, 84);
+    ctx.lineTo(82, 84);
+    ctx.quadraticCurveTo(66, 66, 66, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(58, 88, 30, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // the nostrils are left open
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const x of [48, 68]) {
+      ctx.beginPath();
+      ctx.ellipse(x, 92, 5, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    if (background) {
+      ctx.fillStyle = background;
+      for (const x of [48, 68]) {
+        ctx.beginPath();
+        ctx.ellipse(x, 92, 5, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // three curls of scent
+    ctx.fillStyle = ink;
+    for (const [x, y] of [[94, 40], [104, 62], [96, 84]] as const) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.bezierCurveTo(x + 10, y - 8, x - 10, y - 16, x, y - 24);
+      ctx.stroke();
+    }
+  }
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * The end of the Smell trail: fill a small linen pouch with pine needles, cedar shavings and dried Latvian herbs, then
+ * stamp it with the Forest Mother's nose: a keepsake that brings the smell of the pine forest home.
+ */
+export class SachetStation extends TrailStation {
+  private readonly pinches: Array<{ holder: Group; home: Vector3; used: boolean; item: Interactable }> = [];
+  private readonly sign = liveSign(384, 112, 1.6, 0.44);
+  private readonly mouth = new Group();
+  private readonly tied = new Group();
+  private readonly heap: Mesh;
+  private readonly decal: Mesh;
+  private readonly stamp = new Group();
+  private readonly stampHome = new Vector3(1.0, 0.92, 0.34);
+  private readonly puff: Puff;
+  private readonly mouthAt = new Vector3(0, 1.2, 0.3);
+  private filled = 0;
+  private note = '';
+  private stampAge = -1;
+  private lastTime = 0;
+
+  constructor(ctx: SceneCtx, at: Spot) {
+    super(ctx, at, '#a67bc9', 'Take-home sachet', 'Fill it, then stamp it');
+    const content = new Group();
+    this.root.add(content);
+    const wood = planks('#8a6a45', 1, 1);
+    // a table to work at, and a board behind it for the sign
+    content.add(mesh(new BoxGeometry(2.5, 0.06, 0.9), wood, 0, 0.8, 0.05));
+    for (const x of [-1.15, 1.15]) for (const z of [-0.3, 0.4]) content.add(mesh(new BoxGeometry(0.08, 0.78, 0.08), wood, x, 0.39, z));
+    for (const x of [-1.2, 1.2]) content.add(mesh(new CylinderGeometry(0.05, 0.06, 1.8, 8), planks('#6a4a2c', 0.4, 2), x, 0.9, -0.5));
+    this.sign.mesh.position.set(0, 1.75, -0.5);
+    content.add(this.sign.mesh);
+
+    // five bowls with a pinch of each ingredient to pick up
+    SACHET_INGREDIENTS.forEach((ing, i) => {
+      const x = (i - 2) * 0.46;
+      content.add(mesh(new CylinderGeometry(0.17, 0.12, 0.1, 12), planks('#5a4632', 0.5, 0.5), x, 0.88, -0.2));
+      content.add(mesh(new SphereGeometry(0.15, 10, 6).scale(1, 0.4, 1), matte(ing.color, 0.95, { flatShading: true }), x, 0.92, -0.2));
+      const holder = new Group();
+      const home = new Vector3(x, 1.0, -0.2);
+      holder.position.copy(home);
+      for (let k = 0; k < 9; k++) {
+        const a = (k / 9) * Math.PI * 2;
+        holder.add(mesh(new SphereGeometry(0.028, 5, 4), matte(k % 3 === 0 ? ing.speck : ing.color, 0.9), Math.cos(a * 2) * 0.05, (k % 3) * 0.022, Math.sin(a * 2) * 0.05, false));
+      }
+      const hit = new Mesh(new SphereGeometry(0.15, 8, 6), new MeshBasicMaterial({ visible: false }));
+      holder.add(hit);
+      content.add(holder);
+      const rec = { holder, home, used: false, item: null as unknown as Interactable };
+      rec.item = this.add({
+        id: `sachet-${i}`,
+        object: holder,
+        kind: 'grab',
+        label: `${ing.name}: drop a pinch into the pouch`,
+        accent: ing.color,
+        enabled: () => !rec.used,
+        onGrab: () => {
+          this.touch();
+          this.snd('pick');
+        },
+        onRelease: (world) => this.drop(i, world),
+      });
+      if (i === 0) this.hintable.push(rec.item);
+      this.pinches.push(rec);
+    });
+
+    // the pouch: a linen bag, open at the top until it is full and tied
+    const linen = matte('#d9c9a3', 0.95);
+    const pouch = new Group();
+    pouch.position.set(0, 0.83, 0.3);
+    pouch.add(mesh(new SphereGeometry(0.17, 14, 10).scale(1, 1.05, 0.62), linen, 0, 0.18, 0));
+    pouch.add(mesh(new CylinderGeometry(0.115, 0.09, 0.07, 14, 1, true), matte('#cdbb92', 0.95, { side: DoubleSide }), 0, 0.335, 0)); // the gathered top
+    this.mouth.add(mesh(new TorusGeometry(0.1, 0.014, 6, 16).rotateX(Math.PI / 2), matte('#c4b283', 0.95), 0, 0.36, 0));
+    this.mouth.add(mesh(new CylinderGeometry(0.09, 0.09, 0.01, 14), matte('#2a1c10', 1), 0, 0.352, 0, false));
+    this.mouth.userData.noBake = true;
+    pouch.add(this.mouth);
+    this.heap = mesh(new SphereGeometry(0.095, 10, 6).scale(1, 0.55, 1), matte('#3f7a45', 0.95, { flatShading: true }), 0, 0.355, 0, false);
+    this.heap.userData.noBake = true;
+    this.heap.visible = false;
+    pouch.add(this.heap);
+    this.tied.add(mesh(new CylinderGeometry(0.03, 0.09, 0.14, 10), linen, 0, 0.42, 0));
+    this.tied.add(mesh(new TorusGeometry(0.05, 0.01, 5, 12).rotateX(Math.PI / 2), matte('#8a5a32', 0.9), 0, 0.4, 0));
+    for (const s of [-1, 1]) this.tied.add(mesh(new SphereGeometry(0.03, 6, 5).scale(1.3, 0.8, 0.8), matte('#8a5a32', 0.9), s * 0.04, 0.5, 0));
+    this.tied.userData.noBake = true;
+    this.tied.visible = false;
+    pouch.add(this.tied);
+    this.decal = new Mesh(new PlaneGeometry(0.17, 0.17), new MeshBasicMaterial({ map: noseTexture('#7a4fa0', null), transparent: true, depthWrite: false, fog: false }));
+    this.decal.position.set(0, 0.2, 0.17 * 0.65 + 0.012);
+    this.decal.userData.noBake = true;
+    this.decal.visible = false;
+    pouch.add(this.decal);
+    content.add(pouch);
+    this.puff = new Puff(ctx.glow, '#a67bc9', 30);
+    this.puff.points.position.set(0, 1.05, 0.3);
+    content.add(this.puff.points);
+
+    // the stamp: a wooden handle with the nose on top
+    this.stamp.position.copy(this.stampHome);
+    this.stamp.add(mesh(new CylinderGeometry(0.075, 0.075, 0.035, 12), planks('#6a4a2c', 0.5, 0.5), 0, 0, 0));
+    this.stamp.add(mesh(new CylinderGeometry(0.03, 0.04, 0.12, 8), planks('#8a6a45', 0.4, 0.6), 0, 0.075, 0));
+    this.stamp.add(mesh(new CylinderGeometry(0.06, 0.06, 0.03, 12), matte('#e8cfa4', 0.8), 0, 0.15, 0));
+    const face = new Mesh(new CircleGeometry(0.052, 14).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: noseTexture('#7a4fa0', '#e8cfa4'), fog: false }));
+    face.position.y = 0.166;
+    face.userData.noBake = true;
+    this.stamp.add(face);
+    const hit = new Mesh(new SphereGeometry(0.16, 8, 6), new MeshBasicMaterial({ visible: false }));
+    hit.position.y = 0.08;
+    this.stamp.add(hit);
+    content.add(this.stamp);
+    this.add({
+      id: 'sachet-stamp',
+      object: this.stamp,
+      kind: 'press',
+      label: "Stamp it with the Forest Mother's nose",
+      accent: '#a67bc9',
+      enabled: () => this.filled === SACHET_INGREDIENTS.length && this.stampAge < 0 && !this.finished,
+      onPress: () => this.pressStamp(),
+    });
+    this.drawSign();
+    this.bake();
+  }
+
+  private drop(i: number, world: Vector3): boolean {
+    const p = this.pinches[i]!;
+    const local = this.root.worldToLocal(world.clone());
+    if (p.used || local.distanceTo(this.mouthAt) > 0.5) {
+      this.snd('drop');
+      return false;
+    }
+    p.used = true;
+    p.holder.position.copy(p.home);
+    p.holder.visible = false;
+    this.filled++;
+    const ing = SACHET_INGREDIENTS[i]!;
+    this.note = ing.note;
+    (this.heap.material as MeshStandardMaterial).color.set(ing.color);
+    this.heap.visible = true;
+    this.heap.scale.setScalar(0.35 + (0.65 * this.filled) / SACHET_INGREDIENTS.length);
+    this.snd('rustle');
+    this.snd('chime', i);
+    if (this.filled === SACHET_INGREDIENTS.length) {
+      this.mouth.visible = false;
+      this.heap.visible = false;
+      this.tied.visible = true; // full: the drawstring is pulled tight
+      this.snd('knock');
+    }
+    this.drawSign();
+    return true;
+  }
+
+  private pressStamp(): void {
+    this.touch();
+    this.stampAge = 0;
+    this.snd('pick');
+  }
+
+  private drawSign(): void {
+    this.sign.draw((ctx, w, h) => {
+      board(ctx, w, h);
+      const n = SACHET_INGREDIENTS.length;
+      const text = this.finished
+        ? 'Your keepsake is ready: take the forest home!'
+        : this.filled === n
+          ? "Tied! Now stamp it with the Forest Mother's nose"
+          : this.filled === 0
+            ? 'Fill the pouch: drop a pinch of each in'
+            : `${this.filled} of ${n}: ${this.note}`;
+      say(ctx, w, h, text, 32, 700);
+    });
+  }
+
+  protected run(_t: number, time: number, motion: number): void {
+    const dt = Math.min(0.1, Math.max(0, time - this.lastTime));
+    this.lastTime = time;
+    this.puff.update(dt, motion);
+    if (this.stampAge < 0) return;
+    this.stampAge += dt;
+    const a = this.stampAge;
+    // up and over to the pouch (0–0.45 s), press (to 0.65), hold, then back to the table (0.8–1.4)
+    const over = new Vector3(0, 1.03, 0.3 + 0.17 * 0.65 + 0.012 + 0.2);
+    const down = new Vector3(0, 1.03, 0.3 + 0.17 * 0.65 + 0.012 + 0.012);
+    const ease = (k: number) => k * k * (3 - 2 * k);
+    let pos: Vector3;
+    let tilt: number;
+    if (a < 0.45) {
+      const k = ease(a / 0.45);
+      pos = this.stampHome.clone().lerp(over, k);
+      tilt = k;
+    } else if (a < 0.65) {
+      pos = over.clone().lerp(down, ease((a - 0.45) / 0.2));
+      tilt = 1;
+    } else if (a < 0.8) {
+      pos = down;
+      tilt = 1;
+      if (!this.decal.visible) {
+        this.decal.visible = true; // the print is made
+        this.snd('knock');
+        this.puff.start();
+      }
+    } else {
+      const k = ease(Math.min(1, (a - 0.8) / 0.6));
+      pos = down.clone().lerp(this.stampHome, k);
+      tilt = 1 - k;
+    }
+    this.stamp.position.copy(pos);
+    this.stamp.rotation.x = tilt * (Math.PI / 2);
+    if (a >= 1.4) {
+      this.stampAge = -1;
+      this.stamp.position.copy(this.stampHome);
+      this.stamp.rotation.x = 0;
+      this.finish();
+      this.drawSign();
+    }
+  }
+
+  protected resetStation(): void {
+    this.filled = 0;
+    this.note = '';
+    this.stampAge = -1;
+    for (const p of this.pinches) {
+      p.used = false;
+      p.holder.visible = true;
+      p.holder.position.copy(p.home);
+    }
+    this.mouth.visible = true;
+    this.tied.visible = false;
+    this.heap.visible = false;
+    this.decal.visible = false;
+    this.stamp.position.copy(this.stampHome);
+    this.stamp.rotation.x = 0;
+    this.puff.reset();
+    this.drawSign();
+  }
+}
+
 // ── the trail: a scene's own props plus its stations ────────────────────────
 
 /** A scene's first activity (its table) plus the stations further along the path: done when all of them are. */
@@ -1305,7 +1608,7 @@ export function withTrail(id: string, base: PropSet, ctx: SceneCtx): PropSet {
     case 'skats':
       return new TrailProps(base, [new BugHotel(ctx, SIDE_STATIONS.second), new SpotAnimals(ctx, SIDE_STATIONS.third)], '#d8a22c');
     case 'deguntins':
-      return new TrailProps(base, [new MatchStation(ctx, SIDE_STATIONS.second, SNIFF_LOGS), new RubStation(ctx, SIDE_STATIONS.third)], '#a67bc9');
+      return new TrailProps(base, [new MatchStation(ctx, SIDE_STATIONS.second, SNIFF_LOGS), new RubStation(ctx, SIDE_STATIONS.third), new SachetStation(ctx, SIDE_STATIONS.fourth)], '#a67bc9');
     case 'plaukstina':
       return new TrailProps(base, [new MatchStation(ctx, SIDE_STATIONS.second, MYSTERY_BOX), new ShelterStation(ctx, SIDE_STATIONS.third)], '#c98f5a');
     default:

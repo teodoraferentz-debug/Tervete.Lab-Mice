@@ -39,10 +39,14 @@ export const STATIONS = {
   bank: { x: 0, z: -22.2 },
 } as const satisfies Record<string, Spot>;
 
-/** The second and third stations of the other trails (Sight, Smell, Touch): the first is at the start. */
+/**
+ * The second and third stations of the other trails (Sight, Smell, Touch): the first is at the start. The Smell trail
+ * has a fourth, at the end of the path, where families fill their take-home sachet.
+ */
 export const SIDE_STATIONS = {
   second: { x: -3.2, z: -9.5 },
   third: { x: 3.2, z: -15.5 },
+  fourth: { x: 3.2, z: -21.2 },
 } as const satisfies Record<string, Spot>;
 
 /** The path: from the start, through the gateway and between the monument and the sign, to the river bank. */

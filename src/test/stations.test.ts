@@ -4,7 +4,7 @@ import { GUARDIANS } from '../content/guardians';
 import { cueTimes } from '../experience/timeline';
 import { ForestScene } from '../three/forest/ForestScene';
 import { InteractionManager, type Interactable } from '../three/forest/interaction';
-import { BugHotel, MatchStation, MYSTERY_BOX, RubStation, ShelterStation, SNIFF_LOGS, SpotAnimals, TrailProps } from '../three/forest/props/trailStations';
+import { BugHotel, MatchStation, MYSTERY_BOX, RubStation, SachetStation, ShelterStation, SNIFF_LOGS, SpotAnimals, TrailProps } from '../three/forest/props/trailStations';
 import { FireBread, FlavourBoard, KitchenBalls, MushroomKitchen, RangerTour, TASTE_SPOTS, TasteProps } from '../three/forest/props/tasteStations';
 import { OdzinaProps } from '../three/forest/props/odzina';
 import { SIDE_STATIONS } from '../three/forest/trails';
@@ -103,6 +103,35 @@ describe('trail stations: each is done only when the visitor does it', () => {
     for (const id of ['rub-0', 'rub-1', 'rub-2']) rub(id, 1.4);
     expect(s.completed).toBe(true);
     spy.mockRestore();
+  });
+
+  it('Take-home sachet: five pinches into the pouch, then the stamp; only then is it done', () => {
+    const s = new SachetStation(make(), SIDE_STATIONS.fourth);
+    run(s);
+    s.group.updateMatrixWorld(true);
+    const root = (s as unknown as { root: { localToWorld: (v: Vector3) => Vector3 } }).root;
+    const mouth = () => root.localToWorld(new Vector3(0, 1.2, 0.3));
+    const stamp = s.items.find((i) => i.id === 'sachet-stamp')!;
+    expect(stamp.enabled?.()).toBe(false); // nothing to stamp yet
+    for (let i = 0; i < 5; i++) {
+      const pinch = s.items.find((x) => x.id === `sachet-${i}`)!;
+      pinch.onGrab?.();
+      expect(pinch.onRelease!(new Vector3(0, 5, 0))).toBe(false); // let go far from the pouch: it goes back
+      expect(pinch.enabled?.()).toBe(true);
+      expect(pinch.onRelease!(mouth())).toBe(true);
+      expect(pinch.enabled?.()).toBe(false); // a pinch is used once
+    }
+    expect(s.completed).toBe(false);
+    expect(stamp.enabled?.()).toBe(true);
+    stamp.onPress?.({} as never, 0);
+    expect(stamp.enabled?.()).toBe(false); // already stamping
+    expect(s.completed).toBe(false);
+    run(s, 8, 3);
+    expect(s.completed).toBe(true);
+    // the print is on the pouch, and a reset gives a fresh sachet
+    s.reset();
+    expect(s.completed).toBe(false);
+    expect(s.items.every((i) => i.id === 'sachet-stamp' || i.enabled?.() !== false)).toBe(true);
   });
 
   it('Shelter: branches first, then moss, all in place', () => {
