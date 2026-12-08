@@ -104,6 +104,7 @@ export class ForestEnvironment {
   private town: DwarfTown | null = null;
   private townOn = false;
   private dressed = false;
+  private faunaWanted = true;
   private scatterMeshes: Array<{ group: Object3D; rank: number }> = [];
   /** Plants, stumps and rocks you can poke (they sway or knock). Grows as the models load. */
   readonly items: Interactable[] = [];
@@ -272,6 +273,8 @@ export class ForestEnvironment {
     const keep = tier.name === 'high' ? 1 : tier.name === 'medium' ? 0.75 : 0.5;
     for (const { group, rank } of this.scatterMeshes) group.visible = rank <= keep;
     this.sun.castShadow = tier.shadows;
+    this.faunaWanted = tier.fauna;
+    this.applyDressing();
   }
 
   /** The sky, floor and trees show or hide; the lights stay (AR still lights the miniature). */
@@ -308,7 +311,8 @@ export class ForestEnvironment {
     const forest = on && !this.townOn;
     this.sky.visible = on;
     this.ground.visible = on;
-    for (const o of [this.trunks, this.crowns, this.scatter, this.litter, this.shrubs, this.river.group, this.fauna.group]) o.visible = forest;
+    for (const o of [this.trunks, this.crowns, this.scatter, this.litter, this.shrubs, this.river.group]) o.visible = forest;
+    this.fauna.group.visible = forest && this.faunaWanted;
     if (this.town) this.town.group.visible = on && this.townOn;
   }
 

@@ -1,7 +1,7 @@
 import type { GuardianId } from './guardians';
 
 /**
- * The 3D characters of the trail (modelled by the team in Blender, exported as GLB and decimated for a Quest 1).
+ * The 3D characters of the trail (modelled by the team in Blender, exported as GLB and decimated for a Quest 2).
  * Each stands in the scene of the sense it belongs to; a sense may have more than one character.
  *
  * ASSUMPTION: the model files carry no names, so the assignment is read from the artwork: the boy with the

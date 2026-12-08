@@ -21,7 +21,8 @@ import type { PointerFrame, PointerSource } from './forest/interaction';
 import type { SoundKind } from './forest/types';
 import { MAP_W } from './textures';
 import type { ScreenPoint, StageApi } from './StageApi';
-import { VR_FOVEATION, VR_RESOLUTION_SCALE } from '../vr/layout';
+import { loadComfort } from '../vr/comfort';
+import { cheaperProfile, VR_BUDGET_MS, VR_DEFAULT_PROFILE, VR_PROFILES, type VrProfileName } from '../vr/layout';
 import type { VrActions } from '../vr/types';
 import { VrRig, type Playback } from '../vr/VrRig';
 import { World } from './World';
@@ -76,6 +77,10 @@ export class Stage implements StageApi {
   private renderer: WebGLRenderer | null = null;
   private host: ArRenderHost | null = null;
   private readonly governor = new QualityGovernor();
+  /** In a headset: the profile in use, and a stricter watcher of the frame time (a Quest 2 must hold 72 Hz). */
+  private vrProfile: VrProfileName = VR_DEFAULT_PROFILE;
+  private vrSeated = false;
+  private readonly vrGovernor = new QualityGovernor(VR_BUDGET_MS, 120, 150);
   private quality: QualityName = initialQuality();
   private reducedMotion: boolean;
   private resizeObserver: ResizeObserver | null = null;
@@ -112,6 +117,8 @@ export class Stage implements StageApi {
     this.reducedMotion = opts.reducedMotion;
     this.world = new World();
     this.internalScene.add(this.world.root);
+    // A hook for the team's debugging and measurements (open the page with ?debug): the scene graph, nothing else.
+    if (typeof location !== 'undefined' && /[?&]debug\b/.test(location.search)) (window as unknown as { __tervete?: unknown }).__tervete = { scene: this.internalScene, world: this.world };
     this.world.onMoment = (id) => opts.onMoment?.(id);
     this.world.onSound = (kind, index) => opts.onSound?.(kind, index);
     this.world.onSpeak = (voice, text, clip) => opts.onSpeak?.(voice, text, clip) ?? 0;
@@ -208,8 +215,10 @@ export class Stage implements StageApi {
     this.vrFloor = !!features?.includes('local-floor');
     renderer.xr.enabled = true;
     renderer.xr.setReferenceSpaceType(this.vrFloor ? 'local-floor' : 'local');
-    renderer.xr.setFramebufferScaleFactor(VR_RESOLUTION_SCALE);
-    renderer.xr.setFoveation(VR_FOVEATION);
+    this.vrProfile = VR_DEFAULT_PROFILE;
+    this.vrGovernor.reset();
+    renderer.xr.setFramebufferScaleFactor(VR_PROFILES[this.vrProfile].scale);
+    renderer.xr.setFoveation(VR_PROFILES[this.vrProfile].foveation);
     await renderer.xr.setSession(session);
 
     this.stopLoop();
@@ -217,9 +226,17 @@ export class Stage implements StageApi {
     this.vrAnchored = false;
     this.vrFrames = 0;
     this.qualityBeforeVr = this.quality;
-    this.applyQuality('low'); // Quest 1 is a 2019 phone-class GPU
+    this.applyQuality(VR_PROFILES[this.vrProfile].tier);
     this.world.setVr(true);
+    const comfort = loadComfort();
+    this.vrSeated = comfort.seated;
     this.vr = new VrRig({
+      comfort,
+      onComfort: (now, before) => {
+        this.vrSeated = now.seated;
+        if (now.seated !== before.seated) this.anchorVr();
+      },
+      recenter: () => this.anchorVr(),
       renderer,
       scene: this.internalScene,
       world: this.world,
@@ -227,7 +244,7 @@ export class Stage implements StageApi {
       playback: () => this.playback,
       exit: () => void session.end(),
     });
-    this.internalScene.add(this.vr.group, this.vr.hud, this.vr.inputGroup);
+    this.internalScene.add(this.vr.group, this.vr.hud, this.vr.inputGroup, this.vr.lock);
     session.addEventListener('end', this.onVrEnded);
 
     this.running = true;
@@ -247,7 +264,8 @@ export class Stage implements StageApi {
     // The scene is built for a standing eye height of 1.6 m. With a real floor and a standing head that is the floor
     // itself; seated (or with no floor reference, or an emulator reporting the head near the floor) the world is
     // lowered or raised so the table is still at the same height below your eyes.
-    const floorY = this.vrFloor && origin.y > 1.4 ? 0 : origin.y - 1.6;
+    // Seated: the world is lowered by the difference, so the table is at a height a seated person can reach.
+    const floorY = !this.vrSeated && this.vrFloor && origin.y > 1.4 ? 0 : origin.y - 1.6;
     this.world.setVrAnchor(origin, yaw, floorY);
     this.vr.setAnchor(floorY);
     this.vr.captureBase();
@@ -574,6 +592,13 @@ export class Stage implements StageApi {
     const camera = this.host?.camera ?? this.camera;
     renderer?.render(scene, camera);
 
+    if (this.vr && this.vrGovernor.record(dt) && this.vrProfile !== 'performance') {
+      // The headset cannot hold the frame: draw less (foveation, trees, particles, animals) without a visible jump
+      this.vrProfile = cheaperProfile(this.vrProfile);
+      this.renderer?.xr.setFoveation(VR_PROFILES[this.vrProfile].foveation);
+      this.applyQuality(VR_PROFILES[this.vrProfile].tier);
+      this.vrGovernor.reset();
+    }
     if (!this.host && !this.vr && this.governor.record(dt) && this.quality !== 'low') {
       this.applyQuality(stepDown(this.quality));
       this.governor.reset();

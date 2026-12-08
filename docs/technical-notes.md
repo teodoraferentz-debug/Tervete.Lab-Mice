@@ -138,7 +138,7 @@ preferă). Mascotele celorlalți patru gardieni folosesc deocamdată mascota pri
 - **Interfața din headset** (`VrRig`): HTML-ul paginii nu se vede în headset, deci subtitrările, mesajul
   „Presenter", nota de siguranță, etichetele zonelor și meniul sunt desenate în 3D (`CanvasPanel`). Raza
   controllerului (Raycaster) alege zone și butoane. Nu mișcă camera niciodată (ar da rău de mișcare).
-- **Machetă și teatru:** harta e o machetă de 2,4 m pe un piedestal, centrată pe nucleul parcului. Scenele
+- **Machetă și teatru (descriere veche: harta e acum o machetă de ≈1,9 m și scenele sunt trasee la scara omului, vezi secțiunile engleze de mai jos):** harta e o machetă de 2,4 m pe un piedestal, centrată pe nucleul parcului. Scenele
   sunt un teatru de ≈2,4 × 1,35 m; privitorul stă mai aproape decât în versiunea pe ecran, ca scena să umple
   câmpul vizual larg și straturile să se separe stereoscopic. Backdrop-ul înconjoară privitorul.
 - **Ancorare:** runtime-urile pun originea spațiului „local" fie la cap, fie la podea, așa că tot conținutul
@@ -395,6 +395,26 @@ ring about 6 m out, away from the lamp posts), each with a dwarf who says what t
 The **recipe passport** on a board near the start fills a stamp for each activity done; three stamps finish the trail (the
 visitor's choice which). Nothing is tasted in VR. Ideas come from the team's ideas board (Dwarf Village 2.0 with workers at the
 houses, trail stations matching fruit to a taste, bad-weather kitchen, mushroom cooking, firebread, ranger taste tour).
+
+### Meta Quest 2: performance profile, comfort and the presenter
+
+The target headset is a **Meta Quest 2** (1832 × 1920 per eye, 72 Hz). Everything below was verified in the IWER emulator and by
+measurements of draw calls, not on a physical headset.
+
+- **Profiles** (`vr/layout.ts` `VR_PROFILES`): `balanced` (render scale 1.0, foveation 0.5, medium tier) by default; the frame
+  governor (`QualityGovernor` at 15.2 ms, 72 Hz is 13.9) steps down to `performance` (0.85 foveation 1, low tier: fewer trees and
+  particles, the animals of the clearing off) if the headset cannot hold the frame, and never steps back up mid-session. The
+  resolution scale can only be chosen when the session starts. `visual` (1.15, no foveation) exists for testing.
+- **Draw calls**: the still, look-alike parts of each station, post and trail are merged (`forest/bake.ts`); anything pointed at, moving,
+  transparent or marked `userData.dynamic`/`noBake` stays whole. Measured in Magic Mode (emulated, shadows pass included): Hearing about
+  460 draw units, Taste 430, Sight 400 (before: 520, 510, 440). Open the page with `?debug` to inspect the scene graph from the console
+  (`window.__tervete`). The next savings: the animals of the clearing (about 125 units) and the giant.
+- **Comfort** (`vr/comfort.ts`, saved per visitor in the browser, never sent anywhere; changed from the headset menu with the X button):
+  movement is **teleport** by default (right stick forward, let go to jump), smooth walking with the left stick is optional; a soft
+  **vignette** darkens the edges while moving and blinks on teleports and snap turns; **seated mode** lowers the world so the table is
+  within reach; **Recenter** (menu, or the A button) re-places the content where the head is and faces.
+- **Presenter**: the headset menu is the visitor's (resume, map, recenter, comfort, sound, exit). Next/previous/restart and the
+  "raise the prop" cues appear only after "Presenter tools" is switched on in the menu; A and B no longer skip scenes by accident.
 
 ### Layout test (`src/test/layout.test.ts`)
 

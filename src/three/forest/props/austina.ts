@@ -29,6 +29,7 @@ import {
   RAINBOW,
   type AnimalKind,
 } from './hearingKit';
+import { bakeStatic } from '../bake';
 import { facingPath, PATH, STATIONS } from '../trails';
 
 const TEAL = '#4fa3b5';
@@ -259,6 +260,7 @@ export class AustinaProps extends BaseProps {
     const bg = this.station(bs.x, bs.z, 1.2);
     const tower = buildBellTower();
     bg.add(tower.group);
+    for (const p of tower.pivots) p.userData.dynamic = true; // the bells swing
     tower.bells.forEach((bell, i) => {
       this.bells.push({ pivot: tower.pivots[i]!, swing: 0, age: 0 });
       const item = this.add({ id: `bell-${i}`, object: bell, kind: 'press', label: 'Tubular bell: ring me', accent: FAMILY_COLOR.bells, onPress: () => this.strike('bells', 'tubebell', i, bell, FAMILY_COLOR.bells) });
@@ -269,6 +271,16 @@ export class AustinaProps extends BaseProps {
     bsign.rotation.y = 0.2;
     bg.add(bsign);
     this.beacon(bs.x, 2.9, bs.z, FAMILY_COLOR.bells, 'bells');
+    for (const g of [xg, dg, bg]) this.bakeStation(g);
+  }
+
+  /** Merges a station's still parts (what is struck, and the swinging bells, stay whole). */
+  private bakeStation(g: Group): void {
+    const items = this.items.map((i) => i.object).filter((o) => {
+      for (let n: import('three').Object3D | null = o; n; n = n.parent) if (n === g) return true;
+      return false;
+    });
+    bakeStatic(g, items);
   }
 
   private buildAnimals(): void {
@@ -276,6 +288,7 @@ export class AustinaProps extends BaseProps {
       const post = buildCarvedPost(spec.kind, spec.name, spec.english, spec.color);
       post.group.position.set(spec.at[0], 0, spec.at[1]);
       post.group.rotation.y = Math.atan2(LISTEN.x - spec.at[0], LISTEN.z - spec.at[1]);
+      bakeStatic(post.group, [post.figure]);
       this.group.add(post.group);
       this.appear(post.group, 1.7 + i * 0.3);
       const item = this.add({

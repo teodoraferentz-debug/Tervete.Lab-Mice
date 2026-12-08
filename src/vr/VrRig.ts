@@ -7,6 +7,7 @@ import {
   Line,
   LineBasicMaterial,
   Mesh,
+  PlaneGeometry,
   MeshBasicMaterial,
   Object3D,
   Quaternion,
@@ -29,9 +30,11 @@ import { activeCaption, activePrompt } from '../experience/timeline';
 import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
 import { mapLine } from '../scenes/mapLine';
 import type { InteractionManager, PointerFrame, PointerSource } from '../three/forest/interaction';
+import { canvasTexture } from '../three/forest/procedural';
 import { planks } from '../three/forest/propKit';
 import type { World } from '../three/World';
 import { CanvasPanel, FONTS, wrapLines, type PanelButton } from './CanvasPanel';
+import { loadComfort, saveComfort, type Comfort } from './comfort';
 import type { VrActions } from './types';
 
 export interface Playback {
@@ -41,6 +44,12 @@ export interface Playback {
 }
 
 export interface VrRigDeps {
+  /** Comfort settings to start with (default: the saved ones). */
+  comfort?: Comfort;
+  /** The visitor changed a setting (seated mode needs the world re-anchored). */
+  onComfort?: (now: Comfort, before: Comfort) => void;
+  /** Re-anchor the content to where the head is and faces now. */
+  recenter?: () => void;
   renderer: WebGLRenderer;
   scene: Object3D;
   world: World;
@@ -79,8 +88,9 @@ const wrapPi = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
  * HTML does not exist inside a headset: captions, the presenter prompt, zone labels you point at, a
  * floating menu, and the controller rays. Controls (Quest Touch):
  *   trigger  select what the ray points at / grab
- *   A / B    next / previous scene        X  menu        Y  sound
- *   left stick  walk        right stick  turn (left / right, in steps) and, pushed forward, aim a teleport
+ *   A  recenter      X  menu        Y  sound      (B, and A as next, are the presenter's, off for visitors)
+ *   right stick  turn (left / right, in steps) and, pushed forward, aim a teleport (let go to jump)
+ *   left stick  walk, only if "smooth movement" is switched on in the menu (comfort settings: see comfort.ts)
  * Captions and prompts float in front of you and follow your head gently; the map, its labels and the menu stay
  * where they are in the clearing.
  */
@@ -91,13 +101,15 @@ export class VrRig {
   readonly hud = new Group();
   /** Controllers live in the headset's own coordinates, so they must not move with the anchored content. */
   readonly inputGroup = new Group();
+  /** Locked exactly to the head every frame: the comfort vignette lives here. */
+  readonly lock = new Group();
   private readonly raycaster = new Raycaster();
   private readonly caption = new CanvasPanel(1.5, 0.32, 1200, 256);
   private readonly prompt = new CanvasPanel(1.5, 0.2, 1200, 160);
   private readonly title = new CanvasPanel(0.9, 0.12, 900, 120);
   private readonly note = new CanvasPanel(1.3, 0.1, 1300, 100);
   private readonly awaken = new CanvasPanel(1.0, 0.18, 800, 144);
-  private readonly menu = new CanvasPanel(0.56, 0.8, 560, 800);
+  private readonly menu = new CanvasPanel(0.62, 1.0, 620, 1000);
   private readonly pedestal = new Group();
   private readonly zoneProxies: Array<{ id: GuardianId; hit: Mesh; label: Sprite; texture: CanvasTexture; key: string }> = [];
   private readonly controllers: Array<{
@@ -129,6 +141,11 @@ export class VrRig {
   private readonly padState = new Map<string, boolean>();
   private layout: Layout | null = null;
   private menuOpen = false;
+  private walking = false;
+  private comfort: Comfort;
+  private readonly vignette: Mesh;
+  private vignetteLevel = 0;
+  private pulseUntil = 0;
   private onMapNow = true;
   private confirmRestartUntil = 0;
   private now = 0;
@@ -136,6 +153,23 @@ export class VrRig {
 
   constructor(private readonly deps: VrRigDeps) {
     const { renderer, world } = deps;
+    this.comfort = deps.comfort ? { ...deps.comfort } : loadComfort();
+
+    // The comfort vignette: a soft dark ring just in front of the eyes, only visible while moving.
+    const vtex = canvasTexture(256, 256, (ctx, w) => {
+      const g = ctx.createRadialGradient(w / 2, w / 2, w * 0.18, w / 2, w / 2, w * 0.5);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(0.6, 'rgba(0,0,0,0.55)');
+      g.addColorStop(1, 'rgba(0,0,0,0.96)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, w);
+    });
+    this.vignette = new Mesh(new PlaneGeometry(1.1, 1.1), new MeshBasicMaterial({ map: vtex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
+    this.vignette.position.set(0, 0, -0.3);
+    this.vignette.renderOrder = 100000;
+    this.vignette.visible = false;
+    this.vignette.frustumCulled = false;
+    this.lock.add(this.vignette);
 
     // The map stands on a round wooden table in the clearing (its height follows the real floor, see setAnchor).
     const wood = planks('#d9c3a8', 0.8, 2);
@@ -253,6 +287,7 @@ export class VrRig {
   update(dt: number, time: number): void {
     this.now = time;
     this.followHud(dt);
+    this.updateVignette(dt);
     const { actions, world, playback } = this.deps;
     const state = actions.getState();
     const pb = playback();
@@ -278,9 +313,9 @@ export class VrRig {
         captionText = cap.text;
         captionSpeaker = cap.speaker === 'mascot' ? g.name : 'In the park';
       }
-      promptText = activePrompt(pb.beats, t)?.text ?? '';
+      promptText = this.comfort.presenter ? (activePrompt(pb.beats, t)?.text ?? '') : '';
       // the story is over but the activity is not done: the scene waits for you
-      if (pb.clock.ended && !(world.activityDone?.() ?? true)) promptText = 'Do the activity to finish this stop (A skips it)';
+      if (pb.clock.ended && !(world.activityDone?.() ?? true)) promptText = this.comfort.presenter ? 'Do the activity to finish this stop (A skips it)' : 'Do the activity to finish this stop';
       titleText = `${g.name} · ${g.senseLabel} · ${g.zone.name}`;
       const activityAt = g.pitchBeats.find((b) => b.cue === 'activity')?.at;
       if (g.safetyNote && activityAt !== undefined && t >= activityAt) noteText = g.safetyNote;
@@ -290,7 +325,7 @@ export class VrRig {
         captionText = cap.text;
         captionSpeaker = cap.speaker === 'mascot' ? 'The guardians' : 'Tērvete';
       }
-      promptText = activePrompt(pb.beats, t)?.text ?? '';
+      promptText = this.comfort.presenter ? (activePrompt(pb.beats, t)?.text ?? '') : '';
       titleText = PITCH.finale.title;
     } else {
       captionText = mapLine(state);
@@ -304,16 +339,17 @@ export class VrRig {
     this.drawMenu(state.muted);
     this.title.mesh.visible = !inScene; // in a scene the sign in the clearing is the title
     this.placeZoneTargets();
-    this.updateZoneLabels(onMap, state.visited);
+    this.updateZoneLabels(onMap && !this.menuOpen, state.visited); // the menu is in front of the labels, so they step aside
     this.onMapNow = onMap;
   }
 
   dispose(): void {
     this.cleanups.forEach((c) => c());
+    this.lock.parent?.remove(this.lock);
     this.group.parent?.remove(this.group);
     this.hud.parent?.remove(this.hud);
     this.inputGroup.parent?.remove(this.inputGroup);
-    for (const root of [this.group, this.hud, this.inputGroup]) root.traverse((o) => {
+    for (const root of [this.group, this.hud, this.inputGroup, this.lock]) root.traverse((o) => {
       const m = o as Mesh;
       m.geometry?.dispose();
       const mat = m.material as { map?: { dispose(): void }; dispose(): void } | undefined;
@@ -397,7 +433,8 @@ export class VrRig {
     let moved = false;
     const inside = (x: number, z: number) => Math.hypot(x - centre.x, z - centre.z) < WORLD_RADIUS;
 
-    if (Math.hypot(lx, ly) > 0.18) {
+    let walking = false;
+    if (this.comfort.movement === 'smooth' && Math.hypot(lx, ly) > 0.18) {
       const fwd = new Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(this.tmpQuat));
       fwd.y = 0;
       if (fwd.lengthSq() > 1e-6) {
@@ -408,6 +445,7 @@ export class VrRig {
           this.pz += v.z;
           head.add(v);
           moved = true;
+          walking = true;
         }
       }
     }
@@ -421,6 +459,7 @@ export class VrRig {
       this.pz = head.z - rel.z;
       this.pyaw += d;
       moved = true;
+      this.pulseUntil = this.now + 0.25;
     } else if (Math.abs(rx) < 0.3) this.snapReady = true;
 
     // Teleport
@@ -447,9 +486,11 @@ export class VrRig {
         this.px += this.teleportTo.x - head.x;
         this.pz += this.teleportTo.z - head.z;
         moved = true;
+        this.pulseUntil = this.now + 0.4; // a brief blink as you arrive
       }
       this.teleportTo = null;
     }
+    this.walking = walking;
     if (moved) this.applyOffset();
   }
 
@@ -560,25 +601,32 @@ export class VrRig {
     this.menu.mesh.visible = this.menuOpen;
     if (!this.menuOpen) return;
     const confirming = this.now < this.confirmRestartUntil;
+    const c = this.comfort;
     this.menu.hover = this.hoverButton(this.menu);
-    this.menu.redraw(`${muted}|${confirming}|${this.menu.hover}`, (ctx, p) => {
+    this.menu.redraw(`${muted}|${confirming}|${this.menu.hover}|${c.movement}|${c.vignette}|${c.seated}|${c.presenter}`, (ctx, p) => {
       p.card('rgba(0,26,17,.94)', GOLD);
       ctx.fillStyle = GOLD;
       ctx.textAlign = 'center';
       ctx.font = `700 32px ${FONTS.sans}`;
-      ctx.fillText('PRESENTER', p.pxW / 2, 66);
-      const rows: PanelButton[] = [
-        { id: 'next', label: 'Next →', primary: true },
-        { id: 'prev', label: '← Previous' },
-        { id: 'map', label: 'Map' },
-        { id: 'mute', label: muted ? 'Sound off' : 'Sound on' },
-        { id: 'restart', label: confirming ? 'Press again to restart' : 'Restart' },
-        { id: 'exit', label: 'Exit VR' },
-      ].map((b, i) => ({ ...b, x: 40, y: 100 + i * 110, w: p.pxW - 80, h: 88 }));
+      ctx.fillText('MENU', p.pxW / 2, 62);
+      const on = (v: boolean) => (v ? 'on' : 'off');
+      const base: Array<Omit<PanelButton, 'x' | 'y' | 'w' | 'h'>> = [
+        { id: 'resume', label: 'Resume', primary: true },
+        { id: 'map', label: 'Back to the map' },
+        { id: 'recenter', label: 'Recenter' },
+        { id: 'loco', label: `Movement: ${c.movement === 'smooth' ? 'smooth walking' : 'teleport'}` },
+        { id: 'vig', label: `Comfort vignette: ${on(c.vignette)}` },
+        { id: 'seat', label: `Seated mode: ${on(c.seated)}` },
+        { id: 'mute', label: muted ? 'Sound: off' : 'Sound: on' },
+        { id: 'presenter', label: `Presenter tools: ${on(c.presenter)}` },
+      ];
+      if (c.presenter) base.push({ id: 'next', label: 'Next →' }, { id: 'prev', label: '← Previous' }, { id: 'restart', label: confirming ? 'Press again to restart' : 'Restart' });
+      base.push({ id: 'exit', label: 'Exit VR' });
+      const rows: PanelButton[] = base.map((b, i) => ({ ...b, x: 40, y: 92 + i * 76, w: p.pxW - 80, h: 64 }));
       rows.forEach((b) => p.addButton(b));
       ctx.fillStyle = 'rgba(249,242,222,.7)';
       ctx.font = `400 24px ${FONTS.sans}`;
-      ctx.fillText('A next · B back · X menu · Y sound', p.pxW / 2, p.pxH - 28);
+      ctx.fillText('A recenter · X menu · Y sound', p.pxW / 2, p.pxH - 24);
     });
   }
 
@@ -702,8 +750,10 @@ export class VrRig {
         this.padState.set(key, down);
       };
       if (src.handedness === 'right') {
-        edge(4, () => this.deps.actions.next());
-        edge(5, () => this.deps.actions.prev());
+        edge(4, () => (this.comfort.presenter ? this.deps.actions.next() : this.recenterNow()));
+        edge(5, () => {
+          if (this.comfort.presenter) this.deps.actions.prev();
+        });
       } else if (src.handedness === 'left') {
         edge(4, () => this.toggleMenu());
         edge(5, () => this.deps.actions.toggleMute());
@@ -738,6 +788,24 @@ export class VrRig {
       case 'mute':
         actions.toggleMute();
         break;
+      case 'resume':
+        this.menuOpen = false;
+        break;
+      case 'recenter':
+        this.recenterNow();
+        break;
+      case 'loco':
+        this.setComfort({ movement: this.comfort.movement === 'smooth' ? 'teleport' : 'smooth' });
+        break;
+      case 'vig':
+        this.setComfort({ vignette: !this.comfort.vignette });
+        break;
+      case 'seat':
+        this.setComfort({ seated: !this.comfort.seated });
+        break;
+      case 'presenter':
+        this.setComfort({ presenter: !this.comfort.presenter });
+        break;
       case 'awaken':
         actions.goTo('finale');
         break;
@@ -752,6 +820,38 @@ export class VrRig {
         this.deps.exit();
         break;
     }
+  }
+
+  /** The current comfort settings. */
+  get comfortSettings(): Comfort {
+    return { ...this.comfort };
+  }
+
+  private setComfort(patch: Partial<Comfort>): void {
+    const before = this.comfort;
+    this.comfort = { ...before, ...patch };
+    saveComfort(this.comfort);
+    this.menu.invalidate();
+    this.deps.onComfort?.({ ...this.comfort }, { ...before });
+  }
+
+  /** Back to the start spot, with the content re-placed where the head is and faces now. */
+  recenterNow(): void {
+    this.recenter();
+    this.deps.recenter?.();
+  }
+
+  /** The vignette fades in while you move and out when you stop, and stays locked to the head. */
+  private updateVignette(dt: number): void {
+    const cam = this.deps.renderer.xr.getCamera();
+    cam.getWorldPosition(this.lock.position);
+    cam.getWorldQuaternion(this.lock.quaternion);
+    const goal = this.comfort.vignette && (this.walking || this.now < this.pulseUntil) ? 1 : 0;
+    this.vignetteLevel += (goal - this.vignetteLevel) * (1 - Math.exp(-dt * (goal > this.vignetteLevel ? 14 : 5)));
+    const mat = this.vignette.material as MeshBasicMaterial;
+    mat.opacity = this.vignetteLevel * 0.95;
+    this.vignette.visible = this.vignetteLevel > 0.01;
+    this.vignette.scale.setScalar(1.2 - 0.4 * this.vignetteLevel);
   }
 
   toggleMenu(): void {

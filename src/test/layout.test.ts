@@ -163,7 +163,7 @@ function solidsOf(guardianId: string): { fps: Fp[]; forest: boolean } {
   const fps: Fp[] = [...GATE_POSTS];
   const gateway = (scene.props as unknown as { gateway?: { group: Object3D } }).gateway?.group;
   const add = (c: Object3D, name: string): void => {
-    if (c === gateway || c.userData.trail) return;
+    if (c === gateway || c.userData.trail || c.userData.baked) return;
     if (c.userData.split) c.children.forEach((k, n) => add(k, `${name}.${n}`));
     else {
       const f = footprint(c, c.userData.tag ? `${name}:${c.userData.tag}` : name);

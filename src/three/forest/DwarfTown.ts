@@ -32,7 +32,7 @@ import { canvasTexture } from './procedural';
  * village, at dwarf scale: walls about 1.9 m, so you stand taller than the doors.
  *
  * Everything repeated is drawn with a handful of instanced meshes (walls, roofs, gables, windows, doors, towers,
- * chimneys, lamps, flowers, trees) so a Quest 1 can draw the whole village in a few dozen calls.
+ * chimneys, lamps, flowers, trees) so a Quest 2 can draw the whole village in a few dozen calls.
  */
 
 /** The plaza's centre and size (metres, the player starts near its middle, facing -Z). */

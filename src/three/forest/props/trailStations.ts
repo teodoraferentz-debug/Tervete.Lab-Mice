@@ -23,6 +23,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Interactable } from '../interaction';
+import { bakeStatic } from '../bake';
 import { canvasTexture } from '../procedural';
 import { coneGeometry, glowSprite, matte, mesh, planks } from '../propKit';
 import { facingPath, GATE_PATH, HIDDEN_ANIMALS, SIDE_STATIONS, type Spot } from '../trails';
@@ -348,6 +349,14 @@ export abstract class TrailStation extends BaseProps {
     this.touched = true;
   }
 
+  /**
+   * Merges the station's still parts to save draw calls (call it last in a station's constructor). What can be pointed at
+   * stays whole, and so does anything a station has marked `userData.dynamic`.
+   */
+  protected bake(): void {
+    bakeStatic(this.root, this.items.map((i) => i.object));
+  }
+
   protected abstract run(t: number, time: number, motion: number): void;
   protected abstract resetStation(): void;
 
@@ -431,6 +440,7 @@ export class BugHotel extends TrailStation {
     // the bugs, each a few bright shapes, sitting on the front of the hotel
     BUGS.forEach((b, i) => {
       const g = new Group();
+      g.userData.dynamic = true; // each bug wiggles
       g.position.set(b.spot[0], b.spot[1], 0.24);
       const body = mesh(new SphereGeometry(0.075, 10, 8).scale(1, 0.8, 1.2), matte(b.body, 0.5), 0, 0, 0);
       g.add(body);
@@ -496,6 +506,7 @@ export class BugHotel extends TrailStation {
     this.puff = new Puff(ctx.glow, '#ffd27a');
     this.root.add(this.puff.points);
     this.puff.points.position.set(0, 1.0, 0.4);
+    this.bake();
   }
 
   private drawCounter(): void {
@@ -626,6 +637,7 @@ export class SpotAnimals extends TrailStation {
       }
       // the plants it hides behind
       const shrub = mesh(new SphereGeometry(0.5, 8, 6).scale(1.2, 0.8, 0.9), matte('#4f7f3a', 0.95), 0.5, 0.28, h.kind === 'owl' ? 0.2 : 0.1);
+      shrub.userData.noBake = true; // the plants part when it is found
       g.add(shrub);
       const ring = new Mesh(new TorusGeometry(0.5, 0.02, 6, 28), new MeshBasicMaterial({ color: h.color, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }));
       ring.rotation.x = Math.PI / 2;
@@ -634,6 +646,7 @@ export class SpotAnimals extends TrailStation {
       const hit = new Mesh(new SphereGeometry(h.kind === 'owl' ? 0.35 : 0.45, 8, 6), new MeshBasicMaterial({ visible: false }));
       hit.position.y = h.kind === 'owl' ? 2.5 : 0.3;
       g.add(hit);
+      bakeStatic(g);
       this.group.add(g);
       this.appear(g, 0.4 + i * 0.2);
       this.animals.push({ group: g, shrub, found: false, pop: 0, ring });
@@ -647,6 +660,7 @@ export class SpotAnimals extends TrailStation {
       });
       if (i === 0) this.hintable.push(item);
     });
+    this.bake();
   }
 
   private drawSign(): void {
@@ -796,6 +810,7 @@ export class MatchStation extends TrailStation {
         const answer = cfg.cards[s.answer]!;
         const reveal = card(answer.icon, answer.label); // shown above the open log once it is named
         reveal.scale.setScalar(0.5);
+        reveal.userData.dynamic = true;
         reveal.position.set(0, 1.15, 0);
         reveal.visible = false;
         holder.add(reveal);
@@ -811,6 +826,7 @@ export class MatchStation extends TrailStation {
         // what is inside: shown on top once guessed
         const obj = i === 0 ? mesh(new SphereGeometry(0.17, 8, 6).scale(1.2, 0.7, 1), matte('#6fa14a', 0.95), 0, 1.28, 0) : i === 1 ? mesh(coneGeometry(3), matte('#8a5a32', 0.9), 0, 1.3, 0) : mesh(new DodecahedronGeometry(0.15), matte('#8c8f94', 0.85), 0, 1.3, 0);
         obj.visible = false;
+        obj.userData.dynamic = true;
         if (i === 1) obj.scale.setScalar(1.6);
         holder.add(obj);
         this.subjects.push({ lid, solved: false, open: 0, hole: glow, reveal: obj, shake: 0 });
@@ -852,6 +868,7 @@ export class MatchStation extends TrailStation {
       });
     });
     this.drawClue();
+    this.bake();
   }
 
   private drawClue(): void {
@@ -986,6 +1003,7 @@ export class RubStation extends TrailStation {
       holder.add(hit);
       const bar = new Mesh(new BoxGeometry(1, 0.05, 0.03), new MeshBasicMaterial({ color: r.color }));
       bar.position.set(x - 0.3, 1.45, 0.12);
+      bar.userData.noBake = true;
       bar.scale.x = 0.001;
       content.add(bar);
       const puff = new Puff(ctx.glow, r.color, 36);
@@ -1015,6 +1033,7 @@ export class RubStation extends TrailStation {
     this.sign.mesh.position.set(0, 1.85, -0.1);
     content.add(this.sign.mesh);
     this.drawSign();
+    this.bake();
   }
 
   private drawSign(): void {
@@ -1134,6 +1153,7 @@ export class ShelterStation extends TrailStation {
     this.sign.mesh.position.set(0, 1.9, -0.05);
     content.add(this.sign.mesh);
     this.drawSign();
+    this.bake();
   }
 
   private addPiece(holder: Group, kind: 'branch' | 'moss', home: Vector3, homeRot: Vector3, index: number): void {

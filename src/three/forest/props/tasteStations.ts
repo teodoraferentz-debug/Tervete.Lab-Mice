@@ -21,6 +21,7 @@ import { CHARACTERS } from '../../../content/characters';
 import { TASTE_LINES } from '../../../content/tasteLines';
 import { loadCharacter, poseCharacter, type CharacterRig } from '../characters3d';
 import type { Interactable } from '../interaction';
+import { bakeStatic } from '../bake';
 import { canvasTexture } from '../procedural';
 import { glowSprite, matte, mesh, planks } from '../propKit';
 import { facing, type Spot } from '../trails';
@@ -150,6 +151,7 @@ const SLOT_Y = [1.35, 0.87];
 /** A trail-station board of tastes: put each food in the column where it belongs; turn the board over to see the answers. */
 export class FlavourBoard extends TrailStation {
   private readonly pivot = new Group();
+
   private readonly tiles: Array<{ mesh: Mesh; home: Vector3; col: number; placed: boolean; item: Interactable }> = [];
   private readonly filled = [0, 0, 0, 0];
   private flip = 0;
@@ -160,6 +162,7 @@ export class FlavourBoard extends TrailStation {
   constructor(ctx: SceneCtx, at: Spot) {
     super(ctx, at, '#e8743b', 'Taste board', 'Sweet, sour, salty, savoury', faceCenter(at));
     const content = this.content;
+    this.pivot.userData.dynamic = true; // the board turns over
     content.add(this.pivot);
     const front = canvasTexture(1024, 760, (c, w, h) => {
       board(c, w, h, '#e8cfa4');
@@ -245,6 +248,7 @@ export class FlavourBoard extends TrailStation {
       },
     });
     this.dwarf = worker(this, ctx, content, new Vector3(-1.45, 0, 0.3), TASTE_LINES.flavour, 'dwarf-flavour');
+    this.bake();
   }
 
   private dropFood(t: (typeof this.tiles)[number], world: Vector3): boolean {
@@ -378,6 +382,7 @@ export class FireBread extends TrailStation {
     this.steam.points.position.set(-1.2, 0.6, 1.0);
     content.add(this.steam.points);
     this.dwarf = worker(this, ctx, content, new Vector3(1.5, 0, -0.5), TASTE_LINES.fire, 'dwarf-fire');
+    this.bake();
   }
 
   private drawCounter(): void {
@@ -563,6 +568,7 @@ export class KitchenBalls extends TrailStation {
     this.rain.position.set(at.x, 0, at.z);
     this.group.add(this.rain);
     this.dwarf = worker(this, ctx, content, new Vector3(0.9, 0, -0.75), TASTE_LINES.kitchen, 'dwarf-kitchen');
+    this.bake();
   }
 
   private drawCounter(): void {
@@ -791,6 +797,7 @@ export class MushroomKitchen extends TrailStation {
     this.steam.points.position.set(-0.55, 1.0, 0);
     content.add(this.steam.points);
     this.dwarf = worker(this, ctx, content, new Vector3(1.4, 0, -0.5), TASTE_LINES.mushrooms, 'dwarf-mushrooms');
+    this.bake();
   }
 
   private drawCounter(): void {
@@ -892,6 +899,7 @@ export class RangerTour extends TrailStation {
         const a = k * 2.4;
         bush.add(mesh(new SphereGeometry(0.045, 6, 5), matte(b.color, 0.4), Math.sin(a) * 0.5, 0.25 + ((k * 7) % 5) * 0.1, 0.35 + Math.cos(a) * 0.15, false));
       }
+      bakeStatic(bush);
       this.group.add(bush);
       this.appear(bush, 0.5 + i * 0.2);
       const sign = buildStationSign(b.name, 'Sweet or sour?', b.color);

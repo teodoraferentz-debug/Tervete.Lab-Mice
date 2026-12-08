@@ -338,7 +338,7 @@ describe('the Dwarf Town (setting of the Taste scene)', () => {
       } else if ((o as import('three').Mesh).isMesh) draws++;
     });
     expect(instances).toBeGreaterThan(400); // walls, roofs, windows, doors, trees…
-    expect(draws).toBeLessThan(45); // …in few draw calls, for a Quest 1
+    expect(draws).toBeLessThan(45); // …in few draw calls, for a Quest 2
     expect(PLAZA.radius).toBeGreaterThan(6);
     town.dispose();
   });

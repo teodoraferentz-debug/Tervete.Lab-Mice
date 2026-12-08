@@ -27,16 +27,32 @@ export function tablePoint(mapPoint: Vector3, core: Vector3): Vector3 {
   return mapPoint.clone().sub(core).multiplyScalar(VR_MAP_SCALE).add(VR_MAP_POSITION);
 }
 
-/** Story scenes become a "theatre": the 16 × 9 stage is this scale, so ≈ 2.4 m wide, 1.35 m tall. */
-export const VR_STAGE_SCALE = 0.15;
 /**
- * Where the player's eyes are on the stage's depth axis. The screen version is authored for an eye 16 units
- * from the stage; a headset's field of view is far wider, so the player stands closer (11): the scene fills
- * their view and the layers separate more, which is where the stereo depth comes from.
+ * What the headset renders. The target is a Meta Quest 2 (about 1832 × 1920 per eye at 72 Hz, a 2020 mobile GPU): the
+ * default is the balanced profile, which a frame-time governor steps down to "performance" if the headset cannot hold
+ * the frame budget (it never steps back up mid-session, which would make the picture jump). The resolution scale can only
+ * be chosen when the session starts; foveation, the tree count, particles and the animals can change at any time.
  */
-export const VR_EYE_Z = 11;
-export const VR_STAGE_POSITION = new Vector3(0, 0, -VR_EYE_Z * VR_STAGE_SCALE);
+export type VrProfileName = 'visual' | 'balanced' | 'performance';
+export interface VrProfile {
+  /** Framebuffer scale at the start of the session. */
+  scale: number;
+  /** Fixed foveated rendering: 0 off … 1 strongest. */
+  foveation: number;
+  /** Which quality tier of the scene to draw (see quality.ts). */
+  tier: 'high' | 'medium' | 'low';
+}
+export const VR_PROFILES: Record<VrProfileName, VrProfile> = {
+  visual: { scale: 1.15, foveation: 0, tier: 'high' },
+  balanced: { scale: 1.0, foveation: 0.5, tier: 'medium' },
+  performance: { scale: 0.85, foveation: 1, tier: 'low' },
+};
+export const VR_DEFAULT_PROFILE: VrProfileName = 'balanced';
+/** 72 Hz is 13.9 ms a frame; a sustained average above this is a headset that is struggling. */
+export const VR_BUDGET_MS = 15.2;
 
-/** Quest 1 is a 2019 phone-class GPU: render fewer pixels and let the headset blur the edges. */
-export const VR_RESOLUTION_SCALE = 0.8;
-export const VR_FOVEATION = 1;
+const VR_ORDER: VrProfileName[] = ['visual', 'balanced', 'performance'];
+/** The next cheaper profile (the cheapest stays itself). */
+export function cheaperProfile(name: VrProfileName): VrProfileName {
+  return VR_ORDER[Math.min(VR_ORDER.length - 1, VR_ORDER.indexOf(name) + 1)] ?? 'performance';
+}

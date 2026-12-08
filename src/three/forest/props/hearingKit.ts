@@ -21,6 +21,7 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry32 } from '../../util';
 import { canvasTexture, signTexture } from '../procedural';
+import { bakeStatic } from '../bake';
 import { alignUp, matte, mesh, metal, planks } from '../propKit';
 
 /**
@@ -500,6 +501,7 @@ export function buildTrail(points: ReadonlyArray<readonly [number, number]>, acc
     g.add(mesh(new CylinderGeometry(0.025, 0.03, 0.5, 6), wood, sx, 0.25, sz));
     g.add(mesh(new SphereGeometry(0.055, 8, 6), cap, sx, 0.53, sz, false));
   }
+  bakeStatic(g);
   return g;
 }
 

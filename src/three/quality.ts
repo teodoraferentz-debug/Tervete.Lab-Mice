@@ -11,12 +11,14 @@ export interface QualityTier {
   particles: number;
   shadows: boolean;
   zoneEmitters: boolean;
+  /** The animals of the clearing (a lot of small parts: the first thing to go on a struggling headset). */
+  fauna: boolean;
 }
 
 export const TIERS: Record<QualityName, QualityTier> = {
-  high: { name: 'high', maxDpr: 2, trees: 260, particles: 170, shadows: true, zoneEmitters: true },
-  medium: { name: 'medium', maxDpr: 1.5, trees: 170, particles: 100, shadows: false, zoneEmitters: true },
-  low: { name: 'low', maxDpr: 1, trees: 100, particles: 45, shadows: false, zoneEmitters: false },
+  high: { name: 'high', maxDpr: 2, trees: 260, particles: 170, shadows: true, zoneEmitters: true, fauna: true },
+  medium: { name: 'medium', maxDpr: 1.5, trees: 170, particles: 100, shadows: false, zoneEmitters: true, fauna: true },
+  low: { name: 'low', maxDpr: 1, trees: 100, particles: 45, shadows: false, zoneEmitters: false, fauna: false },
 };
 
 const ORDER: QualityName[] = ['high', 'medium', 'low'];

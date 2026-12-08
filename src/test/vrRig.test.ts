@@ -15,7 +15,7 @@ beforeAll(() => {
   const ctx = new Proxy(
     {},
     {
-      get: (_t, key) => (key === 'measureText' ? () => ({ width: 10 }) : () => undefined),
+      get: (_t, key) => (key === 'measureText' ? () => ({ width: 10 }) : typeof key === 'string' && key.startsWith('create') ? () => ({ addColorStop: () => undefined }) : () => undefined),
       set: () => true,
     },
   );
@@ -185,5 +185,37 @@ describe('VrRig (the headset UI)', () => {
     step(1);
     expect(PITCH.finale.title).toBeTruthy();
     rig.dispose();
+  });
+
+  describe('comfort', () => {
+    it('starts gentle: teleport, vignette on, standing, no presenter tools; the menu toggles them and tells the stage', () => {
+      localStorage.clear();
+      const { rig, world } = setup();
+      void world;
+      expect(rig.comfortSettings).toEqual({ movement: 'teleport', vignette: true, seated: false, presenter: false });
+      const seen: Array<[boolean, boolean]> = [];
+      (rig as unknown as { deps: { onComfort?: (n: { seated: boolean }, b: { seated: boolean }) => void } }).deps.onComfort = (n, b) => seen.push([n.seated, b.seated]);
+      rig.press('loco');
+      expect(rig.comfortSettings.movement).toBe('smooth');
+      rig.press('loco');
+      expect(rig.comfortSettings.movement).toBe('teleport');
+      rig.press('vig');
+      expect(rig.comfortSettings.vignette).toBe(false);
+      rig.press('seat');
+      expect(seen.filter(([now, before]) => now !== before)).toEqual([[true, false]]); // only seated mode asks the stage to re-anchor the world
+      rig.press('presenter');
+      expect(rig.comfortSettings.presenter).toBe(true);
+      // the choices are remembered for next time
+      expect(JSON.parse(localStorage.getItem('tervete.comfort.v1')!)).toMatchObject({ vignette: false, seated: true, presenter: true });
+      localStorage.clear();
+    });
+
+    it('recentring asks the stage to re-place the content where the head is', () => {
+      const { rig } = setup();
+      const recenter = vi.fn();
+      (rig as unknown as { deps: { recenter: () => void } }).deps.recenter = recenter;
+      rig.recenterNow();
+      expect(recenter).toHaveBeenCalledTimes(1);
+    });
   });
 });

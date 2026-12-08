@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { assetUrl } from '../../content/assets';
 
 /**
- * Loading of the real 3D assets (CC0 models and textures from Poly Haven, optimised for a Quest 1:
+ * Loading of the real 3D assets (CC0 models and textures from Poly Haven, optimised for a Quest 2:
  * meshopt-compressed GLB, WebP textures). Everything is cached; a missing or broken file resolves to null /
  * an empty texture so the scene still builds (and the tests, which have no network, still run).
  */
