@@ -13,7 +13,6 @@ import { PlaukstinaProps } from './props/plaukstina';
 import { SkatsProps } from './props/skats';
 import { TasteProps } from './props/tasteStations';
 import { withTrail } from './props/trailStations';
-import { Cast } from './Totem';
 import type { Cues, PropSet, SceneCtx } from './types';
 
 const MOTES = 46;
@@ -40,8 +39,8 @@ interface Callout {
 }
 
 /**
- * One guardian's stage: real 3D props on a workshop table in the forest clearing, the guardian's carved
- * totem, drifting pollen, and the pointer interactions registered with the shared InteractionManager.
+ * One guardian's stage: real 3D props on a workshop table in the forest clearing, the guardian's wooden
+ * statue, drifting pollen, and the pointer interactions registered with the shared InteractionManager.
  * The story still follows the SceneClock (cues); this only adds what can be touched.
  *
  * Coordinates: metres, the player's feet at the origin facing -Z, the table 1.15 m ahead.
@@ -49,7 +48,6 @@ interface Callout {
 export class ForestScene {
   readonly group = new Group();
   readonly props: PropSet;
-  private readonly cast: Cast;
   /** The wooden statue of the guardian and the welcome sign at the start of the trail. */
   readonly monument: Monument;
   private readonly patch: MushroomPatch | null;
@@ -58,7 +56,6 @@ export class ForestScene {
   private readonly motes: Points;
   private readonly moteSeed = new Float32Array(MOTES * 4);
   private active = false;
-  private wall = 0;
 
   constructor(
     readonly guardian: Guardian,
@@ -74,15 +71,6 @@ export class ForestScene {
     // instruments stand on that patch of floor.
     this.patch = guardian.sense === 'taste' || guardian.sense === 'hearing' ? null : new MushroomPatch(ctx, TABLE.top, (p) => Math.abs(p.x - TABLE.x) < TABLE.width / 2 && Math.abs(p.z - TABLE.z) < TABLE.depth / 2 && p.y > 0.5);
     if (this.patch) this.group.add(this.patch.group);
-
-    this.cast = new Cast(guardian);
-    this.cast.onPoke = ({ voice, hello, clip, member }) => {
-      // pointing at a character: it says hello (its voice, its mouth) and hops
-      this.cast.speak(member, this.wall, ctx.speak(voice, hello, clip));
-      this.cast.react(member);
-      ctx.sound('hop');
-    };
-    this.group.add(this.cast.group);
 
     const geo = new BufferGeometry();
     geo.setAttribute('position', new BufferAttribute(new Float32Array(MOTES * 3), 3));
@@ -107,7 +95,7 @@ export class ForestScene {
     this.active = true;
     this.props.reset();
     this.patch?.reset(this.ctx.interaction);
-    this.cast.reset();
+    this.monument.reset();
     this.lastBeat = -1;
     this.refreshItems();
     this.label.hide();
@@ -116,7 +104,7 @@ export class ForestScene {
   /** Everything pointable in this scene: its props, the guardian, the mushrooms and the clearing's plants. */
   refreshItems(): void {
     if (!this.active) return;
-    this.ctx.interaction.setItems([...this.props.items, ...this.monument.items, ...this.cast.items, ...(this.patch?.items ?? []), ...this.ctx.envItems()]);
+    this.ctx.interaction.setItems([...this.props.items, ...this.monument.items, ...(this.patch?.items ?? []), ...this.ctx.envItems()]);
   }
 
   stop(): void {
@@ -128,20 +116,17 @@ export class ForestScene {
   }
 
   update(t: number, cues: Cues, time: number, motion: number, frames: readonly PointerFrame[]): void {
-    this.wall = time;
     const found = activeCaption(this.guardian.pitchBeats, t);
     const caption = found?.beat;
     // A new line of text starts: its speaker's placeholder voice plays (and the mascot's mouth moves)
     if (found && found.index !== this.lastBeat) {
       this.lastBeat = found.index;
       const clip = caption!.audio;
-      if (caption!.speaker === 'mascot') {
-        const who = this.cast.speakerFor(caption!.who);
-        this.cast.speak(who.member, time, this.ctx.speak(who.voice, caption!.text, clip));
-      } else this.ctx.speak('narrator', caption!.text, clip);
+      // the guardian's lines come from its wooden statue at the start of the trail
+      if (caption!.speaker === 'mascot') this.monument.say(this.ctx.speak(this.monument.voice, caption!.text, clip));
+      else this.ctx.speak('narrator', caption!.text, clip);
     } else if (!found) this.lastBeat = -1;
     // The guardian is "speaking" while its own line is the active caption
-    this.cast.update(time, motion);
     this.monument.update(time, motion);
     this.props.update(t, cues, time, motion);
 

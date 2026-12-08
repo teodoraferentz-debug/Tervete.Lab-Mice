@@ -2,7 +2,7 @@ import type { GuardianId } from './guardians';
 
 /**
  * The 3D characters of the trail (modelled by the team in Blender, exported as GLB and decimated for a Quest 2).
- * Each stands in the scene of the sense it belongs to; a sense may have more than one character.
+ * Each is carved in wood as the statue at the start of its trail (`Monument`) and speaks the guardian's lines.
  *
  * ASSUMPTION: the model files carry no names, so the assignment is read from the artwork: the boy with the
  * satchel is Sprīdītis, the woman with the flowers is Annele, the gnome is a Rūķis, and the leaf-gowned lady and
@@ -21,8 +21,6 @@ export interface Character {
   voice: string;
   /** What it says when you point at it and press. */
   hello: string;
-  /** Where it stands in the scene (the player is at the origin facing -Z; the table is at z = -1.15). */
-  stand: { x: number; z: number; yaw: number };
 }
 
 export const CHARACTERS: readonly Character[] = [
@@ -34,7 +32,6 @@ export const CHARACTERS: readonly Character[] = [
     height: 1.5,
     voice: 'annele',
     hello: 'Hello! Look closer, there is so much to see!',
-    stand: { x: 1.95, z: -1.3, yaw: -0.7 },
   },
   {
     id: 'spriditis',
@@ -44,7 +41,6 @@ export const CHARACTERS: readonly Character[] = [
     height: 1.12,
     voice: 'spriditis',
     hello: 'Hello! Shh, listen to the forest!',
-    stand: { x: 1.95, z: -1.35, yaw: -0.7 },
   },
   {
     id: 'rukis',
@@ -54,7 +50,6 @@ export const CHARACTERS: readonly Character[] = [
     height: 0.9,
     voice: 'rukis',
     hello: 'Hello, little taster! The woodland is full of flavours.',
-    stand: { x: 1.95, z: -1.3, yaw: -0.7 },
   },
   {
     id: 'forest-mother',
@@ -64,7 +59,6 @@ export const CHARACTERS: readonly Character[] = [
     height: 1.85,
     voice: 'forest-mother',
     hello: 'Welcome, little one. Breathe in the forest.',
-    stand: { x: 1.95, z: -1.3, yaw: -0.7 },
   },
   {
     id: 'forest-king',
@@ -74,7 +68,6 @@ export const CHARACTERS: readonly Character[] = [
     height: 2.0,
     voice: 'forest-king',
     hello: 'Welcome to my forest.',
-    stand: { x: 1.95, z: -1.3, yaw: -0.7 },
   },
 ];
 

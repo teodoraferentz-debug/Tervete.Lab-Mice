@@ -238,18 +238,18 @@ describe('ForestScene (the five 3D scenes)', () => {
     expect(scene.props.completed).toBe(false);
   });
 
-  it('pointing at the guardian and pressing makes it say hello', () => {
+  it('pointing at the wooden statue and pressing makes it say hello', () => {
     const g = GUARDIANS[1]!;
     const ctx = make();
     const scene = new ForestScene(g, ctx);
     scene.start();
     const items = [...ctx.interaction['tracked' as never] as unknown as Array<{ item: Interactable }>].map((t) => t.item);
-    const character = items.find((i) => i.id === 'character-spriditis')!;
+    const character = items.find((i) => i.id === 'monument')!;
     character.onPress?.({} as never, 0);
     expect(ctx.speak).toHaveBeenCalledWith('spriditis', expect.stringContaining('Hello'), 'hello-spriditis');
   });
 
-  it('places the characters: the Forest Mother for Smell, the Forest King for Touch, a wooden statue and a welcome sign at every trail start, none picking mushrooms in Taste', () => {
+  it('has one wooden statue and a welcome sign at every trail start and no extra character standing by the table; no mushrooms in Taste', () => {
     const ids = (g: (typeof GUARDIANS)[number]) => {
       const ctx = make();
       const scene = new ForestScene(g, ctx);
@@ -257,12 +257,9 @@ describe('ForestScene (the five 3D scenes)', () => {
       return [...ctx.interaction['tracked' as never] as unknown as Array<{ item: Interactable }>].map((t) => t.item.id);
     };
     const by = (sense: string) => GUARDIANS.find((g) => g.sense === sense)!;
-    expect(ids(by('smell'))).toContain('character-forest-mother');
-    expect(ids(by('smell'))).not.toContain('character-forest-king');
-    expect(ids(by('touch'))).toContain('character-forest-king');
+    for (const g of GUARDIANS) expect(ids(g).filter((i) => i.startsWith('character-')), g.id).toEqual([]);
     for (const g of GUARDIANS) expect(ids(g), g.id).toEqual(expect.arrayContaining(['monument', 'welcome-sign']));
     expect(ids(by('taste')).filter((i) => i.startsWith('mushroom-') || i === 'basket')).toHaveLength(0);
-    expect(ids(by('taste'))).toContain('character-rukis');
   });
 
   it('the Smell lines are spoken by the character each one names', () => {

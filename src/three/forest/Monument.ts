@@ -1,5 +1,4 @@
 import {
-  Box3,
   BoxGeometry,
   Color,
   CylinderGeometry,
@@ -7,7 +6,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  Vector3,
   type Material,
   type Object3D,
 } from 'three';
@@ -15,7 +13,7 @@ import { charactersOf, helloClip, type Character } from '../../content/character
 import type { Guardian, GuardianId } from '../../content/guardians';
 import { mulberry32 } from '../util';
 import type { Interactable } from './interaction';
-import { cloneModel, loadModel } from './loaders';
+import { loadCharacter, poseCharacter, type CharacterRig } from './characters3d';
 import { canvasTexture } from './procedural';
 import { matte, mesh, planks } from './propKit';
 import { facingStart, MONUMENT } from './trails';
@@ -25,7 +23,8 @@ import type { SceneCtx } from './types';
  * The start of every trail: the guardian carved in wood on a painted stump, with a wooden sign that welcomes you in
  * its own words (the texts of the team's artwork). The statue is the guardian's Blender model dressed as painted
  * wood: faceted flat shading, the colours pulled toward the colour of pine, the outline and eye shine dropped.
- * Pointing at it makes it say hello.
+ * It is the guardian's voice in the scene: its mouth moves while the guardian speaks, and pointing at it makes it
+ * say hello.
  */
 
 interface Spec {
@@ -255,7 +254,11 @@ export class Monument {
   private readonly spec: Spec;
   private readonly statue = new Group();
   private reactAt = -10;
+  private speakUntil = -1;
+  private rig: CharacterRig | null = null;
   private disposed = false;
+  /** The voice it speaks with (the guardian's character). */
+  readonly voice: string;
 
   constructor(
     guardian: Guardian,
@@ -287,6 +290,7 @@ export class Monument {
     hit.position.y = (STUMP_H + spec.height) / 2;
     this.statue.add(hit);
     const character = charactersOf(guardian.id)[0];
+    this.voice = character?.voice ?? guardian.id;
     const item: Interactable = {
       id: 'monument',
       object: this.statue,
@@ -296,7 +300,7 @@ export class Monument {
       onPress: () => {
         this.reactAt = this.clock;
         ctx.sound('knock');
-        if (character) ctx.speak(character.voice, character.hello, helloClip(character.id));
+        if (character) this.say(ctx.speak(character.voice, character.hello, helloClip(character.id)));
       },
     };
     this.items.push(item);
@@ -331,18 +335,24 @@ export class Monument {
   private clock = 0;
 
   private async loadFigure(c: Character): Promise<void> {
-    const source = await loadModel(`characters/${c.file}`);
-    if (!source || this.disposed) return;
-    const model = cloneModel(source);
-    woodify(model);
-    // stand it on the stump at the carved height
-    const box = new Box3().setFromObject(model);
-    const size = box.getSize(new Vector3());
-    const k = this.spec.height / Math.max(0.001, size.y);
-    model.scale.multiplyScalar(k);
-    box.setFromObject(model);
-    model.position.set(-(box.min.x + box.max.x) / 2, STUMP_H - box.min.y, -(box.min.z + box.max.z) / 2);
-    this.statue.add(model);
+    const rig = await loadCharacter({ ...c, height: this.spec.height });
+    if (!rig || this.disposed) return;
+    woodify(rig.model);
+    // it stands on the stump at the carved height
+    rig.holder.position.y = STUMP_H;
+    this.statue.add(rig.holder);
+    this.rig = rig;
+  }
+
+  /** The statue speaks for `seconds` (its mouth moves). */
+  say(seconds: number): void {
+    this.speakUntil = this.clock + seconds;
+  }
+
+  /** Back to silence for a fresh scene. */
+  reset(): void {
+    this.speakUntil = -1;
+    this.reactAt = -10;
   }
 
   update(time: number, motion: number): void {
@@ -350,6 +360,8 @@ export class Monument {
     const react = time - this.reactAt;
     // a poked statue gives a small, wooden shiver
     this.statue.rotation.z = react >= 0 && react < 0.6 ? Math.sin(react * 30) * 0.02 * (1 - react / 0.6) * motion : 0;
+    // the face: a slow blink and the mouth while it talks (the body stays still, it is carved)
+    if (this.rig) poseCharacter(this.rig, { time, motion: motion * 0.4, talking: time < this.speakUntil && motion > 0, react: -1, phase: 0 });
   }
 
   dispose(): void {

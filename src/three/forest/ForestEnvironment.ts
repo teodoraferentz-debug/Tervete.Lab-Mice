@@ -91,11 +91,10 @@ const SCATTER: Scatter[] = [
   { model: 'tree_stump_01', count: 3, rMin: 2.8, rMax: 5.4, size: [0.45, 0.6] },
 ];
 
-/** Where nothing may grow: the table and props, the characters, the basket, the gateway posts and the mushrooms. */
+/** Where nothing may grow: the table and props, the basket, the gateway posts and the mushrooms. */
 export function isBlocked(x: number, z: number): boolean {
   if (Math.abs(x) < 3 && z > 0.1 && z < 2.7) return true; // between the player and the screen camera
   if (Math.abs(x) < 1.45 && z < -0.2 && z > -2.2) return true; // the table and what stands on it
-  if (Math.hypot(x - 1.95, z + 1.3) < 1.0) return true; // the guardian's character
   if (Math.hypot(x + 1.8, z + 1.05) < 0.8) return true; // the basket
   if (Math.hypot(Math.abs(x) - 1.55, z + 2.1) < 0.5) return true;
   // the Hearing scene's trail, its stations and the giant's meadow

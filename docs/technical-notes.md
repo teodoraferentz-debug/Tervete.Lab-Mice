@@ -239,7 +239,7 @@ Attractions are real 3D scenes (`src/three/forest/`), not layered illustrations:
   trunks, and decimated CC0 saplings, ferns, rocks and stumps, all placed from a seed. Quest-friendly: instanced
   trunks, no real-time shadows in the headset, fog hides the edge of the world.
 - `ForestScene` + `props/*.ts`: one prop set per guardian on a workshop table (or a stand), a `Gateway` (posts,
-  sign with the zone name, lanterns) and the guardian's mascot (`Totem`, which swaps in `models/mascots/<id>.glb`).
+  sign with the zone name, lanterns) and the guardian's wooden statue at the start of the trail (`Monument`).
 - Story timing is still the `SceneClock` and the `pitchBeats` cues: props appear on `activity`, the reward plays
   on `moment`. Interactions are an optional layer on top, so a presenter can run it hands-off.
 - `interaction.ts` (`InteractionManager`): one system for headset controllers, the mouse and a finger. Items
@@ -263,8 +263,9 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
 
 ### Characters, voices and the forest floor
 
-- **Characters** (`characters3d.ts`, `Totem.ts`): the Blender models. They blink, sway, move the mouth while their voice
-  plays, and hop and say hello when you point at them and press.
+- **Characters** (`characters3d.ts`, `Monument.ts`): the Blender models, carved as the wooden statue at the start of each trail.
+  The statue is the guardian's voice: its face blinks and its mouth moves while the guardian's lines play, and it shivers and
+  says hello when you point at it and press. There is no second, standing character.
 - **Voices**: every character says who it is and what to do in its scene, with real speech (generated, mono MP3, about
   1 MB in all, in `public/assets/audio/voices/`). `AudioEngine.speak` plays the clip of a beat (`beat.audio`), preloaded after
   the first tap; if a clip is missing it falls back to a generated babble. A line's caption is its script: the text,
@@ -286,7 +287,7 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
 ### Walking, the river, the animals and "you do it" (latest round)
 
 - **Chest-height layout**: the workshop table's top is at 1.0 m, 0.95 m ahead (`propKit.ts` `TABLE`), props and
-  panels sit on or just above it, and the characters stand beside it. In Magic Mode the camera looks at about 1.0 m
+  panels sit on or just above it. In Magic Mode the camera looks at about 1.0 m
   from 1.8 m; in VR the floor is `local-floor` (or the head minus 1.6 m when the runtime reports no floor).
 - **A bigger world, no visible circle**: the forest is ~240 m of ground with 380 instanced trunks (9–85 m out, never
   on the river), 260 shrubs, stones and litter; the sky and ground follow the viewer (`ForestEnvironment.follow`) so
