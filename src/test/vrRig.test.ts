@@ -5,6 +5,7 @@ import { PITCH } from '../content/pitchScript';
 import { ExperienceController } from '../experience/ExperienceController';
 import { SceneClock } from '../experience/SceneClock';
 import { coreCenter } from '../vr/layout';
+import { DEFAULT_COMFORT } from '../vr/comfort';
 import { VrRig, type Playback } from '../vr/VrRig';
 import { InteractionManager } from '../three/forest/interaction';
 import type { World } from '../three/World';
@@ -22,7 +23,7 @@ beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = (() => ctx) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 });
 
-function setup(sceneState: 'map' | 'story' = 'map') {
+function setup(sceneState: 'map' | 'story' = 'map', seenIntro = true) {
   const controllers = [new Group(), new Group()];
   const camera = new PerspectiveCamera();
   const renderer = {
@@ -41,13 +42,15 @@ function setup(sceneState: 'map' | 'story' = 'map') {
     zoneWorld,
     mapCenterWorld: () => new Vector3(0, 0.6, -1.2),
     vrCenter: () => new Vector3(),
+    vrPose: () => ({ origin: new Vector3(), yaw: 0, floorY: 0 }),
     activityDone: () => true,
   } as unknown as World & { mode: string };
   const controller = new ExperienceController();
   controller.enterMagic();
   let playback: Playback | null = null;
   const exit = vi.fn();
-  const rig = new VrRig({ renderer, scene: new Group(), world, actions: controller, playback: () => playback, exit });
+  const spoken: string[] = [];
+  const rig = new VrRig({ renderer, scene: new Group(), world, actions: controller, playback: () => playback, exit, comfort: { ...DEFAULT_COMFORT, seenIntro }, speak: (_v, _t, clip) => (spoken.push(clip ?? ''), 3) });
   const guardian = GUARDIANS[0]!;
   const startScene = () => {
     controller.selectZone(guardian.id);
@@ -61,7 +64,7 @@ function setup(sceneState: 'map' | 'story' = 'map') {
     rig.update(0.016, time);
     rig.point(0.016, interaction);
   };
-  return { step, rig, controller, controllers, world, exit, startScene, guardian, zoneWorld, getPlayback: () => playback };
+  return { step, rig, controller, controllers, world, exit, startScene, guardian, zoneWorld, spoken, interaction, getPlayback: () => playback };
 }
 
 /** Aims a controller's ray at a point. */
@@ -76,8 +79,8 @@ describe('VrRig (the headset UI)', () => {
     const { step, rig } = setup();
     step(1);
     const panels = [...rig.hud.children, ...rig.group.children].filter((c) => (c.userData.panel as unknown) !== undefined);
-    expect(panels.length).toBe(6); // caption, prompt, title, note, awaken (they follow your head) and the menu (it stays put)
-    expect(rig.hud.children.length).toBe(5);
+    expect(panels.length).toBe(7); // caption, prompt, title, note, awaken, the lesson (they follow your head) and the menu (it stays put)
+    expect(rig.hud.children.length).toBe(6);
     expect(rig.group.children.filter((c) => (c as { isSprite?: boolean }).isSprite).length).toBe(5);
   });
 
@@ -192,7 +195,7 @@ describe('VrRig (the headset UI)', () => {
       localStorage.clear();
       const { rig, world } = setup();
       void world;
-      expect(rig.comfortSettings).toEqual({ movement: 'teleport', vignette: true, seated: false, presenter: false });
+      expect(rig.comfortSettings).toEqual({ movement: 'teleport', vignette: true, seated: false, presenter: false, seenIntro: true });
       const seen: Array<[boolean, boolean]> = [];
       (rig as unknown as { deps: { onComfort?: (n: { seated: boolean }, b: { seated: boolean }) => void } }).deps.onComfort = (n, b) => seen.push([n.seated, b.seated]);
       rig.press('loco');
@@ -217,5 +220,59 @@ describe('VrRig (the headset UI)', () => {
       rig.recenterNow();
       expect(recenter).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('VrRig first-time lesson', () => {
+  const lessonOf = (rig: VrRig) => rig.hud.children.find((c) => (c.userData.panel as { widthM?: number } | undefined)?.widthM === 1.2)!;
+
+  it('opens before the map the first time, speaks each step, and the map waits behind it', () => {
+    const { rig, step, world, spoken } = setup('map', false);
+    step(1);
+    expect(lessonOf(rig).visible).toBe(true);
+    expect(world.diorama.visible).toBe(false);
+    expect(spoken).toEqual(['tutorial-posture']);
+    rig.press('posture-sit');
+    expect(rig.comfortSettings.seated).toBe(true);
+    rig.press('move-tp');
+    expect(spoken).toEqual(['tutorial-posture', 'tutorial-movement', 'tutorial-point']);
+    rig.dispose();
+  });
+
+  it('is skipped with one button, remembered, and brings the map back', () => {
+    localStorage.clear();
+    const { rig, step, world } = setup('map', false);
+    step(1);
+    rig.press('lesson-skip');
+    step(1.1);
+    expect(lessonOf(rig).visible).toBe(false);
+    expect(world.diorama.visible).toBe(true);
+    expect(rig.comfortSettings.seenIntro).toBe(true);
+    expect(JSON.parse(localStorage.getItem('tervete.comfort.v1')!).seenIntro).toBe(true);
+    rig.dispose();
+    localStorage.clear();
+  });
+
+  it('does not open for someone who has seen it, and can be shown again from the menu', () => {
+    const { rig, step, spoken } = setup('map', true);
+    step(1);
+    expect(lessonOf(rig).visible).toBe(false);
+    expect(spoken).toEqual([]);
+    rig.press('tutorial');
+    step(1.1);
+    expect(lessonOf(rig).visible).toBe(true);
+    expect(spoken).toEqual(['tutorial-posture']);
+    rig.dispose();
+  });
+
+  it('counts opening and closing the menu as the lesson’s menu step', () => {
+    const { rig, step } = setup('map', false);
+    step(1);
+    const tut = (rig as unknown as { tutorial: { step: string; next(): void } }).tutorial;
+    while (tut.step !== 'menu') tut.next();
+    rig.toggleMenu();
+    rig.press('resume');
+    expect(tut.step).toBe('done');
+    rig.dispose();
   });
 });

@@ -265,6 +265,54 @@
       "who": "rukis",
       "text": "Collect three stamps in your recipe passport to finish the Taste trail.",
       "say": "Collect three stamps in your recipe passport to finish the Taste trail."
+    },
+    {
+      "file": "tutorial-posture",
+      "who": "narrator",
+      "text": "Let's learn how to move and touch things. First: are you standing or sitting?",
+      "say": "Let's learn how to move and touch things. First: are you standing or sitting?"
+    },
+    {
+      "file": "tutorial-movement",
+      "who": "narrator",
+      "text": "How do you want to move? Teleporting is the most comfortable.",
+      "say": "How do you want to move? Teleporting is the most comfortable."
+    },
+    {
+      "file": "tutorial-point",
+      "who": "narrator",
+      "text": "Aim the beam at the glowing orb and pull the trigger with your index finger.",
+      "say": "Aim the beam at the glowing orb and pull the trigger with your index finger."
+    },
+    {
+      "file": "tutorial-grab",
+      "who": "narrator",
+      "text": "Aim at the glowing ball, hold the trigger, carry it to the ring and let go.",
+      "say": "Aim at the glowing ball, hold the trigger, carry it to the ring and let go."
+    },
+    {
+      "file": "tutorial-teleport",
+      "who": "narrator",
+      "text": "Push the right stick forward, aim the ring at the glowing circle on the ground, then let go.",
+      "say": "Push the right stick forward, aim the ring at the glowing circle on the ground, then let go."
+    },
+    {
+      "file": "tutorial-turn",
+      "who": "narrator",
+      "text": "Flick the right stick left or right to turn in small steps.",
+      "say": "Flick the right stick left or right to turn in small steps."
+    },
+    {
+      "file": "tutorial-menu",
+      "who": "narrator",
+      "text": "Press X on the left controller to open the menu, then choose Resume.",
+      "say": "Press X on the left controller to open the menu, then choose Resume."
+    },
+    {
+      "file": "tutorial-done",
+      "who": "narrator",
+      "text": "Aim at a zone on the map and pull the trigger to wake its guardian.",
+      "say": "Aim at a zone on the map and pull the trigger to wake its guardian."
     }
   ]
 }

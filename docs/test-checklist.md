@@ -81,6 +81,7 @@ dispozitivele reale.
 - [ ] Quest și calculatorul pe același Wi‑Fi; `npm run dev:https`; adresa „Network" se deschide în browserul Quest (certificat acceptat).
 - [ ] Butonul **Enter VR** apare; la apăsare headsetul intră în sesiune, iar macheta apare în fața ta, pe masă.
 - [ ] Etichetele zonelor se citesc și nu se suprapun; raza (trigger) deschide zona indicată.
+- [ ] Prima dată (sau după „Show the tutorial” din meniu) apare lecția de 8 pași înaintea hărții: stai/stai jos, teleport/mers, selectezi bila, ridici și duci mingea în inel, te teleportezi pe cercul de pe jos, te întorci de două ori, deschizi și închizi meniul (X); **Skip** funcționează la orice pas, vocea se aude, iar la a doua intrare lecția nu mai apare.
 - [ ] **A** merge la scena următoare, **B** la anterioara, **X** deschide meniul, **Y** oprește sunetul. Exit VR din meniu readuce pagina pe ecran.
 - [ ] Scena este un traseu la scara omului în jurul tău (nu mai e un teatru în fața ta); subtitrările și, doar cu „Presenter tools” pornit, mesajul „Presenter" se citesc fără să acopere imaginea.
 - [ ] Fluiditate (≈72 Hz) fără sacadări în hartă, scene și finală. Dacă sacadează: notează unde.

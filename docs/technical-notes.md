@@ -417,6 +417,18 @@ measurements of draw calls, not on a physical headset.
 - **Presenter**: the headset menu is the visitor's (resume, map, recenter, comfort, sound, exit). Next/previous/restart and the
   "raise the prop" cues appear only after "Presenter tools" is switched on in the menu; A and B no longer skip scenes by accident.
 
+### The first-time lesson in the headset (`vr/Tutorial.ts`, `content/tutorialLines.ts`)
+
+The first time someone enters VR (`Comfort.seenIntro` is false in the browser's storage), a short lesson stands in the clearing before the
+map (the map table is hidden until it ends). Eight steps, each waiting until the visitor really does the thing: **standing or sitting**
+(buttons; sets seated mode), **teleport or smooth walking** (buttons; sets the movement), **select** a glowing orb with the trigger,
+**pick up** a glowing ball and carry it to a ring, **teleport** onto a glowing circle on the ground, **snap-turn** twice, **open the
+menu (X) and close it**, then **Start**. The panel (`VrRig.drawLesson`, a head-following HUD panel above the props) shows the step, a
+hint and a **Skip** button on every step; the narrator says each line (clips `tutorial-*`, generated with the other voices). Finishing or
+skipping saves `seenIntro`; **Menu → Show the tutorial** runs it again (and goes back to the map first). The props live in the
+player's start frame (`World.vrPose()`), so they stay put while the player moves. Tested in `tutorial.test.ts` (state machine, voice
+lines) and `vrRig.test.ts` (opens once, skip, replay, menu step); looked at in the IWER emulator, not on a physical Quest.
+
 ### Layout test (`src/test/layout.test.ts`)
 
 Nothing may overlap. The test builds each of the five scenes, plays it to its end so everything has popped in, and measures the

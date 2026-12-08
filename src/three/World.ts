@@ -315,6 +315,11 @@ export class World {
     this.applyVrPlacement();
   }
 
+  /** Where the player started and which way they faced, and the floor's height (the first-time lesson stands in this frame). */
+  vrPose(): { origin: Vector3; yaw: number; floorY: number } {
+    return { origin: this.vrOrigin.clone(), yaw: this.vrYaw, floorY: this.vrFloorY };
+  }
+
   /** Centre of the five zones on the map (also used by the headset UI to place labels). */
   core(): Vector3 {
     return coreCenter([...this.zones.values()].map((z) => z.worldPosition));

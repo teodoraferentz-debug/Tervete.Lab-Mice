@@ -9,6 +9,7 @@ import { WelcomeScreen } from '../components/WelcomeScreen';
 import { CHARACTERS, charactersOf, helloClip } from '../content/characters';
 import { GUARDIAN_IDS, GUARDIANS, getGuardian } from '../content/guardians';
 import { TASTE_CLIPS } from '../content/tasteLines';
+import { TUTORIAL_CLIPS } from '../content/tutorialLines';
 import { PITCH } from '../content/pitchScript';
 import { ExperienceController } from '../experience/ExperienceController';
 import { isGuardianScene } from '../experience/sceneState';
@@ -37,6 +38,7 @@ const VOICE_CLIPS = [
   ...CHARACTERS.map((c) => helloClip(c.id)),
   ...GUARDIANS.filter((g) => charactersOf(g.id).length === 0).map((g) => helloClip(g.id)),
   ...TASTE_CLIPS,
+  ...TUTORIAL_CLIPS,
 ];
 
 export interface AppProps {

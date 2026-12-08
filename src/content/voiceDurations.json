@@ -36,5 +36,13 @@
   "taste-kitchen": 6.05,
   "taste-mushrooms": 5.33,
   "taste-tour": 4.1,
-  "taste-passport": 3.86
+  "taste-passport": 3.86,
+  "tutorial-posture": 4.13,
+  "tutorial-movement": 3.19,
+  "tutorial-point": 3.62,
+  "tutorial-grab": 3.7,
+  "tutorial-teleport": 4.78,
+  "tutorial-turn": 3.02,
+  "tutorial-menu": 3.94,
+  "tutorial-done": 3.48
 }

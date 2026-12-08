@@ -13,9 +13,11 @@ export interface Comfort {
   seated: boolean;
   /** Next / previous / restart, and the cues for the person running a demo. Off for visitors. */
   presenter: boolean;
+  /** The first-time lesson has been done (or skipped); it can be shown again from the menu. */
+  seenIntro: boolean;
 }
 
-export const DEFAULT_COMFORT: Comfort = { movement: 'teleport', vignette: true, seated: false, presenter: false };
+export const DEFAULT_COMFORT: Comfort = { movement: 'teleport', vignette: true, seated: false, presenter: false, seenIntro: false };
 
 const KEY = 'tervete.comfort.v1';
 
@@ -28,6 +30,7 @@ export function loadComfort(): Comfort {
       vignette: typeof raw.vignette === 'boolean' ? raw.vignette : DEFAULT_COMFORT.vignette,
       seated: typeof raw.seated === 'boolean' ? raw.seated : DEFAULT_COMFORT.seated,
       presenter: typeof raw.presenter === 'boolean' ? raw.presenter : DEFAULT_COMFORT.presenter,
+      seenIntro: typeof raw.seenIntro === 'boolean' ? raw.seenIntro : DEFAULT_COMFORT.seenIntro,
     };
   } catch {
     return { ...DEFAULT_COMFORT }; // storage can be blocked or empty: carry on with the defaults

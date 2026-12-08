@@ -5,13 +5,13 @@ afterEach(() => localStorage.clear());
 
 describe('comfort settings', () => {
   it('default to the gentlest choices', () => {
-    expect(DEFAULT_COMFORT).toEqual({ movement: 'teleport', vignette: true, seated: false, presenter: false });
+    expect(DEFAULT_COMFORT).toEqual({ movement: 'teleport', vignette: true, seated: false, presenter: false, seenIntro: false });
     expect(loadComfort()).toEqual(DEFAULT_COMFORT);
   });
 
   it('are remembered between visits', () => {
-    saveComfort({ movement: 'smooth', vignette: false, seated: true, presenter: true });
-    expect(loadComfort()).toEqual({ movement: 'smooth', vignette: false, seated: true, presenter: true });
+    saveComfort({ movement: 'smooth', vignette: false, seated: true, presenter: true, seenIntro: true });
+    expect(loadComfort()).toEqual({ movement: 'smooth', vignette: false, seated: true, presenter: true, seenIntro: true });
   });
 
   it('survive damaged or blocked storage by falling back to the defaults', () => {

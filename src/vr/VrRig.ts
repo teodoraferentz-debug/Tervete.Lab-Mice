@@ -35,6 +35,7 @@ import { planks } from '../three/forest/propKit';
 import type { World } from '../three/World';
 import { CanvasPanel, FONTS, wrapLines, type PanelButton } from './CanvasPanel';
 import { loadComfort, saveComfort, type Comfort } from './comfort';
+import { Tutorial } from './Tutorial';
 import type { VrActions } from './types';
 
 export interface Playback {
@@ -50,6 +51,8 @@ export interface VrRigDeps {
   onComfort?: (now: Comfort, before: Comfort) => void;
   /** Re-anchor the content to where the head is and faces now. */
   recenter?: () => void;
+  /** The narrator speaks a line of the lesson (returns its length in seconds). */
+  speak?: (voice: string, text: string, clip?: string) => number;
   renderer: WebGLRenderer;
   scene: Object3D;
   world: World;
@@ -110,6 +113,9 @@ export class VrRig {
   private readonly note = new CanvasPanel(1.3, 0.1, 1300, 100);
   private readonly awaken = new CanvasPanel(1.0, 0.18, 800, 144);
   private readonly menu = new CanvasPanel(0.62, 1.0, 620, 1000);
+  private readonly lesson = new CanvasPanel(1.2, 0.6, 960, 480);
+  private readonly tutorial: Tutorial;
+  private tutorialRegistered = false;
   private readonly pedestal = new Group();
   private readonly zoneProxies: Array<{ id: GuardianId; hit: Mesh; label: Sprite; texture: CanvasTexture; key: string }> = [];
   private readonly controllers: Array<{
@@ -171,6 +177,27 @@ export class VrRig {
     this.vignette.frustumCulled = false;
     this.lock.add(this.vignette);
 
+    // The first-time lesson: shown before the map until it is done or skipped (and again from the menu)
+    const glow = canvasTexture(64, 64, (ctx, w) => {
+      const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, w);
+    });
+    this.tutorial = new Tutorial(glow, (kind, index) => world.onSound?.(kind, index));
+    this.tutorial.onStep = (_step, line) => {
+      this.lesson.invalidate();
+      this.deps.speak?.('narrator', line.text, line.clip);
+    };
+    this.tutorial.onEnd = () => {
+      this.lesson.invalidate();
+      world.diorama.visible = true;
+      if (!this.comfort.seenIntro) this.setComfort({ seenIntro: true });
+    };
+    this.group.add(this.tutorial.group);
+    this.tutorial.group.visible = false;
+
     // The map stands on a round wooden table in the clearing (its height follows the real floor, see setAnchor).
     const wood = planks('#d9c3a8', 0.8, 2);
     this.column = new Mesh(new CylinderGeometry(0.3, 0.42, 1, 20), wood);
@@ -178,7 +205,10 @@ export class VrRig {
     this.pedestal.add(this.column, this.pedestalBase);
     this.group.add(this.pedestal);
 
-    for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken]) this.hud.add(p.mesh);
+    for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken, this.lesson]) this.hud.add(p.mesh);
+    this.lesson.mesh.position.set(0, 0.4, -1.6);
+    this.lesson.mesh.scale.setScalar(0.92);
+    this.lesson.mesh.visible = false;
     this.group.add(this.menu.mesh);
     this.menu.mesh.visible = false;
 
@@ -253,6 +283,7 @@ export class VrRig {
       });
       this.controllers.push(ctl);
     }
+    if (!this.comfort.seenIntro) this.tutorial.start();
   }
 
   // ── per frame ──────────────────────────────────────────────────────────────
@@ -291,10 +322,18 @@ export class VrRig {
     const { actions, world, playback } = this.deps;
     const state = actions.getState();
     const pb = playback();
-    const inScene = world.mode === 'attraction' && pb?.guardian != null;
-    const inFinale = world.mode === 'finale';
-    const onMap = state.scene === 'map' && !inScene && !inFinale;
-    this.applyLayout(onMap || inFinale ? 'map' : 'story');
+    const lessonOn = this.tutorial.active;
+    const inScene = !lessonOn && world.mode === 'attraction' && pb?.guardian != null;
+    const inFinale = !lessonOn && world.mode === 'finale';
+    const onMap = !lessonOn && state.scene === 'map' && !inScene && !inFinale;
+    if (lessonOn) {
+      // the lesson stands in the clearing; the map waits until it is done
+      world.diorama.visible = false;
+      const pose = world.vrPose();
+      this.tutorial.place(pose.origin, pose.yaw, pose.floorY);
+      this.tutorial.update(dt, this.deps.renderer.xr.getCamera().getWorldPosition(this.tmpHead));
+    }
+    this.applyLayout(!lessonOn && (onMap || inFinale) ? 'map' : 'story');
     this.pedestal.visible = world.diorama.visible;
 
     // Captions, prompt, title, safety note
@@ -331,13 +370,19 @@ export class VrRig {
       captionText = mapLine(state);
       titleText = PITCH.map.progress(state.visited.length, GUARDIANS.length);
     }
+    if (lessonOn) {
+      captionText = '';
+      promptText = '';
+      noteText = '';
+    }
     this.drawCaption(captionSpeaker, captionText, accent);
     this.drawPrompt(promptText, accent);
     this.drawTitle(titleText, accent);
     this.drawNote(noteText);
+    this.drawLesson();
     this.drawAwaken(onMap && allVisited(state));
     this.drawMenu(state.muted);
-    this.title.mesh.visible = !inScene; // in a scene the sign in the clearing is the title
+    this.title.mesh.visible = !inScene && !lessonOn; // in a scene the sign in the clearing is the title
     this.placeZoneTargets();
     this.updateZoneLabels(onMap && !this.menuOpen, state.visited); // the menu is in front of the labels, so they step aside
     this.onMapNow = onMap;
@@ -460,6 +505,7 @@ export class VrRig {
       this.pyaw += d;
       moved = true;
       this.pulseUntil = this.now + 0.25;
+      this.tutorial.event('turned');
     } else if (Math.abs(rx) < 0.3) this.snapReady = true;
 
     // Teleport
@@ -597,6 +643,48 @@ export class VrRig {
     });
   }
 
+  private drawLesson(): void {
+    const on = this.tutorial.active;
+    this.lesson.mesh.visible = on;
+    if (!on) return;
+    const step = this.tutorial.step;
+    const line = this.tutorial.line;
+    const { n, of } = this.tutorial.progress;
+    const c = this.comfort;
+    this.lesson.hover = this.hoverButton(this.lesson);
+    this.lesson.redraw(`${step}|${this.lesson.hover}|${c.seated}|${c.movement}`, (ctx, p) => {
+      p.card('rgba(0,26,17,.94)', GOLD);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(249,242,222,.75)';
+      ctx.font = `600 26px ${FONTS.sans}`;
+      ctx.fillText(`STEP ${n} OF ${of}`, 44, 56);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = GOLD;
+      ctx.font = `700 52px ${FONTS.serif}`;
+      ctx.fillText(line.title, p.pxW / 2, 120, p.pxW - 80);
+      ctx.fillStyle = CREAM;
+      ctx.font = `500 36px ${FONTS.sans}`;
+      const lines = wrapLines(ctx, line.text, p.pxW - 100);
+      lines.slice(0, 3).forEach((l, i) => ctx.fillText(l, p.pxW / 2, 190 + i * 46));
+      ctx.fillStyle = 'rgba(249,242,222,.7)';
+      ctx.font = `400 26px ${FONTS.sans}`;
+      ctx.fillText(line.hint, p.pxW / 2, 350, p.pxW - 80);
+      const y = 386;
+      const h = 70;
+      const choice = (id: string, label: string, x: number, primary: boolean) => p.addButton({ id, label, x, y, w: 330, h, primary });
+      if (step === 'posture') {
+        choice('posture-stand', 'Standing', 40, !c.seated);
+        choice('posture-sit', 'Sitting', 390, c.seated);
+      } else if (step === 'movement') {
+        choice('move-tp', 'Teleport', 40, c.movement === 'teleport');
+        choice('move-smooth', 'Smooth walking', 390, c.movement === 'smooth');
+      } else if (step === 'done') {
+        p.addButton({ id: 'lesson-start', label: 'Start', x: 40, y, w: 680, h, primary: true });
+      }
+      if (step !== 'done') p.addButton({ id: 'lesson-skip', label: 'Skip', x: 760, y, w: 160, h });
+    });
+  }
+
   private drawMenu(muted: boolean): void {
     this.menu.mesh.visible = this.menuOpen;
     if (!this.menuOpen) return;
@@ -619,10 +707,11 @@ export class VrRig {
         { id: 'seat', label: `Seated mode: ${on(c.seated)}` },
         { id: 'mute', label: muted ? 'Sound: off' : 'Sound: on' },
         { id: 'presenter', label: `Presenter tools: ${on(c.presenter)}` },
+        { id: 'tutorial', label: 'Show the tutorial' },
       ];
       if (c.presenter) base.push({ id: 'next', label: 'Next →' }, { id: 'prev', label: '← Previous' }, { id: 'restart', label: confirming ? 'Press again to restart' : 'Restart' });
       base.push({ id: 'exit', label: 'Exit VR' });
-      const rows: PanelButton[] = base.map((b, i) => ({ ...b, x: 40, y: 92 + i * 76, w: p.pxW - 80, h: 64 }));
+      const rows: PanelButton[] = base.map((b, i) => ({ ...b, x: 40, y: 88 + i * 66, w: p.pxW - 80, h: 56 }));
       rows.forEach((b) => p.addButton(b));
       ctx.fillStyle = 'rgba(249,242,222,.7)';
       ctx.font = `400 24px ${FONTS.sans}`;
@@ -680,7 +769,7 @@ export class VrRig {
 
   private targets(onMap: boolean): Object3D[] {
     const list: Object3D[] = [];
-    for (const p of [this.awaken, this.menu]) if (p.mesh.visible) list.push(p.mesh);
+    for (const p of [this.awaken, this.menu, this.lesson]) if (p.mesh.visible) list.push(p.mesh);
     if (onMap) for (const z of this.zoneProxies) list.push(z.hit);
     return list;
   }
@@ -691,6 +780,10 @@ export class VrRig {
    */
   point(dt: number, interaction: InteractionManager): PointerFrame[] {
     this.locomote(dt);
+    if (this.tutorial.active !== this.tutorialRegistered) {
+      this.tutorialRegistered = this.tutorial.active;
+      interaction.setItems(this.tutorial.active ? this.tutorial.items : []);
+    }
     // Targets are aimed at before the renderer has updated them this frame, so bring their matrices current.
     this.group.updateMatrixWorld(true);
     this.hud.updateMatrixWorld(true);
@@ -789,7 +882,28 @@ export class VrRig {
         actions.toggleMute();
         break;
       case 'resume':
-        this.menuOpen = false;
+        this.setMenu(false);
+        break;
+      case 'posture-stand':
+      case 'posture-sit':
+        this.setComfort({ seated: id === 'posture-sit' });
+        this.tutorial.next();
+        break;
+      case 'move-tp':
+      case 'move-smooth':
+        this.setComfort({ movement: id === 'move-smooth' ? 'smooth' : 'teleport' });
+        this.tutorial.next();
+        break;
+      case 'lesson-start':
+        this.tutorial.next();
+        break;
+      case 'lesson-skip':
+        this.tutorial.skip();
+        break;
+      case 'tutorial':
+        this.setMenu(false);
+        if (actions.getState().scene !== 'map') actions.goTo('map');
+        this.tutorial.start();
         break;
       case 'recenter':
         this.recenterNow();
@@ -854,8 +968,14 @@ export class VrRig {
     this.vignette.scale.setScalar(1.2 - 0.4 * this.vignetteLevel);
   }
 
+  private setMenu(open: boolean): void {
+    if (open === this.menuOpen) return;
+    this.menuOpen = open;
+    this.tutorial.event(open ? 'menu-open' : 'menu-close');
+  }
+
   toggleMenu(): void {
-    this.menuOpen = !this.menuOpen;
+    this.setMenu(!this.menuOpen);
     if (!this.menuOpen) return;
     // Open it in front of the player, a little to the left, turned toward them, and leave it there.
     const cam: Camera = this.deps.renderer.xr.getCamera();

@@ -117,8 +117,8 @@ export class Stage implements StageApi {
     this.reducedMotion = opts.reducedMotion;
     this.world = new World();
     this.internalScene.add(this.world.root);
-    // A hook for the team's debugging and measurements (open the page with ?debug): the scene graph, nothing else.
-    if (typeof location !== 'undefined' && /[?&]debug\b/.test(location.search)) (window as unknown as { __tervete?: unknown }).__tervete = { scene: this.internalScene, world: this.world };
+    // A hook for the team's debugging and measurements (open the page with ?debug): the scene graph and the headset UI, nothing else.
+    if (typeof location !== 'undefined' && /[?&]debug\b/.test(location.search)) (window as unknown as { __tervete?: unknown }).__tervete = { scene: this.internalScene, world: this.world, rig: () => this.vr };
     this.world.onMoment = (id) => opts.onMoment?.(id);
     this.world.onSound = (kind, index, at) => opts.onSound?.(kind, index, at);
     this.world.onSpeak = (voice, text, clip) => opts.onSpeak?.(voice, text, clip) ?? 0;
@@ -237,6 +237,7 @@ export class Stage implements StageApi {
         if (now.seated !== before.seated) this.anchorVr();
       },
       recenter: () => this.anchorVr(),
+      speak: (voice, text, clip) => this.opts.onSpeak?.(voice, text, clip) ?? 0,
       renderer,
       scene: this.internalScene,
       world: this.world,
