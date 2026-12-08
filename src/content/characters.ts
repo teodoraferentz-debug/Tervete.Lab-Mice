@@ -6,8 +6,8 @@ import type { GuardianId } from './guardians';
  *
  * ASSUMPTION: the model files carry no names, so the assignment is read from the artwork: the boy with the
  * satchel is Sprīdītis, the woman with the flowers is Annele, the gnome is a Rūķis, and the leaf-gowned lady and
- * the antlered elder are the Forest Mother and the Forest King. Sikstulis (Touch) and Lutausis (Hearing) have no
- * model yet: Touch shows a carved-wood post until Sikstulis arrives, Hearing has Sprīdītis alone.
+ * the antlered elder are the Forest Mother (Smell) and the Forest King (Touch), as on the team's wooden-mascot artwork.
+ * One character per trail; Lutausis (Hearing) has no model, so Hearing has Sprīdītis alone.
  */
 export interface Character {
   id: string;
@@ -64,17 +64,17 @@ export const CHARACTERS: readonly Character[] = [
     height: 1.85,
     voice: 'forest-mother',
     hello: 'Welcome, little one. Breathe in the forest.',
-    stand: { x: 0.95, z: -1.5, yaw: -0.35 },
+    stand: { x: 1.95, z: -1.3, yaw: -0.7 },
   },
   {
     id: 'forest-king',
     name: 'Forest King',
-    guardian: 'deguntins',
+    guardian: 'plaukstina',
     file: 'forest-king',
     height: 2.0,
     voice: 'forest-king',
     hello: 'Welcome to my forest.',
-    stand: { x: 2.2, z: -1.85, yaw: -0.65 },
+    stand: { x: 1.95, z: -1.3, yaw: -0.7 },
   },
 ];
 

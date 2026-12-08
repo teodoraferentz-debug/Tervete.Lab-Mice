@@ -48,7 +48,7 @@ export class DeguntinsProps extends BaseProps {
 
   constructor(ctx: SceneCtx) {
     super(ctx);
-    this.gateway = new Gateway(ctx, 'GREEN CLASSROOM', 'Forest Mother & King · Smell', LAVENDER);
+    this.gateway = new Gateway(ctx, 'GREEN CLASSROOM', 'Forest Mother · Smell', LAVENDER);
     this.addGateway(this.gateway);
 
     // stand: an A-frame of two posts and a cross-beam with an axle

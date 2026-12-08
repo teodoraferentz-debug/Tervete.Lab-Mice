@@ -32,7 +32,7 @@ import { SPOTS as MUSHROOM_SPOTS } from './mushrooms';
 import { coneGeometry } from './propKit';
 import { leafGeometry, leafTexture, type LeafKind } from './procedural';
 import type { SoundKind } from './types';
-import { nearStation, nearTrail } from './props/hearingLayout';
+import { nearStation, nearTrail } from './trails';
 import { DwarfTown } from './DwarfTown';
 import type { QualityTier } from '../quality';
 import { mulberry32 } from '../util';
@@ -70,7 +70,6 @@ export function isBlocked(x: number, z: number): boolean {
   if (Math.abs(x) < 3 && z > 0.1 && z < 2.7) return true; // between the player and the screen camera
   if (Math.abs(x) < 1.45 && z < -0.2 && z > -2.2) return true; // the table and what stands on it
   if (Math.hypot(x - 1.95, z + 1.3) < 1.0) return true; // Annele, Sprīdītis, the Rūķis or the carved post
-  if (Math.hypot(x - 0.95, z + 1.5) < 0.9 || Math.hypot(x - 2.2, z + 1.85) < 0.9) return true; // Forest Mother and King
   if (Math.hypot(x + 1.8, z + 1.05) < 0.8) return true; // the basket
   if (Math.hypot(Math.abs(x) - 1.55, z + 2.1) < 0.5) return true;
   // the Hearing scene's trail, its stations and the giant's meadow
@@ -346,7 +345,7 @@ export class ForestEnvironment {
         const r = Math.sqrt(9 * 9 + rnd() * (85 * 85 - 9 * 9));
         x = Math.sin(a) * r;
         z = -Math.cos(a) * r;
-        if (this.river.distanceTo(x, z) > 5.5) break;
+        if (this.river.distanceTo(x, z) > 5.5 && !nearTrail(x, z, 2.6) && !nearStation(x, z)) break;
       }
       const h = 9 + rnd() * 6;
       const w = 0.55 + rnd() * 0.45;

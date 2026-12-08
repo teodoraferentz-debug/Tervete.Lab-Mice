@@ -328,9 +328,6 @@ export const SPOTS: Array<[Species, number, number]> = [
   ['bolete', 3.15, -0.6],
   ['amanita', 2.75, -0.8],
   ['chanterelle', 3.3, -0.2],
-  ['birch', -0.7, -2.65],
-  ['bolete', 0.75, -2.7],
-  ['chanterelle', 0.1, -2.95],
   ['birch', 3.05, -1.1],
 ];
 

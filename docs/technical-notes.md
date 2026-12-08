@@ -347,6 +347,17 @@ in the photograph. All repeated parts are instanced (about 20 draw calls for the
 Taste activities (the necklace now; flavour matching and baking next) are to be placed at different houses around the plaza.
 The colours, roof shapes and the layout are approximations from one photo, not a survey.
 
+### Trails in a line, and the wooden mascots at the start of each (`trails.ts`, `Monument.ts`)
+
+Every trail is one path that leads straight ahead from the gateway to the river bank, with stations on either side about 5 m
+apart, like a real trail (positions in `trails.ts`, shared by the scenes and by the forest, which keeps plants and trunks off
+the path). The river bends close on the left of the start and crosses the path ~25 m ahead; the Hearing giant sleeps on the
+far bank, 32 m away, and every note you play flies the whole way to him. At the start of each trail stand the guardian's
+wooden statue (the Blender model re-dressed as painted, faceted wood on a painted stump with the name) and a welcome sign
+with the guardian's own words from the team's artwork. Pointing at the statue makes it say hello. One character per trail:
+Annele (Sight), Sprīdītis (Hearing), the Rūķis (Taste), the Forest Mother (Smell) and the Forest King (Touch), which replaces
+Sikstulis.
+
 ### Layout test (`src/test/layout.test.ts`)
 
 Nothing may overlap. The test builds each of the five scenes, plays it to its end so everything has popped in, and measures the

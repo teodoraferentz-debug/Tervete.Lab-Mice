@@ -29,7 +29,7 @@ import {
   RAINBOW,
   type AnimalKind,
 } from './hearingKit';
-import { facingStart, LOOP, SPUR, STATIONS } from './hearingLayout';
+import { facingPath, PATH, STATIONS } from '../trails';
 
 const TEAL = '#4fa3b5';
 /** The carved animals are built at 1.5× (see hearingKit); they return to it after a call. */
@@ -40,17 +40,18 @@ const FAMILY_COLOR: Record<Family, string> = { drums: '#e07a5f', xylophone: '#e2
 
 /** Where the giant stands (on the far bank of the river) and where a note flying to him lands. */
 const GIANT_AT = new Vector3(STATIONS.giant.x, 0, STATIONS.giant.z);
-const GIANT_SCALE = 1.9;
+const GIANT_SCALE = 2.4;
 const GIANT_CHEST = new Vector3(GIANT_AT.x, 1.53 * GIANT_SCALE, GIANT_AT.z + 0.55 * GIANT_SCALE);
 
-/** The animal posts stand in an arc around the listening spot, all turned toward it. */
+/** The animal posts line the path in pairs, turned toward the listening spot on the path between them. */
 const LISTEN = STATIONS.animals;
-const ARC_RADIUS = 1.8;
-const ARC_ANGLES = [-60, -20, 20, 60].map((d) => (d * Math.PI) / 180);
-
-function arcSpot(i: number): [number, number] {
-  return [LISTEN.x + Math.cos(ARC_ANGLES[i]!) * ARC_RADIUS, LISTEN.z + Math.sin(ARC_ANGLES[i]!) * ARC_RADIUS];
-}
+const AVENUE: Array<[number, number]> = [
+  [LISTEN.x - 2.5, LISTEN.z + 1.3],
+  [LISTEN.x + 2.5, LISTEN.z + 1.3],
+  [LISTEN.x - 2.5, LISTEN.z - 1.3],
+  [LISTEN.x + 2.5, LISTEN.z - 1.3],
+];
+const arcSpot = (i: number): [number, number] => AVENUE[i]!;
 
 interface AnimalSpec {
   kind: AnimalKind;
@@ -143,9 +144,9 @@ export class AustinaProps extends BaseProps {
 
     // rings of layered sound (revealed at the moment): drums, xylophone and bells each add their own
     (['drums', 'xylophone', 'bells'] as const).forEach((family, i) => {
-      const ringMesh = new Mesh(new TorusGeometry((0.62 + i * 0.22) * 3.4, 0.04, 8, 64), new MeshBasicMaterial({ color: FAMILY_COLOR[family], transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }));
+      const ringMesh = new Mesh(new TorusGeometry((0.62 + i * 0.22) * 4.4, 0.06, 8, 64), new MeshBasicMaterial({ color: FAMILY_COLOR[family], transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }));
       ringMesh.rotation.x = Math.PI / 2;
-      ringMesh.position.set(GIANT_AT.x, 3.2 * GIANT_SCALE + 0.5 + i * 0.75, GIANT_AT.z);
+      ringMesh.position.set(GIANT_AT.x, 3.2 * GIANT_SCALE + 0.6 + i * 1.0, GIANT_AT.z);
       this.aura.push(ringMesh);
       this.group.add(ringMesh);
     });
@@ -170,7 +171,7 @@ export class AustinaProps extends BaseProps {
   private station(x: number, z: number, delay: number): Group {
     const g = new Group();
     g.position.set(x, 0, z);
-    g.rotation.y = facingStart(x, z);
+    g.rotation.y = facingPath(x);
     g.userData.split = true; // a set of separate things (the layout test measures each one on its own)
     this.group.add(g);
     this.appear(g, delay);
@@ -186,14 +187,14 @@ export class AustinaProps extends BaseProps {
   }
 
   private buildTrailAndSigns(): void {
-    this.group.add(buildTrail(LOOP, TEAL), buildTrail(SPUR, TEAL, 0.9));
+    this.group.add(buildTrail(PATH, TEAL));
     const music = buildBoard(['Help Sprīdītis', 'play music to', 'make the giant', 'dance'], 'music', TEAL);
     music.position.set(-1.4, 0, -0.9);
     music.rotation.y = 0.4;
     this.group.add(music);
     const bank = buildStationSign('The giant', 'He sleeps across the river', TEAL);
-    bank.position.set(1.0, 0, -2.6);
-    bank.rotation.y = facingStart(1.0, -2.6);
+    bank.position.set(1.8, 0, STATIONS.bank.z + 0.6);
+    bank.rotation.y = facingPath(1.8);
     this.group.add(bank);
   }
 
@@ -288,11 +289,11 @@ export class AustinaProps extends BaseProps {
       this.posts.push({ spec, figure: post.figure, head: post.head, ears: post.ears, call: 0, item });
     });
     const sign = buildBoard(["Let's get to know", "Latvia's animals", 'through sound'], 'ears', '#a67c58');
-    sign.position.set(LISTEN.x - 1.2, 0, LISTEN.z + 1.4);
-    sign.rotation.y = Math.atan2(1.2, -1.4);
+    sign.position.set(LISTEN.x + 1.6, 0, LISTEN.z + 3.2);
+    sign.rotation.y = facingPath(1.6);
     this.group.add(sign);
     this.appear(sign, 1.7);
-    this.beacon(LISTEN.x + 1.2, 2.3, LISTEN.z, '#d9a85f', 'animals');
+    this.beacon(LISTEN.x, 3.2, LISTEN.z, '#d9a85f', 'animals');
   }
 
   // ── playing ────────────────────────────────────────────────────────────────
@@ -316,8 +317,8 @@ export class AustinaProps extends BaseProps {
     note.age = 0;
     note.from.copy(this.group.worldToLocal(at));
     const dist = note.from.distanceTo(GIANT_CHEST);
-    note.life = 0.8 + dist * 0.14;
-    note.arc = 0.5 + dist * 0.1;
+    note.life = 0.8 + dist * 0.07;
+    note.arc = 0.5 + dist * 0.08;
     note.gain = this.lastFamily !== family ? 0.15 : 0.1;
     (note.sprite.material as SpriteMaterial).color.set(color);
     note.sprite.visible = true;

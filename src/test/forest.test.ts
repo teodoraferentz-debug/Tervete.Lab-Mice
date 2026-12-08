@@ -9,7 +9,7 @@ import { River, RIVER_PATH } from '../three/forest/River';
 import { Fauna, FAUNA_SPOTS } from '../three/forest/Fauna';
 import { DwarfTown, PLAZA } from '../three/forest/DwarfTown';
 import { ForestEnvironment } from '../three/forest/ForestEnvironment';
-import { nearStation, nearTrail } from '../three/forest/props/hearingLayout';
+import { nearStation, nearTrail } from '../three/forest/trails';
 
 // No network or GPU in the tests: models are "missing" and maps are empty textures.
 vi.mock('../three/forest/loaders', () => ({
@@ -248,7 +248,7 @@ describe('ForestScene (the five 3D scenes)', () => {
     expect(ctx.speak).toHaveBeenCalledWith('spriditis', expect.stringContaining('Hello'), 'hello-spriditis');
   });
 
-  it('places the characters: two for Smell, a carved post for Touch until Sikstulis is modelled, none picking mushrooms in Taste', () => {
+  it('places the characters: the Forest Mother for Smell, the Forest King for Touch, a wooden statue and a welcome sign at every trail start, none picking mushrooms in Taste', () => {
     const ids = (g: (typeof GUARDIANS)[number]) => {
       const ctx = make();
       const scene = new ForestScene(g, ctx);
@@ -256,8 +256,10 @@ describe('ForestScene (the five 3D scenes)', () => {
       return [...ctx.interaction['tracked' as never] as unknown as Array<{ item: Interactable }>].map((t) => t.item.id);
     };
     const by = (sense: string) => GUARDIANS.find((g) => g.sense === sense)!;
-    expect(ids(by('smell'))).toEqual(expect.arrayContaining(['character-forest-mother', 'character-forest-king']));
-    expect(ids(by('touch'))).toContain('guardian');
+    expect(ids(by('smell'))).toContain('character-forest-mother');
+    expect(ids(by('smell'))).not.toContain('character-forest-king');
+    expect(ids(by('touch'))).toContain('character-forest-king');
+    for (const g of GUARDIANS) expect(ids(g), g.id).toEqual(expect.arrayContaining(['monument', 'welcome-sign']));
     expect(ids(by('taste')).filter((i) => i.startsWith('mushroom-') || i === 'basket')).toHaveLength(0);
     expect(ids(by('taste'))).toContain('character-rukis');
   });
@@ -271,7 +273,7 @@ describe('ForestScene (the five 3D scenes)', () => {
     scene.update(0, cues, 0, 1, []);
     scene.update(g.pitchBeats[1]!.at + 0.1, cues, 6, 1, []);
     const voices = (ctx.speak as unknown as { mock: { calls: Array<[string, string]> } }).mock.calls.map((c) => c[0]);
-    expect(voices.slice(0, 2)).toEqual(['forest-mother', 'forest-king']); // the lines name their speaker
+    expect(voices.slice(0, 2)).toEqual(['forest-mother', 'forest-mother']); // the Forest Mother speaks Smell
   });
 
   it('every item is a press, grab or drag with a hover label', () => {
@@ -301,10 +303,10 @@ describe('the surrounding forest', () => {
   it('has a river that winds nearby: nearest point and distance agree, and the water sits on the path', () => {
     const river = new River();
     const [x, z] = RIVER_PATH[Math.floor(RIVER_PATH.length / 2)]!;
-    expect(river.distanceTo(x, z)).toBeLessThan(0.5);
+    expect(river.distanceTo(x, z)).toBeLessThan(1.0);
     const p = river.nearest(new Vector3(0, 0, 0));
     expect(p.distanceTo(new Vector3(0, p.y, 0))).toBeCloseTo(river.distanceTo(0, 0), 1);
-    expect(river.distanceTo(0, 0)).toBeLessThan(12); // close enough to hear from the stage
+    expect(river.distanceTo(0, 0)).toBeLessThan(18); // close enough to hear from the start
     river.update(1, 1);
     river.update(1, 0); // reduced motion
     river.dispose();
@@ -353,8 +355,8 @@ describe('the Dwarf Town (setting of the Taste scene)', () => {
   });
 
   it('the Hearing trail keeps plants off the path and the stations', () => {
-    expect(nearTrail(0, -1.5)).toBe(true); // the spur through the gateway
-    expect(nearStation(-3.9, -3.9)).toBe(true); // the drums
+    expect(nearTrail(0, -8)).toBe(true); // the path ahead of the gateway
+    expect(nearStation(-2.7, -5.5)).toBe(true); // the xylophone
     expect(nearStation(12, 12)).toBe(false);
   });
 });

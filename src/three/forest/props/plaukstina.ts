@@ -50,7 +50,7 @@ export class PlaukstinaProps extends BaseProps {
 
   constructor(ctx: SceneCtx) {
     super(ctx);
-    this.gateway = new Gateway(ctx, 'PASAKU MEŽS', 'Sikstulis · Touch', WOOD);
+    this.gateway = new Gateway(ctx, 'PASAKU MEŽS', 'Forest King · Touch', WOOD);
     this.addGateway(this.gateway);
 
     // panel: a board on two posts, tilted back a little

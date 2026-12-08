@@ -47,14 +47,14 @@
     {
       "file": "skats-2",
       "who": "annele",
-      "text": "Pick up the magnifying glass and hold it over a leaf, a cone or the seeds. What shape is it? What colour? Then press a leaf into the dough to leave its print.",
-      "say": "Pick up the magnifying glass and hold it over a leaf, a cone or the seeds. What shape is it? What colour? Then press a leaf into the dough to leave its print."
+      "text": "Press a leaf into the dough at the table, then follow the trail: count the bugs at the bug hotel and spot the animals hiding in the forest.",
+      "say": "Press a leaf into the dough at the table, then follow the trail: count the bugs at the bug hotel and spot the animals hiding in the forest."
     },
     {
       "file": "skats-3",
       "who": "narrator",
-      "text": "At the Hornet Garden, children find leaves, cones and seeds in the forest…",
-      "say": "At the Hornet Garden, children find leaves, cones and seeds in the forest…"
+      "text": "At the Hornet Garden, children look closely at leaves, count insects and spot animals in the forest…",
+      "say": "At the Hornet Garden, children look closely at leaves, count insects and spot animals in the forest…"
     },
     {
       "file": "skats-4",
@@ -107,8 +107,8 @@
     {
       "file": "odzina-2",
       "who": "rukis",
-      "text": "Grab the orange slices, the berries and the nuts, and let go close to the string to thread them on.",
-      "say": "Grab the orange slices, the berries and the nuts, and let go close to the string to thread them on."
+      "text": "Thread a necklace here, then visit the dwarf houses around the square: bread, bowls, mushrooms and berries.",
+      "say": "Thread a necklace here, then visit the dwarf houses around the square: bread, bowls, mushrooms and berries."
     },
     {
       "file": "odzina-3",
@@ -137,14 +137,14 @@
     {
       "file": "deguntins-1",
       "who": "forest-mother",
-      "text": "Welcome, little explorer. I am the Forest Mother, and this is the Forest King.",
-      "say": "Welcome, little explorer. I am the Forest Mother, and this is the Forest King."
+      "text": "Welcome, little explorer. I am the Forest Mother, and I care for every scent in the woods.",
+      "say": "Welcome, little explorer. I am the Forest Mother, and I care for every scent in the woods."
     },
     {
       "file": "deguntins-2",
-      "who": "forest-king",
-      "text": "We look after the scents of the forest. Grab the wheel and spin it. When it stops, breathe in slowly: is it a plant, a tree or wood?",
-      "say": "We look after the scents of the forest. Grab the wheel and spin it. When it stops, breathe in slowly: is it a plant, a tree or wood?"
+      "who": "forest-mother",
+      "text": "Spin the wheel and breathe in slowly. Then follow the trail: sniff the log boxes, and rub the bark and the needles.",
+      "say": "Spin the wheel and breathe in slowly. Then follow the trail: sniff the log boxes, and rub the bark and the needles."
     },
     {
       "file": "deguntins-3",
@@ -166,15 +166,15 @@
     },
     {
       "file": "plaukstina-1",
-      "who": "sikstulis",
-      "text": "Psst! I'm Sikstulis, keeper of the forest's hidden treasures.",
-      "say": "Psst! I'm Sik-stoo-lis, keeper of the forest's hidden treasures."
+      "who": "forest-king",
+      "text": "Welcome, little one. I am the Forest King, and I will show you how to touch and feel the forest.",
+      "say": "Welcome, little one. I am the Forest King, and I will show you how to touch and feel the forest."
     },
     {
       "file": "plaukstina-2",
-      "who": "sikstulis",
-      "text": "Open the hatches on the board, one at a time. Bark, cones, moss, sand and wood: touch each one. Is it rough, soft, bumpy or smooth?",
-      "say": "Open the hatches on the board, one at a time. Bark, cones, moss, sand and wood: touch each one. Is it rough, soft, bumpy or smooth?"
+      "who": "forest-king",
+      "text": "Open the hatches and feel each material. Then follow the trail: reach into the mystery box, and build a shelter.",
+      "say": "Open the hatches and feel each material. Then follow the trail: reach into the mystery box, and build a shelter."
     },
     {
       "file": "plaukstina-3",
@@ -190,7 +190,7 @@
     },
     {
       "file": "plaukstina-5",
-      "who": "sikstulis",
+      "who": "forest-king",
       "text": "Every texture tells a story. Which one is your favourite?",
       "say": "Every texture tells a story. Which one is your favourite?"
     },

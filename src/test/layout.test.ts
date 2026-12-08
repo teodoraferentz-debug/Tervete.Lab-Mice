@@ -8,7 +8,7 @@ import { Fauna } from '../three/forest/Fauna';
 import { ForestEnvironment, isBlocked } from '../three/forest/ForestEnvironment';
 import { ForestScene } from '../three/forest/ForestScene';
 import { InteractionManager } from '../three/forest/interaction';
-import { LOOP, SPUR, STATIONS } from '../three/forest/props/hearingLayout';
+import { PATH, STATIONS } from '../three/forest/trails';
 import { RIVER_PATH } from '../three/forest/River';
 import type { SceneCtx } from '../three/forest/types';
 
@@ -171,6 +171,7 @@ function solidsOf(guardianId: string): { fps: Fp[]; forest: boolean } {
     }
   };
   scene.props.group.children.forEach((c, i) => add(c, `${g.id}:prop${i}`));
+  scene.monument.group.children.forEach((c, i) => add(c, `${g.id}:monument${i}`));
   const patch = (scene as unknown as { patch?: { group: Object3D } }).patch;
   patch?.group.children.forEach((c, i) => {
     const f = footprint(c, `${g.id}:mushroom${i}`);
@@ -233,15 +234,13 @@ describe('layout: nothing overlaps', () => {
     const { fps } = solidsOf('austina');
     const bad: string[] = [];
     for (const f of fps) {
-      for (const [label, pts, half] of [['loop', LOOP, 0.55], ['spur', SPUR, 0.45]] as const) {
-        const d = distFootprintToPolyline(f, pts);
-        if (d < half - 0.05) bad.push(`on the ${label} (${d.toFixed(2)} m): ${fmt(f)}`);
-      }
+      const d = distFootprintToPolyline(f, PATH);
+      if (d < 0.5) bad.push(`on the path (${d.toFixed(2)} m): ${fmt(f)}`);
     }
     expect(bad, bad.join('\n')).toEqual([]);
     // every station is reachable: within a stone's throw of the loop
     for (const key of ['xylophone', 'drums', 'bells', 'animals'] as const) {
-      expect(distToPolyline(STATIONS[key].x, STATIONS[key].z, LOOP)).toBeLessThan(2.4);
+      expect(distToPolyline(STATIONS[key].x, STATIONS[key].z, PATH)).toBeLessThan(3.4);
     }
   });
 
@@ -263,7 +262,7 @@ describe('layout: nothing overlaps', () => {
       for (const f of all) {
         if (p.x > f.x0 - r && p.x < f.x1 + r && p.z > f.z0 - r && p.z < f.z1 + r) bad.push(`shrub (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) in ${fmt(f)}`);
       }
-      for (const [pts, half] of [[LOOP, 0.55], [SPUR, 0.45]] as const) if (distToPolyline(p.x, p.z, pts) < half + r * 0.5) bad.push(`shrub (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) on the trail`);
+      if (distToPolyline(p.x, p.z, PATH) < 0.55 + r * 0.5) bad.push(`shrub (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) on the trail`);
     }
     for (let i = 0; i < trunks.count; i++) {
       trunks.getMatrixAt(i, m);

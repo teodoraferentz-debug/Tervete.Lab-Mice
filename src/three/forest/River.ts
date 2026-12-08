@@ -20,18 +20,20 @@ import {
 } from 'three';
 import { mulberry32 } from '../util';
 
-/** The river's course (x, z in the clearing's coordinates): a stream that winds past, eight or nine paces behind the stage. */
+/** The river's course (x, z in the clearing's coordinates): a stream that winds past, a dozen paces to the left of the stage, and crosses the trail far ahead. */
 export const RIVER_PATH: Array<[number, number]> = [
-  [-80, -18.0],
-  [-50, -13.0],
-  [-28, -10.0],
-  [-15, -8.8],
-  [-6.5, -7.4],
-  [3, -8.6],
-  [14, -11.6],
-  [28, -14.0],
-  [48, -12.5],
-  [80, -16.0],
+  [-80, -8],
+  [-40, -8.5],
+  [-18, -9],
+  [-11, -11],
+  [-9, -18],
+  [-6, -23.5],
+  [-2, -25.5],
+  [4, -27.5],
+  [12, -30.5],
+  [26, -34],
+  [48, -37],
+  [80, -41],
 ];
 const WIDTH = 3.6;
 const SAMPLES = 120;

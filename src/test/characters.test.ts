@@ -22,7 +22,7 @@ describe('characters', () => {
     expect(by('sight')).toEqual(['annele']);
     expect(by('hearing')).toEqual(['spriditis']); // Lutausis has no model yet
     expect(by('taste')).toEqual(['rukis']);
-    expect(by('smell')).toEqual(['forest-mother', 'forest-king']);
-    expect(by('touch')).toEqual([]); // Sikstulis has no model yet: a carved post stands in
+    expect(by('smell')).toEqual(['forest-mother']);
+    expect(by('touch')).toEqual(['forest-king']); // one character per trail, as on the wooden-mascot artwork
   });
 });

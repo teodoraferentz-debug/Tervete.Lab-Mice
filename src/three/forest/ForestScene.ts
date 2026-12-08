@@ -2,6 +2,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Points, Point
 import type { Guardian } from '../../content/guardians';
 import { activeCaption } from '../../experience/timeline';
 import { MushroomPatch } from './mushrooms';
+import { Monument } from './Monument';
 import { mulberry32 } from '../util';
 import type { PointerFrame } from './interaction';
 import { HoverLabel, TABLE } from './propKit';
@@ -47,6 +48,8 @@ export class ForestScene {
   readonly group = new Group();
   readonly props: PropSet;
   private readonly cast: Cast;
+  /** The wooden statue of the guardian and the welcome sign at the start of the trail. */
+  readonly monument: Monument;
   private readonly patch: MushroomPatch | null;
   private lastBeat = -1;
   private readonly label = new HoverLabel();
@@ -61,6 +64,8 @@ export class ForestScene {
   ) {
     this.props = propsFor(guardian, ctx);
     this.group.add(this.props.group);
+    this.monument = new Monument(guardian, ctx);
+    this.group.add(this.monument.group);
 
     // Mushrooms to pick on the forest floor, and the basket to collect them in. Not in the Taste scene (it teaches
     // never to eat what you find in the forest, so no foraging game there), nor in the Hearing scene, where the
@@ -109,7 +114,7 @@ export class ForestScene {
   /** Everything pointable in this scene: its props, the guardian, the mushrooms and the clearing's plants. */
   refreshItems(): void {
     if (!this.active) return;
-    this.ctx.interaction.setItems([...this.props.items, ...this.cast.items, ...(this.patch?.items ?? []), ...this.ctx.envItems()]);
+    this.ctx.interaction.setItems([...this.props.items, ...this.monument.items, ...this.cast.items, ...(this.patch?.items ?? []), ...this.ctx.envItems()]);
   }
 
   stop(): void {
@@ -135,6 +140,7 @@ export class ForestScene {
     } else if (!found) this.lastBeat = -1;
     // The guardian is "speaking" while its own line is the active caption
     this.cast.update(time, motion);
+    this.monument.update(time, motion);
     this.props.update(t, cues, time, motion);
 
     const pos = this.motes.geometry.getAttribute('position') as BufferAttribute;
@@ -165,6 +171,7 @@ export class ForestScene {
   dispose(): void {
     this.stop();
     this.props.dispose();
+    this.monument.dispose();
     this.label.dispose();
     this.group.removeFromParent();
   }

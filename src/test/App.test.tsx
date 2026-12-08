@@ -118,7 +118,7 @@ describe('presenter controls', () => {
     fireEvent.click(screen.getByRole('button', { name: /Magic Mode/ }));
     press('p');
     const panel = screen.getByRole('group', { name: 'Presenter' });
-    fireEvent.click(within(panel).getByRole('button', { name: /Sikstulis/ }));
+    fireEvent.click(within(panel).getByRole('button', { name: /Forest King/ }));
     expect(stage().calls.at(-1)).toBe('attraction:plaukstina');
     press('ArrowRight'); // completes the scene → map
     expect(stage().calls.at(-1)).toBe('map');
