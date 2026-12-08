@@ -358,6 +358,24 @@ with the guardian's own words from the team's artwork. Pointing at the statue ma
 Annele (Sight), Sprīdītis (Hearing), the Rūķis (Taste), the Forest Mother (Smell) and the Forest King (Touch), which replaces
 Sikstulis.
 
+### Stations along the trails (`props/trailStations.ts`)
+
+Each of the Sight, Smell and Touch trails now has three activities in a line: the table at the start (as before), then two
+stations beside the path. A station is a small self-contained activity with a sign, a beacon that fades when it is done, a
+pulse on the first thing to try, and a rule that only the visitor can finish it. A trail is done when all three are.
+
+| Trail | Station 2 (left, ~10 m) | Station 3 (right, ~16 m) |
+| --- | --- | --- |
+| Sight | **Bug hotel**: tap all seven bugs, then name how many live there | **Lookout**: point at three animals hiding in the forest (fox, owl, hare) |
+| Smell | **Sniff-log boxes**: lift a lid (a coloured scent cloud rises), pick the matching card (pine, mint, juniper) | **Rub and sniff**: rub pine needles, spruce needles and oak bark between your hands until they warm and release their scent |
+| Touch | **Mystery box**: reach into a hole, read the feel, pick the card (moss, pine cone, stone); the object appears on top | **Build a shelter**: lay seven branches against a ridge pole, then three bundles of moss over them |
+
+The activities follow the team's ideas board (Sniff-Log boxes, Rub and Sniff, the touch-and-feel box with a reveal door, loose
+parts and bushcraft, the bug-hotel mission of the Forest Detective handbook, and the spotting idea of Skatis' tower). VR cannot
+give a smell or a feel, so the smell and touch stations are recognition games with a visual clue; this is stated on the
+stations' words, not hidden. `TrailProps` combines a scene's own props with its stations; `src/test/stations.test.ts` finishes
+each station the way a visitor would.
+
 ### Layout test (`src/test/layout.test.ts`)
 
 Nothing may overlap. The test builds each of the five scenes, plays it to its end so everything has popped in, and measures the

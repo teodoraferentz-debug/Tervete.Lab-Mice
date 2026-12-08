@@ -94,7 +94,7 @@ describe('ForestScene (the five 3D scenes)', () => {
       scene.update(g.durationSec, cues, 99, 0, []); // reduced motion: same end state, no throw
       scene.start(); // a replay starts clean
       scene.update(0, cues, 0, 1, []);
-      for (const item of scene.props.items) expect(item.object.visible || item.object.scale.x <= 0.01).toBe(true);
+      for (const item of scene.props.items) if (item.enabled?.() !== false) expect(item.object.visible || item.object.scale.x <= 0.01, item.id).toBe(true);
       scene.dispose();
     });
   }
@@ -167,6 +167,7 @@ describe('ForestScene (the five 3D scenes)', () => {
     const ctx = make();
     const scene = new ForestScene(g, ctx);
     const cues = cueTimes(g.pitchBeats);
+    const base = () => (scene.props as unknown as { base: { completed: boolean } }).base;
     scene.start();
     for (let t = 0; t < g.durationSec; t += 0.25) scene.update(t, cues, t, 1, []);
     const items = [...ctx.interaction['tracked' as never] as unknown as Array<{ item: Interactable }>].map((t) => t.item);
@@ -176,10 +177,10 @@ describe('ForestScene (the five 3D scenes)', () => {
     const run = (secs: number) => { for (const end = t + secs; t < end; t += 1 / 30) scene.update(t, cues, t, 1, []); };
     for (const h of hatches.slice(0, 4)) h.onPress?.({} as never, 0);
     run(4);
-    expect(scene.props.completed).toBe(false);
+    expect(base().completed).toBe(false);
     hatches[4]!.onPress?.({} as never, 0);
     run(4);
-    expect(scene.props.completed).toBe(true);
+    expect(base().completed).toBe(true);
   });
 
   it('Hearing: the music wakes the giant, the animals call, and only both together finish the activity', () => {

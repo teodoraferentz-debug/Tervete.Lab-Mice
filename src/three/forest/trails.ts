@@ -55,6 +55,16 @@ export const PATH: ReadonlyArray<readonly [number, number]> = [
   [0, -22.2],
 ];
 
+/** The path as the other trails draw it: from just past the gateway (the table and its props stand before it). */
+export const GATE_PATH: ReadonlyArray<readonly [number, number]> = PATH.slice(1).map(([x, z], i) => (i === 0 ? ([0, -2.4] as const) : ([x, z] as const)));
+
+/** The camouflaged animals of the Sight trail (the third station), in the forest on the right of the path. */
+export const HIDDEN_ANIMALS = {
+  fox: { x: 6.2, z: -17.8 },
+  owl: { x: 8.4, z: -14.6 },
+  hare: { x: 5.4, z: -12.4 },
+} as const satisfies Record<string, Spot>;
+
 function distToSegment(px: number, pz: number, a: readonly [number, number], b: readonly [number, number]): number {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
@@ -80,7 +90,8 @@ export function nearStation(x: number, z: number): boolean {
   if (Math.hypot(x - STATIONS.giant.x, z - STATIONS.giant.z) < 4.2) return true;
   for (const key of ['xylophone', 'drums', 'bells', 'bank'] as const) if (Math.hypot(x - STATIONS[key].x, z - STATIONS[key].z) < 2.2) return true;
   if (Math.hypot(x - STATIONS.animals.x, z - STATIONS.animals.z) < 3.8) return true; // the avenue of animals
-  for (const s of Object.values(SIDE_STATIONS)) if (Math.hypot(x - s.x, z - s.z) < 2.4) return true;
+  for (const s of Object.values(SIDE_STATIONS)) if (Math.hypot(x - s.x, z - s.z) < 3.7) return true;
   for (const s of Object.values(MONUMENT)) if (Math.hypot(x - s.x, z - s.z) < 1.1) return true;
+  for (const s of Object.values(HIDDEN_ANIMALS)) if (Math.hypot(x - s.x, z - s.z) < 1.8) return true;
   return false;
 }
