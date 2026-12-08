@@ -1,10 +1,12 @@
-import { Texture, Vector3 } from 'three';
+import { Ray, Texture, Vector3 } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { GUARDIANS } from '../content/guardians';
 import { cueTimes } from '../experience/timeline';
 import { ForestScene } from '../three/forest/ForestScene';
 import { InteractionManager, type Interactable } from '../three/forest/interaction';
 import { BugHotel, MatchStation, MYSTERY_BOX, RubStation, ShelterStation, SNIFF_LOGS, SpotAnimals, TrailProps } from '../three/forest/props/trailStations';
+import { FireBread, FlavourBoard, KitchenBalls, MushroomKitchen, RangerTour, TASTE_SPOTS, TasteProps } from '../three/forest/props/tasteStations';
+import { OdzinaProps } from '../three/forest/props/odzina';
 import { SIDE_STATIONS } from '../three/forest/trails';
 import type { SceneCtx } from '../three/forest/types';
 
@@ -139,4 +141,101 @@ describe('trail stations: each is done only when the visitor does it', () => {
       expect(props.completed).toBe(false);
     });
   }
+
+  // ── Taste, in the Dwarf Village ──────────────────────────────────────────
+
+  it('Taste board: every food goes in its own column; a wrong column sends it back', () => {
+    const s = new FlavourBoard(make(), TASTE_SPOTS.flavour);
+    run(s);
+    s.group.updateMatrixWorld(true);
+    const root = (s as unknown as { root: { localToWorld: (v: Vector3) => Vector3 } }).root;
+    const col = (c: number) => root.localToWorld(new Vector3((c - 1.5) * 0.475, 1.2, 0));
+    const cols = [0, 0, 1, 1, 2, 2, 3, 3];
+    expect(s.items.find((i) => i.id === 'food-0')!.onRelease!(col(2))).toBe(false); // a blueberry is not sour
+    cols.forEach((c, i) => expect(s.items.find((x) => x.id === `food-${i}`)!.onRelease!(col(c))).toBe(true));
+    expect(s.completed).toBe(true);
+  });
+
+  it('Firebread: golden is perfect; raw or burnt bread does not count; three loaves finish it', () => {
+    const s = new FireBread(make(), TASTE_SPOTS.fire);
+    run(s);
+    s.group.updateMatrixWorld(true);
+    const fire = (s as unknown as { root: { localToWorld: (v: Vector3) => Vector3 } }).root.localToWorld(new Vector3(0, 0.45, 0));
+    const bake = (id: string, frames: number) => {
+      const stick = s.items.find((i) => i.id === id)!;
+      stick.onGrab?.();
+      for (let k = 0; k < frames; k++) stick.onHeld?.(fire.clone());
+      stick.onRelease?.(fire.clone());
+    };
+    bake('stick-0', 30); // raw
+    bake('stick-0', 400); // burnt
+    expect(s.completed).toBe(false);
+    for (const id of ['stick-0', 'stick-1', 'stick-2']) bake(id, 200);
+    expect(s.completed).toBe(true);
+  });
+
+  it('Covered kitchen: ingredients, then stirring, then six balls', () => {
+    const s = new KitchenBalls(make(), TASTE_SPOTS.kitchen);
+    run(s);
+    s.group.updateMatrixWorld(true);
+    const bowl = (s as unknown as { bowl: { getWorldPosition: (v: Vector3) => Vector3 } }).bowl.getWorldPosition(new Vector3());
+    expect(s.items.find((i) => i.id === 'bowl')!.enabled?.()).toBe(false); // nothing to stir yet
+    expect(s.items.find((i) => i.id === 'ingredient-0')!.onRelease!(new Vector3(bowl.x + 3, bowl.y, bowl.z))).toBe(false); // missed the bowl
+    for (let i = 0; i < 4; i++) expect(s.items.find((x) => x.id === `ingredient-${i}`)!.onRelease!(bowl.clone().add(new Vector3(0, 0.3, 0)))).toBe(true);
+    const bowlItem = s.items.find((i) => i.id === 'bowl')!;
+    expect(bowlItem.enabled?.()).toBe(true);
+    bowlItem.onDrag!(new Ray(bowl.clone().add(new Vector3(0.2, 1, 0)), new Vector3(0, -1, 0)), 'start');
+    for (let k = 0; k < 260; k++) {
+      const a = k * 0.1;
+      bowlItem.onDrag!(new Ray(bowl.clone().add(new Vector3(Math.cos(a) * 0.2, 1, Math.sin(a) * 0.2)), new Vector3(0, -1, 0)), 'move');
+    }
+    const t = run(s, 8, 1);
+    for (let i = 0; i < 6; i++) press(s, `lump-${i}`);
+    run(s, t, 3);
+    expect(s.completed).toBe(true);
+  });
+
+  it('Mushroom kitchen: good ones in the pan, the others in the crate, then fry; a poisonous one never goes in the pan', () => {
+    const s = new MushroomKitchen(make(), TASTE_SPOTS.mushrooms);
+    run(s);
+    s.group.updateMatrixWorld(true);
+    const pan = (s as unknown as { pan: { getWorldPosition: (v: Vector3) => Vector3; parent: { localToWorld: (v: Vector3) => Vector3 } } }).pan;
+    const panAt = pan.getWorldPosition(new Vector3());
+    const crateAt = pan.parent.localToWorld(new Vector3(0.7, 0.89, 0));
+    const good = [0, 2, 3, 5];
+    expect(s.items.find((i) => i.id === 'shroom-1')!.onRelease!(panAt.clone())).toBe(false); // a fly agaric in the pan: no
+    expect(s.items.find((i) => i.id === 'shroom-0')!.onRelease!(crateAt.clone())).toBe(false); // a chanterelle in the crate: no
+    for (const i of good) expect(s.items.find((x) => x.id === `shroom-${i}`)!.onRelease!(panAt.clone())).toBe(true);
+    for (const i of [1, 4]) expect(s.items.find((x) => x.id === `shroom-${i}`)!.onRelease!(crateAt.clone())).toBe(true);
+    expect(s.completed).toBe(false);
+    for (let k = 0; k < 3; k++) press(s, 'pan');
+    expect(s.completed).toBe(true);
+  });
+
+  it('Ranger tour: the right answer at each bush moves the ranger on; a wrong answer does not', () => {
+    const s = new RangerTour(make(), TASTE_SPOTS.tour[0]!);
+    run(s);
+    press(s, 'answer-0-sour'); // a blueberry is sweet
+    expect(s.items.find((i) => i.id === 'answer-1-sour')!.enabled?.()).toBe(false); // still at the first bush
+    press(s, 'answer-0-sweet');
+    expect(s.completed).toBe(false);
+    press(s, 'answer-1-sour');
+    press(s, 'answer-2-sweet');
+    expect(s.completed).toBe(true);
+  });
+
+  it('the Taste trail is done at three stamps (the necklace counts as one), not before', () => {
+    const ctx = make();
+    const props = new TasteProps(new OdzinaProps(ctx), ctx);
+    const stations = (props as unknown as { stations: Array<{ finish: () => void }> }).stations;
+    run(props);
+    expect(props.stamps()).toHaveLength(6);
+    stations[0]!.finish();
+    stations[2]!.finish();
+    expect(props.completed).toBe(false);
+    stations[4]!.finish();
+    expect(props.completed).toBe(true);
+    props.reset();
+    expect(props.completed).toBe(false);
+  });
 });

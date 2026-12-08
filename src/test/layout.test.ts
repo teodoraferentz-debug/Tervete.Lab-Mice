@@ -166,7 +166,7 @@ function solidsOf(guardianId: string): { fps: Fp[]; forest: boolean } {
     if (c === gateway || c.userData.trail) return;
     if (c.userData.split) c.children.forEach((k, n) => add(k, `${name}.${n}`));
     else {
-      const f = footprint(c, name);
+      const f = footprint(c, c.userData.tag ? `${name}:${c.userData.tag}` : name);
       if (f && f.y1 > 0.06) fps.push(f);
     }
   };
@@ -346,6 +346,7 @@ describe('layout: nothing overlaps', () => {
     // the Taste scene's own solids sit inside the plaza and clear of the pavilion and lamps
     const taste = solidsOf('odzina').fps;
     for (const f of taste) {
+      if (f.name.includes(':kitchen')) continue; // the covered kitchen stands inside the pavilion on purpose
       for (const c of [...circles.pavilion, ...circles.lamps]) {
         const dx = Math.max(f.x0 - c.x, 0, c.x - f.x1);
         const dz = Math.max(f.z0 - c.z, 0, c.z - f.z1);

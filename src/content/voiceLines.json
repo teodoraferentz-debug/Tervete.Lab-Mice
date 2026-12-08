@@ -229,6 +229,42 @@
       "who": "sikstulis",
       "text": "Hello! I'm Sikstulis.",
       "say": "Hello! I'm Sik-stoo-lis."
+    },
+    {
+      "file": "taste-flavour",
+      "who": "rukis",
+      "text": "Sweet, sour, salty or umami? Put each food where it belongs, then turn the board to check.",
+      "say": "Sweet, sour, salty or umami? Put each food where it belongs, then turn the board to check."
+    },
+    {
+      "file": "taste-fire",
+      "who": "rukis",
+      "text": "Wrap dough around a stick and hold it over the fire. Golden is perfect, black is too long!",
+      "say": "Wrap dough around a stick and hold it over the fire. Golden is perfect, black is too long!"
+    },
+    {
+      "file": "taste-kitchen",
+      "who": "rukis",
+      "text": "It's raining, so come into the kitchen. Mix the berries, oats and nuts, stir, and roll little balls.",
+      "say": "It's raining, so come into the kitchen. Mix the berries, oats and nuts, stir, and roll little balls."
+    },
+    {
+      "file": "taste-mushrooms",
+      "who": "rukis",
+      "text": "Good ones go in the pan, the others stay in the forest. Never pick or eat mushrooms alone.",
+      "say": "Good ones go in the pan, the others stay in the forest. Never pick or eat mushrooms alone."
+    },
+    {
+      "file": "taste-tour",
+      "who": "rukis",
+      "text": "Follow the ranger to the berry bushes. Is each one sweet or sour?",
+      "say": "Follow the ranger to the berry bushes. Is each one sweet or sour?"
+    },
+    {
+      "file": "taste-passport",
+      "who": "rukis",
+      "text": "Collect three stamps in your recipe passport to finish the Taste trail.",
+      "say": "Collect three stamps in your recipe passport to finish the Taste trail."
     }
   ]
 }

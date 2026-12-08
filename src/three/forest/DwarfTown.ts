@@ -306,8 +306,8 @@ export class DwarfTown {
     const ident = new Matrix4();
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2 + 0.2;
-      const x = PLAZA.x + Math.sin(a) * (PLAZA.radius - 1.4);
-      const z = PLAZA.z - Math.cos(a) * (PLAZA.radius - 1.4);
+      const x = PLAZA.x + Math.sin(a) * (PLAZA.radius - 0.9);
+      const z = PLAZA.z - Math.cos(a) * (PLAZA.radius - 0.9);
       if (Math.hypot(x - pav.x, z - pav.z) < 2.9) continue; // not inside the pavilion
       parts.put('pole', ident, v3(x, 1.2, z), v3(0.06, 2.4, 0.06), '#2c2b29');
       parts.put('lantern', ident, v3(x, 2.5, z), v3(0.2, 0.3, 0.2), '#ffd592');

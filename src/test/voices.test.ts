@@ -3,6 +3,7 @@ import { CHARACTERS, helloClip } from '../content/characters';
 import { GUARDIANS } from '../content/guardians';
 import durations from '../content/voiceDurations.json';
 import voiceLines from '../content/voiceLines.json';
+import { TASTE_LINES } from '../content/tasteLines';
 
 // Only the file names are needed (the audio is never loaded here).
 const FILES = Object.keys(import.meta.glob('/public/assets/audio/voices/*.mp3'));
@@ -50,5 +51,16 @@ describe('voices', () => {
     for (const c of CHARACTERS) expect(FILES).toContain(`/public/assets/audio/voices/${helloClip(c.id)}.mp3`);
     const hello = GUARDIANS.filter((g) => !CHARACTERS.some((c) => c.guardian === g.id));
     for (const g of hello) expect(FILES).toContain(`/public/assets/audio/voices/${helloClip(g.id)}.mp3`);
+  });
+
+  it('the dwarfs of the village speak the words of their script, in the Rūķis\' voice, from a clip that exists', () => {
+    for (const l of Object.values(TASTE_LINES)) {
+      const line = lines.get(l.clip);
+      expect(line, l.clip).toBeDefined();
+      expect(line!.text, l.clip).toBe(l.text);
+      expect(line!.who, l.clip).toBe('rukis');
+      expect(FILES, l.clip).toContain(`/public/assets/audio/voices/${l.clip}.mp3`);
+      expect(dur[l.clip], l.clip).toBeGreaterThan(0.5);
+    }
   });
 });

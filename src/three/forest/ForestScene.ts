@@ -11,6 +11,7 @@ import { DeguntinsProps } from './props/deguntins';
 import { OdzinaProps } from './props/odzina';
 import { PlaukstinaProps } from './props/plaukstina';
 import { SkatsProps } from './props/skats';
+import { TasteProps } from './props/tasteStations';
 import { withTrail } from './props/trailStations';
 import { Cast } from './Totem';
 import type { Cues, PropSet, SceneCtx } from './types';
@@ -23,7 +24,7 @@ function propsFor(guardian: Guardian, ctx: SceneCtx): PropSet {
     case 'austina':
       return new AustinaProps(ctx);
     case 'odzina':
-      return new OdzinaProps(ctx);
+      return new TasteProps(new OdzinaProps(ctx), ctx);
     case 'deguntins':
       return withTrail('deguntins', new DeguntinsProps(ctx), ctx);
     case 'plaukstina':

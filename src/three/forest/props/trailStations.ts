@@ -39,7 +39,7 @@ import { buildStationSign, buildTrail } from './hearingKit';
 // ── helpers ─────────────────────────────────────────────────────────────────
 
 /** A plane whose picture can be redrawn (counters, hints). */
-function liveSign(w: number, h: number, width: number, height: number): { mesh: Mesh; draw: (fn: (ctx: CanvasRenderingContext2D, w: number, h: number) => void) => void } {
+export function liveSign(w: number, h: number, width: number, height: number): { mesh: Mesh; draw: (fn: (ctx: CanvasRenderingContext2D, w: number, h: number) => void) => void } {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -56,7 +56,7 @@ function liveSign(w: number, h: number, width: number, height: number): { mesh: 
   };
 }
 
-function board(ctx: CanvasRenderingContext2D, w: number, h: number, color = '#e8cfa4'): void {
+export function board(ctx: CanvasRenderingContext2D, w: number, h: number, color = '#e8cfa4'): void {
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = '#6a4a2c';
@@ -65,7 +65,7 @@ function board(ctx: CanvasRenderingContext2D, w: number, h: number, color = '#e8
 }
 
 /** Writes one line centred on a board, shrinking it until it fits. */
-function say(ctx: CanvasRenderingContext2D, w: number, h: number, text: string, px = 40, weight = 800): void {
+export function say(ctx: CanvasRenderingContext2D, w: number, h: number, text: string, px = 40, weight = 800): void {
   ctx.fillStyle = '#2b1a0e';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -78,10 +78,10 @@ function say(ctx: CanvasRenderingContext2D, w: number, h: number, text: string, 
   ctx.fillText(text, w / 2, h / 2 + 3);
 }
 
-type Icon = 'pine' | 'mint' | 'juniper' | 'moss' | 'cone' | 'stone' | 'spruce' | 'oak';
+export type Icon = 'pine' | 'mint' | 'juniper' | 'moss' | 'cone' | 'stone' | 'spruce' | 'oak' | 'berry' | 'honey' | 'cranberry' | 'lemon' | 'pretzel' | 'pickle' | 'mushroom' | 'cheese';
 
 /** A small picture for the guessing cards. */
-function drawIcon(ctx: CanvasRenderingContext2D, id: Icon, cx: number, cy: number, s: number): void {
+export function drawIcon(ctx: CanvasRenderingContext2D, id: Icon, cx: number, cy: number, s: number): void {
   ctx.lineWidth = Math.max(3, s * 0.06);
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#2b1a0e';
@@ -148,6 +148,84 @@ function drawIcon(ctx: CanvasRenderingContext2D, id: Icon, cx: number, cy: numbe
       ctx.lineTo(cx + s * 0.22, cy + i * s * 0.14 + s * 0.06);
       ctx.stroke();
     }
+  } else if (id === 'berry' || id === 'cranberry') {
+    fill(id === 'berry' ? '#3f4fa0' : '#c2283a');
+    for (const [dx, dy] of [[-0.18, 0.12], [0.18, 0.12], [0, -0.14]] as const) {
+      ctx.beginPath();
+      ctx.arc(cx + dx * s, cy + dy * s, s * 0.19, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    fill('#5fa05a');
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - s * 0.38, s * 0.14, s * 0.07, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (id === 'honey') {
+    fill('#e0a22a');
+    ctx.beginPath();
+    ctx.roundRect(cx - s * 0.26, cy - s * 0.18, s * 0.52, s * 0.5, s * 0.08);
+    ctx.fill();
+    ctx.stroke();
+    fill('#8a5a32');
+    ctx.fillRect(cx - s * 0.3, cy - s * 0.3, s * 0.6, s * 0.12);
+    fill('#2b1a0e');
+    ctx.fillRect(cx - s * 0.1, cy - s * 0.02, s * 0.2, s * 0.12);
+  } else if (id === 'lemon') {
+    fill('#f1d23a');
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, s * 0.4, s * 0.28, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    fill('#5fa05a');
+    ctx.beginPath();
+    ctx.ellipse(cx + s * 0.34, cy - s * 0.2, s * 0.1, s * 0.05, -0.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (id === 'pretzel') {
+    ctx.strokeStyle = '#8a5a2a';
+    ctx.lineWidth = s * 0.1;
+    ctx.beginPath();
+    ctx.arc(cx - s * 0.16, cy - s * 0.05, s * 0.22, 0, Math.PI * 2);
+    ctx.arc(cx + s * 0.16, cy - s * 0.05, s * 0.22, 0, Math.PI * 2);
+    ctx.moveTo(cx - s * 0.2, cy + s * 0.15);
+    ctx.lineTo(cx + s * 0.2, cy + s * 0.4);
+    ctx.moveTo(cx + s * 0.2, cy + s * 0.15);
+    ctx.lineTo(cx - s * 0.2, cy + s * 0.4);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    for (const [dx, dy] of [[-0.3, -0.2], [0.3, -0.2], [0, 0.1]] as const) ctx.fillRect(cx + dx * s, cy + dy * s, s * 0.05, s * 0.05);
+  } else if (id === 'pickle') {
+    fill('#6fa14a');
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, s * 0.16, s * 0.4, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    fill('#3f6a30');
+    for (const [dx, dy] of [[-0.04, -0.1], [0.06, 0.05], [-0.06, 0.18]] as const) ctx.fillRect(cx + dx * s, cy + dy * s, s * 0.04, s * 0.04);
+  } else if (id === 'mushroom') {
+    fill('#e8dcc0');
+    ctx.fillRect(cx - s * 0.1, cy - s * 0.02, s * 0.2, s * 0.42);
+    ctx.strokeRect(cx - s * 0.1, cy - s * 0.02, s * 0.2, s * 0.42);
+    fill('#9a6a3a');
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - s * 0.05, s * 0.4, s * 0.26, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'cheese') {
+    fill('#f1c94a');
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 0.4, cy + s * 0.25);
+    ctx.lineTo(cx + s * 0.4, cy + s * 0.25);
+    ctx.lineTo(cx + s * 0.4, cy - s * 0.1);
+    ctx.lineTo(cx - s * 0.4, cy + s * 0.05);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    fill('#d8a52a');
+    for (const [dx, dy] of [[-0.2, 0.15], [0.1, 0.12], [0.28, 0.0]] as const) {
+      ctx.beginPath();
+      ctx.arc(cx + dx * s, cy + dy * s, s * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else {
     fill('#8c8f94');
     ctx.beginPath();
@@ -174,13 +252,13 @@ function cardTexture(icon: Icon, label: string) {
 }
 
 /** A card you can point at: a thin wooden board with a picture. */
-function card(icon: Icon, label: string): Mesh {
+export function card(icon: Icon, label: string): Mesh {
   const edge = matte('#6a4a2c');
   return new Mesh(new BoxGeometry(0.5, 0.62, 0.04), [edge, edge, edge, edge, new MeshStandardMaterial({ map: cardTexture(icon, label), roughness: 0.85 }), edge]);
 }
 
 /** Rising colour: a little cloud of glowing specks, fading as it climbs (a scent, or sparks of joy). */
-class Puff {
+export class Puff {
   readonly points: Points;
   private readonly seeds: Float32Array;
   private age = -1;
@@ -230,17 +308,20 @@ class Puff {
 export abstract class TrailStation extends BaseProps {
   protected finished = false;
   protected readonly root = new Group();
+  /** The station's own things (the new Taste stations build into this; the sign is beside it). */
+  protected readonly content = new Group();
   private readonly beacon: Sprite;
   protected readonly hintable: Interactable[] = [];
   protected touched = false;
   protected now = 0;
 
-  constructor(ctx: SceneCtx, readonly at: Spot, color: string, title: string, sub: string) {
+  constructor(ctx: SceneCtx, readonly at: Spot, color: string, title: string, sub: string, face?: number) {
     super(ctx);
     this.root.position.set(at.x, 0, at.z);
-    this.root.rotation.y = facingPath(at.x);
+    this.root.rotation.y = face ?? facingPath(at.x);
     this.group.userData.split = true; // the station itself and anything placed away from it are measured separately
     this.group.add(this.root);
+    this.root.add(this.content);
     this.appear(this.root, 0.6);
     const sign = buildStationSign(title, sub, color);
     sign.position.set(1.5, 0, 1.6);

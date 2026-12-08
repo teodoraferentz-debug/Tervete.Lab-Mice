@@ -8,6 +8,7 @@ import { StageCanvas, type StageFactory } from '../components/StageCanvas';
 import { WelcomeScreen } from '../components/WelcomeScreen';
 import { CHARACTERS, charactersOf, helloClip } from '../content/characters';
 import { GUARDIAN_IDS, GUARDIANS, getGuardian } from '../content/guardians';
+import { TASTE_CLIPS } from '../content/tasteLines';
 import { PITCH } from '../content/pitchScript';
 import { ExperienceController } from '../experience/ExperienceController';
 import { isGuardianScene } from '../experience/sceneState';
@@ -35,6 +36,7 @@ const VOICE_CLIPS = [
   ...GUARDIANS.flatMap((g) => g.pitchBeats.flatMap((b) => (b.audio ? [b.audio] : []))),
   ...CHARACTERS.map((c) => helloClip(c.id)),
   ...GUARDIANS.filter((g) => charactersOf(g.id).length === 0).map((g) => helloClip(g.id)),
+  ...TASTE_CLIPS,
 ];
 
 export interface AppProps {

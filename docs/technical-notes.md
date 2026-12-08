@@ -376,6 +376,26 @@ give a smell or a feel, so the smell and touch stations are recognition games wi
 stations' words, not hidden. `TrailProps` combines a scene's own props with its stations; `src/test/stations.test.ts` finishes
 each station the way a visitor would.
 
+### The Taste trail in the Dwarf Village (`props/tasteStations.ts`)
+
+Six activities, one at each stall around the square (the necklace at the table in the middle is the first; the others stand on a
+ring about 6 m out, away from the lamp posts), each with a dwarf who says what to do when you point at them (lines in
+`content/tasteLines.ts`, spoken with the Rūķis' voice):
+
+- **Taste board**: eight foods to put in the column of the taste they belong to (sweet, sour, salty, savoury; Latvian headings);
+  a knob turns the board over to show the answers.
+- **Firebread**: grab a stick with dough on it and hold it over the fire; the dough goes from pale to golden to black. Golden
+  (about four seconds) counts; raw or burnt goes back. Three loaves.
+- **Covered kitchen** (in the pavilion): a lever makes it rain outside. Add the four ingredients, stir the bowl round and
+  round, press the six lumps into balls.
+- **Mushroom kitchen**: sort the ranger's basket (good ones in the pan, the others in the crate marked "never"; a wrong
+  drop sends it back with a reason), then stir the pan. The sign ends with "never forage alone".
+- **Berry tour**: the ranger leads you to three bushes and asks sweet or sour (blueberry, lingonberry, wild strawberry).
+
+The **recipe passport** on a board near the start fills a stamp for each activity done; three stamps finish the trail (the
+visitor's choice which). Nothing is tasted in VR. Ideas come from the team's ideas board (Dwarf Village 2.0 with workers at the
+houses, trail stations matching fruit to a taste, bad-weather kitchen, mushroom cooking, firebread, ranger taste tour).
+
 ### Layout test (`src/test/layout.test.ts`)
 
 Nothing may overlap. The test builds each of the five scenes, plays it to its end so everything has popped in, and measures the
