@@ -8,6 +8,9 @@ import type { JumpTarget } from '../experience/sceneTypes';
 interface Props {
   state: ExperienceState;
   controller: ExperienceController;
+  /** The panel is open (the scenes then also show the presenter's prop prompts). */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 const SCENES: Array<{ id: JumpTarget; label: string }> = [
@@ -27,10 +30,13 @@ const isTyping = (target: EventTarget | null): boolean => {
  *   P panel · ← previous · → next · M mute · Esc close.
  * Restart asks for a second press so it cannot be triggered by accident mid-pitch.
  */
-export function PresenterControls({ state, controller }: Props) {
-  const [open, setOpen] = useState(false);
+export function PresenterControls({ state, controller, open, onOpenChange: setOpen }: Props) {
   const [confirmRestart, setConfirmRestart] = useState(false);
   const handleRef = useRef<HTMLButtonElement>(null);
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -48,7 +54,7 @@ export function PresenterControls({ state, controller }: Props) {
           break;
         case 'p':
         case 'P':
-          setOpen((o) => !o);
+          setOpen(!openRef.current);
           break;
         case 'Escape':
           setOpen(false);
@@ -61,7 +67,7 @@ export function PresenterControls({ state, controller }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [controller]);
+  }, [controller, setOpen]);
 
   useEffect(() => {
     if (!confirmRestart) return;
@@ -79,7 +85,7 @@ export function PresenterControls({ state, controller }: Props) {
         className="presenter__handle"
         aria-expanded={open}
         aria-controls="presenter-panel"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(!open)}
       >
         <MenuIcon />
         <span className="visually-hidden">Presenter controls</span>

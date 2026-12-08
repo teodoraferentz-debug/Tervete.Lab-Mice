@@ -53,6 +53,7 @@ export function App({ stageFactory = defaultStageFactory, arFactory = createArAd
   const reducedMotion = useReducedMotion();
   const audio = useMemo(() => new AudioEngine(), []);
   const [stage, setStage] = useState<StageApi | null>(null);
+  const [presenterOpen, setPresenterOpen] = useState(false);
   const arLayerRef = useRef<HTMLDivElement>(null);
   const vrAvailable = useVrAvailable();
 
@@ -124,7 +125,7 @@ export function App({ stageFactory = defaultStageFactory, arFactory = createArAd
         {scene === 'scan' ? <ScanOverlay status={state.ar} onContinueMagic={controller.enterMagic} /> : null}
         {scene === 'map' ? <MapScene state={state} controller={controller} /> : null}
         {isGuardianScene(scene) ? (
-          <AttractionScene key={`${scene}:${state.nonce}`} guardian={getGuardian(scene)} state={state} controller={controller} />
+          <AttractionScene key={`${scene}:${state.nonce}`} guardian={getGuardian(scene)} state={state} controller={controller} presenter={presenterOpen} />
         ) : null}
         {scene === 'finale' ? <FinaleScene key={state.nonce} state={state} /> : null}
 
@@ -134,7 +135,7 @@ export function App({ stageFactory = defaultStageFactory, arFactory = createArAd
           {stage && !stage.webgl ? <Notice message={PITCH.notices.noWebgl} /> : null}
         </div>
 
-        <PresenterControls state={state} controller={controller} />
+        <PresenterControls state={state} controller={controller} open={presenterOpen} onOpenChange={setPresenterOpen} />
       </main>
     </StageCanvas>
   );

@@ -60,7 +60,10 @@ describe('Magic Mode, end to end', () => {
     expect(screen.getByText('In the park')).toBeTruthy();
 
     act(() => stage().clock?.seek(getGuardian('skats').pitchBeats.find((b) => b.speaker === 'presenter')!.at + 0.1));
+    expect(screen.queryByText(/Raise the leaves, cones and seeds/)).toBeNull(); // the visitor does not see the presenter's notes
+    press('p'); // with the presenter panel open, they appear
     expect(screen.getByText(/Raise the leaves, cones and seeds/)).toBeTruthy();
+    press('p');
 
     finishScene(stage);
     expect(screen.getByText('1 of 5 guardians awake')).toBeTruthy();
@@ -103,7 +106,7 @@ describe('activities complete only when the visitor does them', () => {
     act(() => void vi.advanceTimersByTime(300)); // the scene notices the activity is not done (it polls)
     act(() => void stage().clock?.seek(stage().clock?.duration ?? 0));
     act(() => void vi.advanceTimersByTime(5000));
-    expect(screen.getByText(/Do the activity to finish this stop/)).toBeTruthy();
+    expect(screen.getByText(/Try the activity to continue/)).toBeTruthy();
     expect(screen.queryByText('1 of 5 guardians awake')).toBeNull(); // still in the scene
     stage().activityIsDone = true;
     act(() => void vi.advanceTimersByTime(300)); // the scene notices (it polls)

@@ -15,6 +15,8 @@ interface Props {
   guardian: Guardian;
   state: ExperienceState;
   controller: ExperienceController;
+  /** The presenter panel is open: only then do the presenter's prop prompts show (the visitor reads the story, not the notes). */
+  presenter?: boolean;
 }
 
 /** Pause after the last frame so the final line can be read before returning to the map. */
@@ -25,7 +27,7 @@ const RETURN_DELAY_MS = 1200;
  * a memorable visual moment, the presenter's prop prompt, then back to the map.
  * Everything shown comes from the guardian's data.
  */
-export function AttractionScene({ guardian, state, controller }: Props) {
+export function AttractionScene({ guardian, state, controller, presenter = false }: Props) {
   const stage = useStage();
   // A new clock per entry (`nonce`), so replaying a scene starts from zero.
   const clock = useMemo(
@@ -81,8 +83,8 @@ export function AttractionScene({ guardian, state, controller }: Props) {
 
       <BottomStack>
         {showSafety ? <p className="safety-note">{guardian.safetyNote}</p> : null}
-        {clock.ended && !done ? <p className="safety-note safety-note--wait">Do the activity to finish this stop. (Presenter: Next skips it.)</p> : null}
-        {prompt ? <PropPrompt label="Presenter" text={prompt.text} detail={guardian.propCue} accent={accent} /> : null}
+        {clock.ended && !done ? <p className="safety-note safety-note--wait">Try the activity to continue{presenter ? ' (Next skips it)' : ''}</p> : null}
+        {presenter && prompt ? <PropPrompt label="Presenter" text={prompt.text} detail={guardian.propCue} accent={accent} /> : null}
         {caption ? (
           <Subtitles
             speaker={caption.speaker === 'mascot' ? guardian.name : 'In the park'}
