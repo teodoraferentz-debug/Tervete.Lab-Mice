@@ -51,7 +51,7 @@ Controale (Touch): **trigger** alege ce indică raza (o zonă de pe hartă sau u
 scenă · **B** anterioara · **X** meniu de prezentator (inclusiv Exit VR și Restart) · **Y** sunet.
 Imaginea se poate oglindi pe un ecran cu funcția *Cast* din Quest, pentru public.
 
-În VR harta devine o machetă pe o masă, iar fiecare atracție devine un teatru în adâncime în fața ta.
+În VR harta devine o machetă pe un piedestal, iar fiecare atracție devine un traseu la scara omului în pădure (statuia ghidului la poartă, stații de-a lungul drumului, râul la capăt); în satul piticilor se desfășoară traseul Taste.
 Recuzita fizică nu se vede în VR (headsetul acoperă ochii; Quest 1 nu are cameră în browser), deci mesajul
 „Presenter" se citește în headset, iar recuzita se ridică înainte sau după.
 

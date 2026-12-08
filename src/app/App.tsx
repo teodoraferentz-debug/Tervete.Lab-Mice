@@ -77,7 +77,7 @@ export function App({ stageFactory = defaultStageFactory, arFactory = createArAd
   const onActivate = useCallback((id: (typeof GUARDIAN_IDS)[number]) => audio.chime(GUARDIAN_IDS.indexOf(id)), [audio]);
   const onMoment = useCallback((id: (typeof GUARDIAN_IDS)[number] | 'finale') => audio.chime(id === 'finale' ? 5 : GUARDIAN_IDS.indexOf(id)), [audio]);
 
-  const onSound = useCallback<NonNullable<StageOptions['onSound']>>((kind, index) => audio.play(kind, index), [audio]);
+  const onSound = useCallback<NonNullable<StageOptions['onSound']>>((kind, index, at) => audio.play(kind, index, at), [audio]);
   const onSpeak = useCallback<NonNullable<StageOptions['onSpeak']>>((voice, text, clip) => audio.speak(voice, text, clip), [audio]);
 
   const onSpatial = useCallback<NonNullable<StageOptions['onSpatial']>>((s) => audio.setSpatial(s), [audio]);

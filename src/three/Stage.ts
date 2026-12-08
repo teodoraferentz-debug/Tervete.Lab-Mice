@@ -42,7 +42,7 @@ export interface StageOptions {
   /** The headset session ended (headset off, system menu, or the in-VR Exit button). */
   onVrEnd?: () => void;
   /** An interaction made a sound (a bar struck, a leaf picked up). The app plays it. */
-  onSound?: (kind: SoundKind, index?: number) => void;
+  onSound?: (kind: SoundKind, index?: number, at?: readonly [number, number, number]) => void;
   /** A character starts a line; returns how long the placeholder voice lasts. */
   onSpeak?: (voice: string, text: string, clip?: string) => number;
   /** Where the listener is and which way they face, and where the river is, every frame (for the sound of the water). */
@@ -120,7 +120,7 @@ export class Stage implements StageApi {
     // A hook for the team's debugging and measurements (open the page with ?debug): the scene graph, nothing else.
     if (typeof location !== 'undefined' && /[?&]debug\b/.test(location.search)) (window as unknown as { __tervete?: unknown }).__tervete = { scene: this.internalScene, world: this.world };
     this.world.onMoment = (id) => opts.onMoment?.(id);
-    this.world.onSound = (kind, index) => opts.onSound?.(kind, index);
+    this.world.onSound = (kind, index, at) => opts.onSound?.(kind, index, at);
     this.world.onSpeak = (voice, text, clip) => opts.onSpeak?.(voice, text, clip) ?? 0;
     this.world.onForest = (shown) => this.onForest(shown);
     this.world.interaction.onHaptic = (id, strength, ms) => this.vr?.haptic(id, strength, ms);

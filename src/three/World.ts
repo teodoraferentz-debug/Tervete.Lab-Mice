@@ -127,7 +127,7 @@ export class World {
   /** A character starts a line; the app plays its placeholder voice and says how long it lasts. */
   onSpeak: ((voice: string, text: string, clip?: string) => number) | null = null;
   /** Sounds the interactive scenes ask for (the app plays them). */
-  onSound: ((kind: SoundKind, index?: number) => void) | null = null;
+  onSound: ((kind: SoundKind, index?: number, at?: readonly [number, number, number]) => void) | null = null;
   /** The clearing was shown or hidden (the stage sets fog and background to match). */
   onForest: ((shown: boolean) => void) | null = null;
 
@@ -267,7 +267,7 @@ export class World {
       glow,
       beam,
       interaction: this.interaction,
-      sound: (kind, index) => this.onSound?.(kind, index),
+      sound: (kind, index, at) => this.onSound?.(kind, index, at ? [at.x, at.y, at.z] : undefined),
       speak: (voice, text, clip) => this.onSpeak?.(voice, text, clip) ?? 0,
       envItems: () => this.forest.activeItems(),
     };
@@ -434,6 +434,7 @@ export class World {
     this.activeScene = scene;
     scene.group.visible = true;
     this.forest.setTownMode(guardian.sense === 'taste'); // Taste happens in the Dwarf Town
+    this.forest.setMood(guardian.id); // and every trail has its own light
     scene.start();
     if (this.external) {
       const zone = this.zones.get(guardian.id);
@@ -570,6 +571,7 @@ export class World {
     this.activeScene = null;
     this.diorama.visible = true;
     this.forest.setTownMode(false);
+    this.forest.setMood('default');
     this.syncForest();
   }
 

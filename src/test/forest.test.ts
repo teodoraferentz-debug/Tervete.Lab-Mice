@@ -8,7 +8,7 @@ import type { SceneCtx } from '../three/forest/types';
 import { River, RIVER_PATH } from '../three/forest/River';
 import { Fauna, FAUNA_SPOTS } from '../three/forest/Fauna';
 import { DwarfTown, PLAZA } from '../three/forest/DwarfTown';
-import { ForestEnvironment } from '../three/forest/ForestEnvironment';
+import { ForestEnvironment, MOODS } from '../three/forest/ForestEnvironment';
 import { nearStation, nearTrail } from '../three/forest/trails';
 
 // No network or GPU in the tests: models are "missing" and maps are empty textures.
@@ -203,8 +203,8 @@ describe('ForestScene (the five 3D scenes)', () => {
     for (const id of ['wolf', 'lynx', 'bear', 'deer']) byId(`animal-${id}`).onPress?.({} as never, 0);
     run(3);
     expect(scene.props.completed).toBe(false);
-    expect(ctx.sound).toHaveBeenCalledWith('howl');
-    expect(ctx.sound).toHaveBeenCalledWith('growl');
+    expect(ctx.sound).toHaveBeenCalledWith('howl', 0, expect.anything()); // heard from the wolf's own post
+    expect(ctx.sound).toHaveBeenCalledWith('growl', 0, expect.anything());
 
     // music wakes the giant: a drum, a bar and a bell in turn, until he dances
     const kinds = ['drum-0', 'bar-3', 'bell-2', 'drum-1', 'bar-5', 'bell-5'];
@@ -213,8 +213,8 @@ describe('ForestScene (the five 3D scenes)', () => {
       run(0.5);
     }
     run(3);
-    expect(ctx.sound).toHaveBeenCalledWith('drum', 0);
-    expect(ctx.sound).toHaveBeenCalledWith('tubebell', 2);
+    expect(ctx.sound).toHaveBeenCalledWith('drum', 0, expect.anything()); // and the drum from the drum
+    expect(ctx.sound).toHaveBeenCalledWith('tubebell', 2, expect.anything());
     expect(scene.props.completed).toBe(true);
     scene.start(); // a replay starts asleep again
     expect(scene.props.completed).toBe(false);
@@ -359,5 +359,26 @@ describe('the Dwarf Town (setting of the Taste scene)', () => {
     expect(nearTrail(0, -8)).toBe(true); // the path ahead of the gateway
     expect(nearStation(-2.7, -5.5)).toBe(true); // the xylophone
     expect(nearStation(12, 12)).toBe(false);
+  });
+});
+
+describe('the light of each trail', () => {
+  it('every trail has its own mood, and the clearing eases into it (and back) rather than jumping', () => {
+    for (const g of GUARDIANS) expect(MOODS[g.id], g.id).toBeDefined();
+    expect(MOODS.default).toBeDefined();
+    const env = new ForestEnvironment();
+    const before = env.mood.sun.getHexString();
+    env.setMood('deguntins');
+    env.update(1 / 72, 0, 1);
+    const first = env.mood.sun.getHexString();
+    expect(first).not.toBe(before); // it has started to move…
+    expect(first).not.toBe('f0e4ff'); // …but has not jumped to the end
+    for (let i = 0; i < 400; i++) env.update(1 / 72, i / 72, 1);
+    expect(env.mood.sun.getHexString()).toBe('f0e4ff');
+    expect(env.mood.fogDensity).toBeCloseTo(MOODS.deguntins!.fogDensity, 3);
+    env.setMood('default');
+    for (let i = 0; i < 400; i++) env.update(1 / 72, i / 72, 1);
+    expect(env.mood.sun.getHexString()).toBe('ffe2b0');
+    env.dispose();
   });
 });

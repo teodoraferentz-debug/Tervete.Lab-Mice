@@ -6,7 +6,7 @@ import { Vector3 } from 'three';
  */
 
 /**
- * The map becomes a tabletop miniature: 8 map units × this scale ≈ 1.9 m wide. The five zones are close
+ * The map becomes a tabletop miniature: 8 map units × this scale ≈ 1.9 m wide (a smaller map, 1.5 m, was tried: the five zone labels then overlap). The five zones are close
  * together on the real map, so the table is centred on the park core (the average of the zones), which
  * is what sits in front of the player.
  */

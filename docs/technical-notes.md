@@ -409,6 +409,7 @@ measurements of draw calls, not on a physical headset.
   transparent or marked `userData.dynamic`/`noBake` stays whole. Measured in Magic Mode (emulated, shadows pass included): Hearing about
   460 draw units, Taste 430, Sight 400 (before: 520, 510, 440). Open the page with `?debug` to inspect the scene graph from the console
   (`window.__tervete`). The next savings: the animals of the clearing (about 125 units) and the giant.
+- **Sound from a place**: effects can carry a world position (`AudioEngine.play(kind, index, at)`), routed through an HRTF panner at that spot, so the drum, the bell and the wolf are heard from where they stand and the giant's thump from across the river (the river itself was already positional). Each trail has its own light (`MOODS` in `ForestEnvironment`): Sight a warm morning, Hearing clear and cool, Taste a golden afternoon, Smell a lilac mist, Touch earthy amber; the light and mist ease over ~1.5 s.
 - **Comfort** (`vr/comfort.ts`, saved per visitor in the browser, never sent anywhere; changed from the headset menu with the X button):
   movement is **teleport** by default (right stick forward, let go to jump), smooth walking with the left stick is optional; a soft
   **vignette** darkens the edges while moving and blinks on teleports and snap turns; **seated mode** lowers the world so the table is

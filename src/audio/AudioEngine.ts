@@ -83,7 +83,7 @@ export class AudioEngine {
   /** Short pentatonic chime. `index` picks the note so each zone sounds different. */
   chime(index = 0): void {
     const ctx = this.ctx;
-    const master = this.master;
+    const master = this.out ?? this.master;
     if (!ctx || !master || this.muted) return;
     const scale = [392, 440, 523.25, 587.33, 659.25, 783.99];
     const base = scale[index % scale.length] ?? 440;
@@ -103,7 +103,52 @@ export class AudioEngine {
   }
 
   /** Sounds of the things you touch in a scene (all generated, nothing to license). */
-  play(kind: SoundKind, index = 0): void {
+  play(kind: SoundKind, index = 0, at?: readonly [number, number, number]): void {
+    if (!at) {
+      this.playNow(kind, index);
+      return;
+    }
+    // A sound that comes from a place: it is routed through a panner at that world position (the listener follows the head)
+    const ctx = this.ctx;
+    const master = this.master;
+    if (!ctx || !master || this.muted) return;
+    const panner = ctx.createPanner();
+    panner.panningModel = 'HRTF';
+    panner.distanceModel = 'inverse';
+    panner.refDistance = 1.5;
+    panner.rolloffFactor = 1.1;
+    panner.positionX.value = at[0];
+    panner.positionY.value = at[1];
+    panner.positionZ.value = at[2];
+    panner.connect(master);
+    const before = this.out;
+    this.out = panner;
+    try {
+      this.playNow(kind, index);
+    } finally {
+      this.out = before;
+    }
+    setTimeout(() => panner.disconnect(), 6000); // after the longest sound has died away
+  }
+
+  /** Where the sounds being made right now go (a panner, for sounds that come from a place); null = straight to the mix. */
+  private out: AudioNode | null = null;
+
+  /** Plays a later part of a sound (a chatter, a second bark) to the same place as the first. */
+  private later(fn: () => void, ms: number): void {
+    const out = this.out;
+    setTimeout(() => {
+      const before = this.out;
+      this.out = out;
+      try {
+        fn();
+      } finally {
+        this.out = before;
+      }
+    }, ms);
+  }
+
+  private playNow(kind: SoundKind, index: number): void {
     switch (kind) {
       case 'chime':
         this.chime(index);
@@ -162,18 +207,18 @@ export class AudioEngine {
         break;
       case 'squirrel':
         // a rapid, scolding chatter
-        for (let i = 0; i < 9; i++) setTimeout(() => this.blip('square', 2400 + (i % 3) * 260, 1900, 0.035, 0.05), i * 70);
+        for (let i = 0; i < 9; i++) this.later(() => this.blip('square', 2400 + (i % 3) * 260, 1900, 0.035, 0.05), i * 70);
         break;
       case 'snuffle':
-        for (let i = 0; i < 4; i++) setTimeout(() => this.noise(0.1, 'bandpass', 1500, 2400, 0.1), i * 140);
+        for (let i = 0; i < 4; i++) this.later(() => this.noise(0.1, 'bandpass', 1500, 2400, 0.1), i * 140);
         break;
       case 'thump':
         this.blip('sine', 110, 55, 0.14, 0.3);
-        setTimeout(() => this.blip('sine', 100, 50, 0.14, 0.26), 120);
+        this.later(() => this.blip('sine', 100, 50, 0.14, 0.26), 120);
         break;
       case 'peck':
         // a woodpecker's drumming: a fast burst of dry knocks
-        for (let i = 0; i < 9; i++) setTimeout(() => this.blip('square', 1500, 600, 0.022, 0.07), i * 56);
+        for (let i = 0; i < 9; i++) this.later(() => this.blip('square', 1500, 600, 0.022, 0.07), i * 56);
         break;
       case 'whoosh':
         this.noise(1.1, 'bandpass', 300, 1400, 0.12);
@@ -207,12 +252,12 @@ export class AudioEngine {
       case 'yowl':
         // a lynx: a rare, drawn-out cat call, twice
         this.call('triangle', [[0, 480], [0.25, 880], [0.7, 520]], 0.75, 0.14, 7, 18, 2200);
-        setTimeout(() => this.call('triangle', [[0, 520], [0.3, 940], [0.8, 560]], 0.85, 0.12, 7, 18, 2200), 950);
+        this.later(() => this.call('triangle', [[0, 520], [0.3, 940], [0.8, 560]], 0.85, 0.12, 7, 18, 2200), 950);
         this.noise(0.5, 'bandpass', 2600, 3400, 0.04);
         break;
       case 'bark':
         // a roe deer's alarm bark: short, hoarse, repeated
-        [0, 280, 620].forEach((d, i) => setTimeout(() => {
+        [0, 280, 620].forEach((d, i) => this.later(() => {
           this.call('sawtooth', [[0, 330 - i * 20], [0.12, 240]], 0.14, 0.14, 0, 0, 1100);
           this.noise(0.12, 'bandpass', 900, 700, 0.12);
         }, d));
@@ -226,7 +271,7 @@ export class AudioEngine {
    */
   private call(type: OscillatorType, path: ReadonlyArray<readonly [number, number]>, dur: number, gain: number, vibHz: number, vibDepth: number, lowpass: number): void {
     const ctx = this.ctx;
-    const master = this.master;
+    const master = this.out ?? this.master;
     if (!ctx || !master || this.muted) return;
     const t0 = ctx.currentTime;
     const osc = ctx.createOscillator();
@@ -368,7 +413,7 @@ export class AudioEngine {
 
   private blip(type: OscillatorType, f0: number, f1: number, dur: number, gain: number): void {
     const ctx = this.ctx;
-    const master = this.master;
+    const master = this.out ?? this.master;
     if (!ctx || !master || this.muted) return;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
@@ -386,7 +431,7 @@ export class AudioEngine {
 
   private noise(dur: number, filter: BiquadFilterType, f0: number, f1: number, gain: number): void {
     const ctx = this.ctx;
-    const master = this.master;
+    const master = this.out ?? this.master;
     if (!ctx || !master || this.muted) return;
     const len = Math.floor(ctx.sampleRate * dur);
     const buffer = ctx.createBuffer(1, len, ctx.sampleRate);

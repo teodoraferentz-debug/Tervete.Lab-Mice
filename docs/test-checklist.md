@@ -82,7 +82,7 @@ dispozitivele reale.
 - [ ] Butonul **Enter VR** apare; la apăsare headsetul intră în sesiune, iar macheta apare în fața ta, pe masă.
 - [ ] Etichetele zonelor se citesc și nu se suprapun; raza (trigger) deschide zona indicată.
 - [ ] **A** merge la scena următoare, **B** la anterioara, **X** deschide meniul, **Y** oprește sunetul. Exit VR din meniu readuce pagina pe ecran.
-- [ ] Scena este un teatru în fața ta: straturile se separă când miști capul; subtitrările și mesajul „Presenter" se citesc fără să acopere imaginea.
+- [ ] Scena este un traseu la scara omului în jurul tău (nu mai e un teatru în fața ta); subtitrările și, doar cu „Presenter tools” pornit, mesajul „Presenter" se citesc fără să acopere imaginea.
 - [ ] Fluiditate (≈72 Hz) fără sacadări în hartă, scene și finală. Dacă sacadează: notează unde.
 - [ ] Confort după 5 minute (fără amețeală; camera nu se mișcă singură).
 - [ ] Scoți headsetul / meniul Quest: aplicația revine pe ecran, cu progresul păstrat.

@@ -226,7 +226,7 @@ export class FlavourBoard extends TrailStation {
         enabled: () => !rec.placed,
         onGrab: () => {
           this.touch();
-          this.ctx.sound('pick');
+          this.snd('pick');
         },
         onRelease: (world) => this.dropFood(rec, world),
       });
@@ -244,7 +244,7 @@ export class FlavourBoard extends TrailStation {
       accent: '#d8a22c',
       onPress: () => {
         this.flipGoal = this.flipGoal ? 0 : Math.PI;
-        this.ctx.sound('creak');
+        this.snd('creak');
       },
     });
     this.dwarf = worker(this, ctx, content, new Vector3(-1.45, 0, 0.3), TASTE_LINES.flavour, 'dwarf-flavour');
@@ -264,13 +264,13 @@ export class FlavourBoard extends TrailStation {
     t.mesh.position.set((col - 1.5) * 0.475, SLOT_Y[slot]!, 0.07);
     this.pivot.add(t.mesh);
     this.count++;
-    this.ctx.sound('chime', col);
+    this.snd('chime', col);
     if (this.count === FOODS.length) this.finish();
     return true;
   }
 
   private reject(): boolean {
-    this.ctx.sound('drop');
+    this.snd('drop');
     return false;
   }
 
@@ -364,7 +364,7 @@ export class FireBread extends TrailStation {
         accent: '#e8743b',
         onGrab: () => {
           this.touch();
-          this.ctx.sound('pick');
+          this.snd('pick');
         },
         onHeld: (world) => this.hold(rec, world),
         onRelease: () => this.takeOut(rec),
@@ -397,7 +397,7 @@ export class FireBread extends TrailStation {
     s.held = this.now;
     if (world.distanceTo(c) < 0.7) {
       s.heat += 1 / 60 / 4.5; // about four and a half seconds to golden
-      if (Math.random() < 0.06) this.ctx.sound('rustle');
+      if (Math.random() < 0.06) this.snd('rustle');
       const k = s.heat;
       const col = new Color();
       if (k < 0.6) col.copy(DOUGH).lerp(GOLD, k / 0.6);
@@ -412,7 +412,7 @@ export class FireBread extends TrailStation {
     const heat = s.heat;
     if (heat >= 0.55 && heat <= 1.05) {
       this.loaves++;
-      this.ctx.sound('chime', this.loaves);
+      this.snd('chime', this.loaves);
       this.steam.start();
       const loaf = mesh(new SphereGeometry(0.1, 10, 8).scale(1.4, 0.7, 1), matte('#d49a40', 0.8), -1.2 + (this.loaves - 2) * 0.16, 0.6, 1.0);
       this.content.add(loaf);
@@ -421,7 +421,7 @@ export class FireBread extends TrailStation {
       this.refresh(s);
       if (this.loaves >= LOAVES) this.finish();
     } else if (heat > 1.05) {
-      this.ctx.sound('snort');
+      this.snd('snort');
       this.refresh(s);
     }
     return false; // the stick goes back to the rack
@@ -527,7 +527,7 @@ export class KitchenBalls extends TrailStation {
         enabled: () => !rec.used,
         onGrab: () => {
           this.touch();
-          this.ctx.sound('pick');
+          this.snd('pick');
         },
         onRelease: (world) => this.pour(i, rec, world),
       });
@@ -555,7 +555,7 @@ export class KitchenBalls extends TrailStation {
       onPress: () => {
         this.raining = !this.raining;
         this.rain.visible = this.raining;
-        this.ctx.sound('whoosh');
+        this.snd('whoosh');
       },
     });
     // the rain: falling streaks over the whole pavilion (world space, around the station)
@@ -582,7 +582,7 @@ export class KitchenBalls extends TrailStation {
   private pour(i: number, rec: (typeof this.stuff)[number], world: Vector3): boolean {
     const bowl = this.bowl.getWorldPosition(new Vector3());
     if (Math.hypot(world.x - bowl.x, world.z - bowl.z) > 0.42 || world.y < bowl.y - 0.1 || world.y > bowl.y + 0.9) {
-      this.ctx.sound('drop');
+      this.snd('drop');
       return false;
     }
     rec.used = true;
@@ -599,7 +599,7 @@ export class KitchenBalls extends TrailStation {
       n++;
     });
     (this.bowlMix.material as MeshStandardMaterial).color.setRGB(mix.r / n, mix.g / n, mix.b / n);
-    this.ctx.sound('basket');
+    this.snd('basket');
     void i;
     this.drawCounter();
     return true;
@@ -620,7 +620,7 @@ export class KitchenBalls extends TrailStation {
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
       this.stirred = Math.min(1, this.stirred + Math.abs(d) / (Math.PI * 4));
-      if (Math.abs(d) > 0.05 && Math.random() < 0.15) this.ctx.sound('basket');
+      if (Math.abs(d) > 0.05 && Math.random() < 0.15) this.snd('basket');
       if (this.stirred >= 1) this.startLumps();
     }
     this.lastAngle = a;
@@ -628,7 +628,7 @@ export class KitchenBalls extends TrailStation {
 
   private startLumps(): void {
     if (this.lumps.length) return;
-    this.ctx.sound('chime', 2);
+    this.snd('chime', 2);
     for (let i = 0; i < BALLS; i++) {
       const lump = mesh(new SphereGeometry(0.06, 8, 6).scale(1.3, 0.6, 1.3), new MeshStandardMaterial({ color: (this.bowlMix.material as MeshStandardMaterial).color.clone(), roughness: 0.95 }), -0.45 + (i % 3) * 0.12, 0.91, 0.02 + Math.floor(i / 3) * 0.16);
       this.content.add(lump);
@@ -644,7 +644,7 @@ export class KitchenBalls extends TrailStation {
         onPress: () => {
           rec.rolled = true;
           rec.roll = 0.0001;
-          this.ctx.sound('pick');
+          this.snd('pick');
         },
       });
       this.lumps.push(rec);
@@ -664,7 +664,7 @@ export class KitchenBalls extends TrailStation {
         if (l.roll >= 1) {
           l.mesh.position.copy(l.target);
           this.balls++;
-          this.ctx.sound('chime', this.balls % 5);
+          this.snd('chime', this.balls % 5);
           this.drawCounter();
           if (this.balls >= BALLS) this.finish();
         }
@@ -680,7 +680,7 @@ export class KitchenBalls extends TrailStation {
         pos.setXYZ(i, x, y, z);
       }
       pos.needsUpdate = true;
-      if (Math.random() < 0.03) this.ctx.sound('rustle');
+      if (Math.random() < 0.03) this.snd('rustle');
     }
     this.dwarf.update(time, motion);
   }
@@ -783,7 +783,7 @@ export class MushroomKitchen extends TrailStation {
         enabled: () => !rec.placed,
         onGrab: () => {
           this.touch();
-          this.ctx.sound('pick');
+          this.snd('pick');
         },
         onRelease: (world) => this.sort(rec, world),
       });
@@ -823,7 +823,7 @@ export class MushroomKitchen extends TrailStation {
         p.holder.position.set(0.7 + (this.badIn - 1.5) * 0.12, 1.1, 0);
         p.holder.scale.setScalar(0.7);
       }
-      this.ctx.sound(p.good ? 'basket' : 'thump');
+      this.snd(p.good ? 'basket' : 'thump');
       this.message = this.goodIn === this.goodTotal && this.badIn === this.badTotal ? 'Now stir the pan' : this.goodIn === this.goodTotal ? 'Good! Put the others in the crate' : p.good ? 'Good, ranger-approved' : 'That one stays in the forest';
       if (this.goodIn === this.goodTotal && this.badIn === this.badTotal) this.message = 'Now press the pan to stir';
       this.drawCounter();
@@ -832,14 +832,14 @@ export class MushroomKitchen extends TrailStation {
     if (nearPan || nearCrate) {
       this.message = p.good ? 'That one is good to cook' : 'Never eat that one!';
       this.drawCounter();
-      this.ctx.sound('snort');
-    } else this.ctx.sound('drop');
+      this.snd('snort');
+    } else this.snd('drop');
     return false;
   }
 
   private fry(): void {
     this.fried++;
-    this.ctx.sound('peck');
+    this.snd('peck');
     this.steam.start();
     if (this.fried >= 3) {
       this.message = 'Delicious, and safe!';
@@ -956,7 +956,7 @@ export class RangerTour extends TrailStation {
       onPress: () => {
         const seconds = this.ctx.speak('rukis', TASTE_LINES.tour.text, TASTE_LINES.tour.clip);
         this.ranger.poke(performance.now() / 1000, seconds);
-        this.ctx.sound('hop');
+        this.snd('hop');
       },
     });
     this.sign.mesh.position.set(0, 1.4, 3.4);
@@ -979,7 +979,7 @@ export class RangerTour extends TrailStation {
     this.touch();
     if (this.stop !== a.stop) return;
     if (BERRIES[a.stop]!.sweet === a.sweet) {
-      this.ctx.sound('chime', a.stop);
+      this.snd('chime', a.stop);
       this.stop++;
       const s = TASTE_SPOTS.tour[Math.min(2, this.stop)]!;
       this.target.set(s.x + 0.9, 0, s.z - 0.5);
@@ -987,7 +987,7 @@ export class RangerTour extends TrailStation {
       this.drawSign();
     } else {
       a.shake = 0.0001;
-      this.ctx.sound('drop');
+      this.snd('drop');
     }
   }
 

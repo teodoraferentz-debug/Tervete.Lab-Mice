@@ -212,7 +212,7 @@ export class AustinaProps extends BaseProps {
       accent: TEAL,
       onPress: () => {
         this.grumble = 0.0001;
-        this.ctx.sound('thump');
+        this.ctx.sound('thump', 0, this.group.localToWorld(GIANT_AT.clone().add(new Vector3(0, 1.5, 0))));
       },
     });
   }
@@ -312,10 +312,10 @@ export class AustinaProps extends BaseProps {
   // ── playing ────────────────────────────────────────────────────────────────
 
   private strike(family: Family, sound: SoundKind, index: number, target: Mesh, color: string): void {
-    this.ctx.sound(sound, index);
+    const at = target.getWorldPosition(new Vector3());
+    this.ctx.sound(sound, index, at); // heard from the instrument itself
     this.anyPlay = true;
     this.used.add(family);
-    const at = target.getWorldPosition(new Vector3());
     if (family === 'drums') this.drums[index]!.hit = 0.0001;
     else if (family === 'xylophone') this.bars[index]!.hit = 0.0001;
     else {
@@ -342,8 +342,9 @@ export class AustinaProps extends BaseProps {
     const p = this.posts[i]!;
     p.call = 0.0001;
     this.heard.add(p.spec.kind);
-    this.ctx.sound(p.spec.sound);
-    this.ripple(p.figure.getWorldPosition(new Vector3()).add(new Vector3(0, 0.2, 0)), 0.6, p.spec.color);
+    const at = p.figure.getWorldPosition(new Vector3());
+    this.ctx.sound(p.spec.sound, 0, at.clone().add(new Vector3(0, 0.3, 0)));
+    this.ripple(at.add(new Vector3(0, 0.2, 0)), 0.6, p.spec.color);
     p.item.hint = false;
   }
 
@@ -529,8 +530,9 @@ export class AustinaProps extends BaseProps {
   private celebrate(): void {
     this.danced = true;
     this.ripple(GIANT_AT.clone().add(new Vector3(0, 0.05, 0.4)), 2.6, TEAL);
-    this.ctx.sound('thump');
-    [0, 2, 4, 6].forEach((n, i) => setTimeout(() => this.ctx.sound('tubebell', n), 200 + i * 260));
+    const there = this.group.localToWorld(GIANT_AT.clone().add(new Vector3(0, 2, 0)));
+    this.ctx.sound('thump', 0, there);
+    [0, 2, 4, 6].forEach((n, i) => setTimeout(() => this.ctx.sound('tubebell', n, there), 200 + i * 260));
   }
 
   get completed(): boolean {

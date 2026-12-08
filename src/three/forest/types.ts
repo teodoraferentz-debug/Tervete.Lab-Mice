@@ -1,4 +1,4 @@
-import type { Group, Texture } from 'three';
+import type { Group, Texture, Vector3 } from 'three';
 import type { CueKind } from '../../content/guardians';
 import type { Interactable } from './interaction';
 import type { InteractionManager } from './interaction';
@@ -13,7 +13,8 @@ export interface SceneCtx {
   glow: Texture;
   beam: Texture;
   interaction: InteractionManager;
-  sound: (kind: SoundKind, index?: number) => void;
+  /** `at` (world metres) makes the sound come from that place; without it, it is heard equally everywhere. */
+  sound: (kind: SoundKind, index?: number, at?: Vector3) => void;
   /**
    * A character starts a line: the app plays its voice clip (or a placeholder babble) and returns how many
    * seconds it lasts, so the character can move its mouth for that long. Empty text stops the voice.

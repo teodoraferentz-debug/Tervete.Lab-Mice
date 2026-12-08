@@ -27,7 +27,7 @@ import { bakeStatic } from '../bake';
 import { canvasTexture } from '../procedural';
 import { coneGeometry, glowSprite, matte, mesh, planks } from '../propKit';
 import { facingPath, GATE_PATH, HIDDEN_ANIMALS, SIDE_STATIONS, type Spot } from '../trails';
-import type { Cues, PropSet, SceneCtx } from '../types';
+import type { Cues, PropSet, SceneCtx, SoundKind } from '../types';
 import { BaseProps } from './base';
 import { buildStationSign, buildTrail } from './hearingKit';
 
@@ -333,11 +333,16 @@ export abstract class TrailStation extends BaseProps {
     this.group.add(this.beacon);
   }
 
+  /** A sound that comes from this station (about a metre above its centre), so it is heard from where it is. */
+  protected snd(kind: SoundKind, index?: number): void {
+    this.ctx.sound(kind, index, this.root.getWorldPosition(new Vector3()).add(new Vector3(0, 1, 0)));
+  }
+
   protected finish(): void {
     if (this.finished) return;
     this.finished = true;
-    this.ctx.sound('chime', 3);
-    setTimeout(() => this.ctx.sound('chime', 5), 260);
+    this.snd('chime', 3);
+    setTimeout(() => this.snd('chime', 5), 260);
   }
 
   get completed(): boolean {
@@ -493,11 +498,11 @@ export class BugHotel extends TrailStation {
         enabled: () => this.found === BUGS.length && !this.finished,
         onPress: () => {
           if (n === BUGS.length) {
-            this.ctx.sound('chime', i);
+            this.snd('chime', i);
             this.finish();
           } else {
             rec.shake = 0.0001;
-            this.ctx.sound('drop');
+            this.snd('drop');
           }
         },
       });
@@ -523,7 +528,7 @@ export class BugHotel extends TrailStation {
     b.found = true;
     b.pop = 0.0001;
     this.found++;
-    this.ctx.sound('pick');
+    this.snd('pick');
     this.puff.start();
     for (const a of this.answers) a.mesh.visible = this.found === BUGS.length;
     this.drawCounter();
@@ -677,7 +682,7 @@ export class SpotAnimals extends TrailStation {
     a.found = true;
     a.pop = 0.0001;
     this.count++;
-    this.ctx.sound(i === 1 ? 'chirp' : 'snuffle');
+    this.snd(i === 1 ? 'chirp' : 'snuffle');
     this.drawSign();
     if (this.count === HIDDEN.length) this.finish();
   }
@@ -891,7 +896,7 @@ export class MatchStation extends TrailStation {
     if (s.solved) return;
     this.selected = i;
     s.open = Math.max(s.open, 0.0001);
-    this.ctx.sound(this.cfg.kind === 'logs' ? 'basket' : 'rustle');
+    this.snd(this.cfg.kind === 'logs' ? 'basket' : 'rustle');
     this.puffs[i]?.start();
     this.drawClue();
   }
@@ -901,7 +906,7 @@ export class MatchStation extends TrailStation {
     const card = this.cardMeshes[j]!;
     if (this.selected < 0) {
       card.shake = 0.0001;
-      this.ctx.sound('tick');
+      this.snd('tick');
       return;
     }
     const s = this.subjects[this.selected]!;
@@ -910,12 +915,12 @@ export class MatchStation extends TrailStation {
       s.open = 1;
       this.solvedCount++;
       s.reveal.visible = true;
-      this.ctx.sound('chime', j);
+      this.snd('chime', j);
       this.selected = -1;
       if (this.solvedCount === this.cfg.subjects.length) this.finish();
     } else {
       card.shake = 0.0001;
-      this.ctx.sound('drop');
+      this.snd('drop');
     }
     this.drawClue();
   }
@@ -1019,7 +1024,7 @@ export class RubStation extends TrailStation {
         onGrab: () => {
           this.touch();
           rec.held = null;
-          this.ctx.sound('pick');
+          this.snd('pick');
         },
         onHeld: (world) => this.rubbing(i, world),
         onRelease: () => {
@@ -1052,11 +1057,11 @@ export class RubStation extends TrailStation {
       const speed = d / dt;
       if (speed > 0.45 && d < 0.5) {
         t.rub += d;
-        if (Math.floor(t.rub * 6) % 3 === 0) this.ctx.sound('rustle');
+        if (Math.floor(t.rub * 6) % 3 === 0) this.snd('rustle');
         if (t.rub >= 1.5) {
           t.done = true;
           this.lastNote = `${RUBS[i]!.name}: ${RUBS[i]!.note}`;
-          this.ctx.sound('chime', i + 1);
+          this.snd('chime', i + 1);
           t.puff.start();
           if (this.trees.every((x) => x.done)) this.finish();
           this.drawSign();
@@ -1169,7 +1174,7 @@ export class ShelterStation extends TrailStation {
       enabled: () => (kind === 'branch' || this.branchesDone()) && rec.placed < 0,
       onGrab: () => {
         this.touch();
-        this.ctx.sound('pick');
+        this.snd('pick');
       },
       onRelease: (world) => this.drop(rec, world),
     });
@@ -1195,7 +1200,7 @@ export class ShelterStation extends TrailStation {
       }
     });
     if (best < 0) {
-      this.ctx.sound('drop');
+      this.snd('drop');
       return false;
     }
     const s = this.slots[best]!;
@@ -1205,7 +1210,7 @@ export class ShelterStation extends TrailStation {
     p.holder.position.copy(s.pos);
     p.holder.rotation.set(s.rot, 0, 0);
     this.placed++;
-    this.ctx.sound('knock');
+    this.snd('knock');
     if (this.branchesDone()) for (const sl of this.slots) if (sl.kind === 'moss' && !sl.filled) sl.ghost.visible = true;
     this.drawSign();
     if (this.placed === BRANCHES + MOSSES) this.finish();

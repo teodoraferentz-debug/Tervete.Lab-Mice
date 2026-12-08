@@ -40,6 +40,32 @@ import { cloneModel, loadMap, loadModel, loadSky } from './loaders';
 
 /** The mist at the horizon, matched to the skybox so the ground melts into the photographed forest. */
 export const MIST = '#8f958f';
+
+/** The light and mist of a place: each trail has its own, and the clearing eases from one to the next. */
+export interface Mood {
+  sun: string;
+  sunIntensity: number;
+  hemiSky: string;
+  hemiGround: string;
+  hemiIntensity: number;
+  fog: string;
+  fogDensity: number;
+}
+
+const MOOD_DEFAULT: Mood = { sun: '#ffe2b0', sunIntensity: 2.1, hemiSky: '#dfe8e6', hemiGround: '#4c5a3a', hemiIntensity: 1.1, fog: MIST, fogDensity: 0.03 };
+
+/**
+ * Light by trail, kept close to each other so it is one forest: Sight is a warm morning, Hearing clear and cool, Taste
+ * a late golden afternoon in the village, Smell a soft lilac mist, Touch earthy amber. Keys are the guardian ids.
+ */
+export const MOODS: Record<string, Mood> = {
+  default: MOOD_DEFAULT,
+  skats: { sun: '#ffe0a0', sunIntensity: 2.4, hemiSky: '#e8efe0', hemiGround: '#5a6a3a', hemiIntensity: 1.15, fog: '#b3b39c', fogDensity: 0.028 },
+  austina: { sun: '#eaf2ea', sunIntensity: 2.0, hemiSky: '#d6e6ea', hemiGround: '#40604a', hemiIntensity: 1.2, fog: '#9fb3b3', fogDensity: 0.03 },
+  odzina: { sun: '#ffd29a', sunIntensity: 2.3, hemiSky: '#f0e6d8', hemiGround: '#5a5a3a', hemiIntensity: 1.1, fog: '#b9aa94', fogDensity: 0.026 },
+  deguntins: { sun: '#f0e4ff', sunIntensity: 1.9, hemiSky: '#e2dcee', hemiGround: '#4a5a46', hemiIntensity: 1.15, fog: '#a9a2b4', fogDensity: 0.034 },
+  plaukstina: { sun: '#ffd6a6', sunIntensity: 2.1, hemiSky: '#e6e0d2', hemiGround: '#5a4a30', hemiIntensity: 1.1, fog: '#aa9e8a', fogDensity: 0.03 },
+};
 /** The forest you can walk in is a good 55 m across; the floor goes much further, into the mist. */
 const GROUND_RADIUS = 240;
 const GROUND_REPEAT = 58 * (GROUND_RADIUS / 46);
@@ -105,6 +131,9 @@ export class ForestEnvironment {
   private townOn = false;
   private dressed = false;
   private faunaWanted = true;
+  private scene: Scene | null = null;
+  private moodGoal: Mood = MOOD_DEFAULT;
+  private readonly moodNow = { sun: new Color(MOOD_DEFAULT.sun), sunIntensity: MOOD_DEFAULT.sunIntensity, hemiSky: new Color(MOOD_DEFAULT.hemiSky), hemiGround: new Color(MOOD_DEFAULT.hemiGround), hemiIntensity: MOOD_DEFAULT.hemiIntensity, fog: new Color(MOOD_DEFAULT.fog), fogDensity: MOOD_DEFAULT.fogDensity };
   private scatterMeshes: Array<{ group: Object3D; rank: number }> = [];
   /** Plants, stumps and rocks you can poke (they sway or knock). Grows as the models load. */
   readonly items: Interactable[] = [];
@@ -182,8 +211,9 @@ export class ForestEnvironment {
 
   /** Fog and the skybox are scene-wide, so the Stage asks the environment to apply them. */
   applyTo(scene: Scene): void {
-    scene.fog = new FogExp2(MIST, 0.03);
-    scene.background = new Color(MIST);
+    this.scene = scene;
+    scene.fog = new FogExp2(this.moodNow.fog, this.moodNow.fogDensity);
+    scene.background = new Color(this.moodNow.fog);
   }
 
   /** Loads the sky and the scatter models in the background; the clearing is usable (with fog) meanwhile. */
@@ -204,7 +234,44 @@ export class ForestEnvironment {
   }
 
   /** Swaying of the plants you have poked, the river's flow, the animals. */
+  /** Eases the light and mist to a trail's mood (a guardian id, or 'default' for the map and the finale). */
+  setMood(id: string): void {
+    this.moodGoal = MOODS[id] ?? MOOD_DEFAULT;
+  }
+
+  /** The mood being shown right now (it eases toward the goal). */
+  get mood(): Readonly<typeof this.moodNow> {
+    return this.moodNow;
+  }
+
+  private easeMood(dt: number, instant = false): void {
+    const goal = this.moodGoal;
+    const now = this.moodNow;
+    const k = instant ? 1 : 1 - Math.exp(-dt * 2.2);
+    now.sun.lerp(new Color(goal.sun), k);
+    now.hemiSky.lerp(new Color(goal.hemiSky), k);
+    now.hemiGround.lerp(new Color(goal.hemiGround), k);
+    now.fog.lerp(new Color(goal.fog), k);
+    now.sunIntensity += (goal.sunIntensity - now.sunIntensity) * k;
+    now.hemiIntensity += (goal.hemiIntensity - now.hemiIntensity) * k;
+    now.fogDensity += (goal.fogDensity - now.fogDensity) * k;
+    this.sun.color.copy(now.sun);
+    this.sun.intensity = now.sunIntensity;
+    this.hemi.color.copy(now.hemiSky);
+    this.hemi.groundColor.copy(now.hemiGround);
+    this.hemi.intensity = now.hemiIntensity;
+    const fog = this.scene?.fog;
+    if (fog && 'density' in fog) {
+      fog.color.copy(now.fog);
+      fog.density = now.fogDensity;
+      if (this.scene?.background instanceof Color) this.scene.background.copy(now.fog);
+    }
+    // the sky dome takes a faint tint of the mist so the horizon and the fog agree
+    (this.sky.material as MeshBasicMaterial).color.set('#ffffff').lerp(now.fog, 0.22);
+  }
+
   update(dt: number, time: number, motion: number): void {
+    this.easeMood(dt);
     this.river.update(time, motion);
     this.fauna.update(time, dt, motion);
     const decay = Math.exp(-dt * 2.4);
