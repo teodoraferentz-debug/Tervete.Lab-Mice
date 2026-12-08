@@ -357,9 +357,13 @@ the earlier Touch guardian.
 
 ### Stations along the trails (`props/trailStations.ts`)
 
-Each of the Sight, Smell and Touch trails now has three activities in a line: the table at the start (as before), then two
-stations beside the path. A station is a small self-contained activity with a sign, a beacon that fades when it is done, a
-pulse on the first thing to try, and a rule that only the visitor can finish it. A trail is done when all of them are (the Smell trail has a fourth, the take-home sachet).
+Each of the Sight, Smell and Touch trails has its activities in a line along the path, in this order. The entrance comes
+first and is kept clear: the player starts on the path facing the gateway, with the wooden statue and the welcome sign just
+beyond it. The statue introduces itself and tells what can be done (the second spoken line). The first activity (the
+table, the scent wheel or the touch panel) is not in front of the gate any more: `TrailProps` carries it to
+`SIDE_STATIONS.first` (right of the path, about 6 m on), turned to face the path, with a sign like the other stations. Then
+two stations beside the path. A station is a small self-contained activity with a sign, a beacon that fades when it is done, a
+pulse on the first thing to try, and a rule that only the visitor can finish it. A trail is done when all of them (the first activity too, and on the Smell trail the take-home sachet) are.
 
 | Trail | Station 2 (left, ~10 m) | Station 3 (right, ~16 m) |
 | --- | --- | --- |
@@ -470,3 +474,11 @@ drop it in that folder and add an entry to the registry. The model files carry n
 character is an assumption (see the header of `characters.ts`). Against the first brief, Hearing and Touch swapped
 zones (Hearing: Old Pine Park; Touch: Fairy Tale Forest), as on the newer map. The Taste scene has no mushroom game
 (it teaches never to eat what you find in the forest).
+
+### The screen camera follows the same order
+
+On the screen (and in the presenter's view) the scene of Sight, Smell and Touch opens on the entrance (gateway, statue, sign;
+the statue's mouth moves with its welcome) and, as the activity line starts, the camera walks on to the first activity beside
+the path (`Stage.sceneCamera`). The other scenes keep the table view. Mushrooms, which can be set on the table, follow the
+table to its new place (`overFirstTable` in `ForestScene`). `TrailProps.callout` carries the captions of the first activity
+(the magnifier's reading, the scent wheel's family) to where it now stands.

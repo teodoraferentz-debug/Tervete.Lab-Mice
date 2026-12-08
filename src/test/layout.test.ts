@@ -233,6 +233,22 @@ describe('layout: nothing overlaps', () => {
     }
   });
 
+  it('the entrance is clear: the first activity stands beside the path, past the statue and the sign', () => {
+    for (const id of ['skats', 'deguntins', 'plaukstina']) {
+      const { fps } = solidsOf(id);
+      const bad: string[] = [];
+      for (const f of fps) {
+        if (f.name === 'gateway post' || f.name.includes('monument') || f.name.includes('mushroom')) continue;
+        if (distFootprintToPolyline(f, PATH) < 0.5) bad.push(`on the path: ${fmt(f)}`);
+        if (f.z1 > -3 && f.x0 < 1.3 && f.x1 > -1.3) bad.push(`in front of the gateway: ${fmt(f)}`); // the table is no longer there
+      }
+      expect(bad, `${id}: ${bad.join('\n')}`).toEqual([]);
+      // and the first activity is there, on the right of the path (its sign and its things), not at the start
+      const firstSpot = fps.filter((f) => f.x0 > 1.3 && f.z1 < -4 && f.z0 > -8.5 && f.y1 > 0.5);
+      expect(firstSpot.length, `${id}: the first activity stands beside the path`).toBeGreaterThan(0);
+    }
+  });
+
   it('shrubs and trunks of the clearing keep off every scene, the trail and the stations', () => {
     const env = new ForestEnvironment();
     const shrubs = (env as unknown as { shrubs: InstancedMesh }).shrubs;

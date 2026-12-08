@@ -40,10 +40,12 @@ export const STATIONS = {
 } as const satisfies Record<string, Spot>;
 
 /**
- * The second and third stations of the other trails (Sight, Smell, Touch): the first is at the start. The Smell trail
- * has a fourth, at the end of the path, where families fill their take-home sachet.
+ * The stations of the other trails (Sight, Smell, Touch), beside the path past the entrance: the first is the activity
+ * that used to stand in front of the gateway (it comes first, to the right, just beyond the statue and the sign). The
+ * Smell trail has a fourth, at the end of the path, where families fill their take-home sachet.
  */
 export const SIDE_STATIONS = {
+  first: { x: 3.3, z: -6.2 },
   second: { x: -3.2, z: -9.5 },
   third: { x: 3.2, z: -15.5 },
   fourth: { x: 3.2, z: -21.2 },
@@ -58,9 +60,6 @@ export const PATH: ReadonlyArray<readonly [number, number]> = [
   [0, -19],
   [0, -22.2],
 ];
-
-/** The path as the other trails draw it: from just past the gateway (the table and its props stand before it). */
-export const GATE_PATH: ReadonlyArray<readonly [number, number]> = PATH.slice(1).map(([x, z], i) => (i === 0 ? ([0, -2.4] as const) : ([x, z] as const)));
 
 /** The camouflaged animals of the Sight trail (the third station), in the forest on the right of the path. */
 export const HIDDEN_ANIMALS = {

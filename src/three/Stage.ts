@@ -17,6 +17,9 @@ import type { SceneClock } from '../experience/SceneClock';
 import { fitView, type ViewGoal } from './cameraRig';
 import { initialQuality, QualityGovernor, stepDown, TIERS, type QualityName } from './quality';
 import { TABLE } from './forest/propKit';
+import { MONUMENT, SIDE_STATIONS } from './forest/trails';
+import { cueTimes } from '../experience/timeline';
+import { clamp01, smoothstep } from './util';
 import type { PointerFrame, PointerSource } from './forest/interaction';
 import type { SoundKind } from './forest/types';
 import { MAP_W } from './textures';
@@ -89,6 +92,8 @@ export class Stage implements StageApi {
   private last = 0;
   private time = 0;
   private clock: SceneClock | null = null;
+  /** Sight, Smell and Touch: when the camera leaves the entrance for the first activity (null: it stays on the table). */
+  private trailStart: number | null = null;
   private readonly listeners = new Set<FrameListener>();
   private view: (() => ViewGoal) | null = null;
   private readonly pos = new Vector3(0, 8, 8);
@@ -162,6 +167,7 @@ export class Stage implements StageApi {
 
   showMap(visited: readonly GuardianId[], justActivated: GuardianId | null): void {
     this.clock = null;
+    this.trailStart = null;
     this.playback = null;
     // Coming back from a story scene is a cut, not a swoop through the (previously hidden) map.
     if (this.world.mode === 'attraction') this.snapNext = true;
@@ -174,6 +180,7 @@ export class Stage implements StageApi {
 
   playAttraction(guardian: Guardian, clock: SceneClock): void {
     this.clock = clock;
+    this.trailStart = ['skats', 'deguntins', 'plaukstina'].includes(guardian.id) ? Math.max(0, (cueTimes(guardian.pitchBeats).activity ?? 6) - 0.4) : null;
     this.playback = { guardian, clock, beats: guardian.pitchBeats };
     this.world.playAttraction(guardian, clock);
     // The scene has its own camera (tick()): a slow, gentle drift over the table.
@@ -183,6 +190,7 @@ export class Stage implements StageApi {
 
   playFinale(clock: SceneClock): void {
     this.clock = clock;
+    this.trailStart = null;
     this.playback = { guardian: null, clock, beats: PITCH.finale.beats };
     this.world.playFinale(clock);
     this.applyFov();
@@ -430,9 +438,22 @@ export class Stage implements StageApi {
     const dur = this.clock?.duration ?? 30;
     const progress = this.clock ? this.clock.time / dur : 0;
     const half = Math.tan((SCENE_FOV * Math.PI) / 360);
-    const dist = Math.min(4.6, Math.max(2.7, 2.5 / (half * this.camera.aspect))) * (1 - 0.07 * progress * m);
-    this.camera.position.set(0.2 + Math.sin(this.time * 0.15) * 0.1 * m, 1.8 + Math.sin(this.time * 0.11) * 0.03 * m, TABLE.z - 0.15 + dist);
-    this.camera.lookAt(0.3, 1.02, TABLE.z - 0.1);
+    const fit = half * this.camera.aspect;
+    const dist = Math.min(4.6, Math.max(2.7, 2.5 / fit)) * (1 - 0.07 * progress * m);
+    const drift = Math.sin(this.time * 0.15) * 0.1 * m;
+    const bob = 1.8 + Math.sin(this.time * 0.11) * 0.03 * m;
+    if (this.trailStart === null) {
+      this.camera.position.set(0.2 + drift, bob, TABLE.z - 0.15 + dist);
+      this.camera.lookAt(0.3, 1.02, TABLE.z - 0.1);
+    } else {
+      // Sight, Smell and Touch: the story opens at the entrance (the statue welcomes you), then the camera walks on
+      // to the first activity beside the path, which it faces from the path
+      const k = smoothstep(clamp01((this.clock!.time - this.trailStart) / 1.8));
+      const first = SIDE_STATIONS.first;
+      const wide = Math.min(8, Math.max(4.2, 3.6 / fit));
+      this.camera.position.set(0.2 + drift + (first.x - dist - 0.2 - drift) * k, bob, (MONUMENT.statue.z - 0.15 + wide) + (first.z + 0.5 - (MONUMENT.statue.z - 0.15 + wide)) * k);
+      this.camera.lookAt(0.2 + (first.x - 0.2) * k, 1.25 + (1.02 - 1.25) * k, MONUMENT.statue.z + (first.z + 0.55 - MONUMENT.statue.z) * k);
+    }
     this.pos.copy(this.camera.position);
   }
 

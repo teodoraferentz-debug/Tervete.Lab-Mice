@@ -6,6 +6,7 @@ import { Monument } from './Monument';
 import { mulberry32 } from '../util';
 import type { PointerFrame } from './interaction';
 import { HoverLabel, TABLE } from './propKit';
+import { facingPath, SIDE_STATIONS } from './trails';
 import { AustinaProps } from './props/austina';
 import { DeguntinsProps } from './props/deguntins';
 import { OdzinaProps } from './props/odzina';
@@ -33,6 +34,16 @@ function propsFor(guardian: Guardian, ctx: SceneCtx): PropSet {
   }
 }
 
+/** Is a point over the table of the first activity (it stands beside the path, turned to face it)? */
+function overFirstTable(p: { x: number; y: number; z: number }): boolean {
+  const yaw = facingPath(SIDE_STATIONS.first.x);
+  const dx = p.x - SIDE_STATIONS.first.x;
+  const dz = p.z - SIDE_STATIONS.first.z;
+  const x = dx * Math.cos(yaw) - dz * Math.sin(yaw); // into the table's own frame
+  const z = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+  return Math.abs(x) < TABLE.width / 2 && Math.abs(z) < TABLE.depth / 2 && p.y > 0.5;
+}
+
 /** Things a prop set may float a caption for (the magnifier's reading, for instance). */
 interface Callout {
   callout?: () => { text: string; at: Vector3 } | null;
@@ -43,7 +54,8 @@ interface Callout {
  * statue, drifting pollen, and the pointer interactions registered with the shared InteractionManager.
  * The story still follows the SceneClock (cues); this only adds what can be touched.
  *
- * Coordinates: metres, the player's feet at the origin facing -Z, the table 1.15 m ahead.
+ * Coordinates: metres, the player's feet at the origin facing -Z, the gateway 2 m ahead and the statue just beyond it; the
+ * first activity (the table) stands beside the path a little further on.
  */
 export class ForestScene {
   readonly group = new Group();
@@ -69,7 +81,7 @@ export class ForestScene {
     // Mushrooms to pick on the forest floor, and the basket to collect them in. Not in the Taste scene (it teaches
     // never to eat what you find in the forest, so no foraging game there), nor in the Hearing scene, where the
     // instruments stand on that patch of floor.
-    this.patch = guardian.sense === 'taste' || guardian.sense === 'hearing' ? null : new MushroomPatch(ctx, TABLE.top, (p) => Math.abs(p.x - TABLE.x) < TABLE.width / 2 && Math.abs(p.z - TABLE.z) < TABLE.depth / 2 && p.y > 0.5);
+    this.patch = guardian.sense === 'taste' || guardian.sense === 'hearing' ? null : new MushroomPatch(ctx, TABLE.top, overFirstTable);
     if (this.patch) this.group.add(this.patch.group);
 
     const geo = new BufferGeometry();

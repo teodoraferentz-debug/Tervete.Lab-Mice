@@ -28,8 +28,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Interactable } from '../interaction';
 import { bakeStatic } from '../bake';
 import { canvasTexture } from '../procedural';
-import { coneGeometry, glowSprite, matte, mesh, planks } from '../propKit';
-import { facingPath, GATE_PATH, HIDDEN_ANIMALS, SIDE_STATIONS, type Spot } from '../trails';
+import { coneGeometry, glowSprite, matte, mesh, planks, TABLE } from '../propKit';
+import { facingPath, HIDDEN_ANIMALS, PATH, SIDE_STATIONS, type Spot } from '../trails';
 import type { Cues, PropSet, SceneCtx, SoundKind } from '../types';
 import { BaseProps } from './base';
 import { buildStationSign, buildTrail } from './hearingKit';
@@ -1560,21 +1560,39 @@ export class SachetStation extends TrailStation {
 
 // ── the trail: a scene's own props plus its stations ────────────────────────
 
-/** A scene's first activity (its table) plus the stations further along the path: done when all of them are. */
+/**
+ * A scene's first activity (it is built around a table, or a stand, in front of the player) plus the stations further along
+ * the path: done when all of them are. The entrance stays clear for the statue, the sign and the gateway: the first
+ * activity is moved to its own spot beside the path, with a sign like every other station, and faces the path.
+ */
 export class TrailProps implements PropSet {
   readonly group = new Group();
   readonly gateway: { group: Object3D } | undefined;
+  /** Where the first activity stands: its frame (the table's centre is the origin, the player stands on +Z). */
+  private readonly frame = new Group();
 
   constructor(
     readonly base: PropSet,
     private readonly stations: PropSet[],
     accent: string,
+    first: { title: string; sub: string },
   ) {
     this.gateway = (base as unknown as { gateway?: { group: Object3D } }).gateway;
     this.group.userData.split = true;
+    this.frame.userData.split = true;
     base.group.userData.split = true;
-    this.group.add(base.group);
-    this.group.add(buildTrail(GATE_PATH, accent));
+    // the base was built in front of the player, with the table at (TABLE.x, TABLE.z): carry that spot to the station
+    base.group.position.set(-TABLE.x, 0, -TABLE.z);
+    this.frame.position.set(SIDE_STATIONS.first.x, 0, SIDE_STATIONS.first.z);
+    this.frame.rotation.y = facingPath(SIDE_STATIONS.first.x);
+    this.frame.add(base.group);
+    const sign = buildStationSign(first.title, first.sub, accent);
+    sign.position.set(1.5, 0, 1.6);
+    sign.rotation.y = -0.2;
+    this.frame.add(sign);
+    if (this.gateway) this.group.add(this.gateway.group); // the gateway stays at the entrance
+    this.group.add(this.frame);
+    this.group.add(buildTrail(PATH, accent));
     for (const s of stations) this.group.add(s.group);
   }
 
@@ -1584,6 +1602,15 @@ export class TrailProps implements PropSet {
 
   get completed(): boolean {
     return this.base.completed && this.stations.every((s) => s.completed);
+  }
+
+  /** What the first activity floats as a caption (the magnifier's reading, the scent wheel's family), in scene metres. */
+  callout(): { text: string; at: Vector3 } | null {
+    const c = (this.base as unknown as { callout?: () => { text: string; at: Vector3 } | null }).callout?.();
+    if (!c) return null;
+    this.base.group.updateMatrix();
+    this.frame.updateMatrix();
+    return { text: c.text, at: c.at.clone().applyMatrix4(this.base.group.matrix).applyMatrix4(this.frame.matrix) };
   }
 
   update(t: number, cues: Cues, time: number, motion: number): void {
@@ -1606,11 +1633,11 @@ export class TrailProps implements PropSet {
 export function withTrail(id: string, base: PropSet, ctx: SceneCtx): PropSet {
   switch (id) {
     case 'skats':
-      return new TrailProps(base, [new BugHotel(ctx, SIDE_STATIONS.second), new SpotAnimals(ctx, SIDE_STATIONS.third)], '#d8a22c');
+      return new TrailProps(base, [new BugHotel(ctx, SIDE_STATIONS.second), new SpotAnimals(ctx, SIDE_STATIONS.third)], '#d8a22c', { title: 'Detective table', sub: 'Look closely' });
     case 'deguntins':
-      return new TrailProps(base, [new MatchStation(ctx, SIDE_STATIONS.second, SNIFF_LOGS), new RubStation(ctx, SIDE_STATIONS.third), new SachetStation(ctx, SIDE_STATIONS.fourth)], '#a67bc9');
+      return new TrailProps(base, [new MatchStation(ctx, SIDE_STATIONS.second, SNIFF_LOGS), new RubStation(ctx, SIDE_STATIONS.third), new SachetStation(ctx, SIDE_STATIONS.fourth)], '#a67bc9', { title: 'Scent wheel', sub: 'Spin it and breathe in' });
     case 'plaukstina':
-      return new TrailProps(base, [new MatchStation(ctx, SIDE_STATIONS.second, MYSTERY_BOX), new ShelterStation(ctx, SIDE_STATIONS.third)], '#c98f5a');
+      return new TrailProps(base, [new MatchStation(ctx, SIDE_STATIONS.second, MYSTERY_BOX), new ShelterStation(ctx, SIDE_STATIONS.third)], '#c98f5a', { title: 'Touch panel', sub: 'Open the hatches and feel' });
     default:
       return base;
   }

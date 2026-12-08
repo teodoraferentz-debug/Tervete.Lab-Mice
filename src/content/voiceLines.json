@@ -42,8 +42,8 @@
     {
       "file": "skats-2",
       "who": "annele",
-      "text": "Press a leaf into the dough at the table, then follow the trail: count the bugs at the bug hotel and spot the animals hiding in the forest.",
-      "say": "Press a leaf into the dough at the table, then follow the trail: count the bugs at the bug hotel and spot the animals hiding in the forest."
+      "text": "Follow the trail beside me: press a leaf into dough at the first table, count the bugs at the bug hotel, and spot the hiding animals.",
+      "say": "Follow the trail beside me: press a leaf into dough at the first table, count the bugs at the bug hotel, and spot the hiding animals."
     },
     {
       "file": "skats-3",
@@ -138,8 +138,8 @@
     {
       "file": "deguntins-2",
       "who": "forest-mother",
-      "text": "Spin the wheel and breathe in slowly. Then follow the trail: sniff the log boxes, and rub the bark and the needles.",
-      "say": "Spin the wheel and breathe in slowly. Then follow the trail: sniff the log boxes, and rub the bark and the needles."
+      "text": "Follow the trail beside me: spin the scent wheel, sniff the log boxes, rub the bark, and fill a sachet to take home.",
+      "say": "Follow the trail beside me: spin the scent wheel, sniff the log boxes, rub the bark, and fill a sachet to take home."
     },
     {
       "file": "deguntins-3",
@@ -168,8 +168,8 @@
     {
       "file": "plaukstina-2",
       "who": "forest-king",
-      "text": "Open the hatches and feel each material. Then follow the trail: reach into the mystery box, and build a shelter.",
-      "say": "Open the hatches and feel each material. Then follow the trail: reach into the mystery box, and build a shelter."
+      "text": "Follow the trail beside me: open the hatches and feel each material, reach into the mystery box, and build a shelter.",
+      "say": "Follow the trail beside me: open the hatches and feel each material, reach into the mystery box, and build a shelter."
     },
     {
       "file": "plaukstina-3",

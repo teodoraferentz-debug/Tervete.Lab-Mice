@@ -114,7 +114,7 @@ export const GUARDIANS: readonly Guardian[] = [
     durationSec: 32.2,
     pitchBeats: [
       { at: 0.0, speaker: 'mascot', cue: 'enter', who: 'annele', audio: 'skats-1', text: "Hello! I'm Annele, and today you are a forest detective. Look closely: the forest hides little details everywhere." },
-      { at: 7.4, speaker: 'mascot', cue: 'activity', who: 'annele', audio: 'skats-2', text: "Press a leaf into the dough at the table, then follow the trail: count the bugs at the bug hotel and spot the animals hiding in the forest." },
+      { at: 7.4, speaker: 'mascot', cue: 'activity', who: 'annele', audio: 'skats-2', text: "Follow the trail beside me: press a leaf into dough at the first table, count the bugs at the bug hotel, and spot the hiding animals." },
       { at: 15.4, speaker: 'narrator', who: 'narrator', audio: 'skats-3', text: "At the Hornet Garden, children look closely at leaves, count insects and spot animals in the forest…" },
       { at: 21.6, speaker: 'narrator', cue: 'moment', who: 'narrator', audio: 'skats-4', text: "…then make an ornament from salted dough and thread." },
       { at: 24.7, speaker: 'mascot', who: 'annele', audio: 'skats-5', text: "Shapes, colours, patterns: you noticed them all! Well done, detective." },
@@ -199,7 +199,7 @@ export const GUARDIANS: readonly Guardian[] = [
     durationSec: 29.4,
     pitchBeats: [
       { at: 0.0, speaker: 'mascot', cue: 'enter', who: 'forest-mother', audio: 'deguntins-1', text: "Welcome, little explorer. I am the Forest Mother, and I care for every scent in the woods." },
-      { at: 5.7, speaker: 'mascot', cue: 'activity', who: 'forest-mother', audio: 'deguntins-2', text: "Spin the wheel and breathe in slowly. Then follow the trail: sniff the log boxes, and rub the bark and the needles." },
+      { at: 5.7, speaker: 'mascot', cue: 'activity', who: 'forest-mother', audio: 'deguntins-2', text: "Follow the trail beside me: spin the scent wheel, sniff the log boxes, rub the bark, and fill a sachet to take home." },
       { at: 13.4, speaker: 'narrator', who: 'narrator', audio: 'deguntins-3', text: "At the scent wheel, children identify the smells of plants, trees and natural materials." },
       { at: 19.0, speaker: 'narrator', cue: 'moment', who: 'narrator', audio: 'deguntins-4', text: "Slow, careful sniffs reveal the forest's natural aromas." },
       { at: 22.9, speaker: 'mascot', who: 'forest-mother', audio: 'deguntins-5', text: "Close your eyes, sniff slowly… what do you smell?" },
@@ -230,7 +230,7 @@ export const GUARDIANS: readonly Guardian[] = [
     durationSec: 30.3,
     pitchBeats: [
       { at: 0.0, speaker: 'mascot', cue: 'enter', who: 'forest-king', audio: 'plaukstina-1', text: "Welcome, little one. I am the Forest King, and I will show you how to touch and feel the forest." },
-      { at: 6.3, speaker: 'mascot', cue: 'activity', who: 'forest-king', audio: 'plaukstina-2', text: "Open the hatches and feel each material. Then follow the trail: reach into the mystery box, and build a shelter." },
+      { at: 6.3, speaker: 'mascot', cue: 'activity', who: 'forest-king', audio: 'plaukstina-2', text: "Follow the trail beside me: open the hatches and feel each material, reach into the mystery box, and build a shelter." },
       { at: 13.9, speaker: 'narrator', who: 'narrator', audio: 'plaukstina-3', text: "In the Fairy Tale Forest, children find hidden objects on a touch panel…" },
       { at: 18.5, speaker: 'narrator', cue: 'moment', who: 'narrator', audio: 'plaukstina-4', text: "…and walk a sensory trail of bark, cones, moss, sand and wood." },
       { at: 22.5, speaker: 'mascot', who: 'forest-king', audio: 'plaukstina-5', text: "Every texture tells a story. Which one is your favourite?" },

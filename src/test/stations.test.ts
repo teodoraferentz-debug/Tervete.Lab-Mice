@@ -7,6 +7,7 @@ import { InteractionManager, type Interactable } from '../three/forest/interacti
 import { BugHotel, MatchStation, MYSTERY_BOX, RubStation, SachetStation, ShelterStation, SNIFF_LOGS, SpotAnimals, TrailProps } from '../three/forest/props/trailStations';
 import { FireBread, FlavourBoard, KitchenBalls, MushroomKitchen, RangerTour, TASTE_SPOTS, TasteProps } from '../three/forest/props/tasteStations';
 import { OdzinaProps } from '../three/forest/props/odzina';
+import { DeguntinsProps } from '../three/forest/props/deguntins';
 import { SIDE_STATIONS } from '../three/forest/trails';
 import type { SceneCtx } from '../three/forest/types';
 
@@ -103,6 +104,23 @@ describe('trail stations: each is done only when the visitor does it', () => {
     for (const id of ['rub-0', 'rub-1', 'rub-2']) rub(id, 1.4);
     expect(s.completed).toBe(true);
     spy.mockRestore();
+  });
+
+  it('the first activity is carried beside the path (turned to face it) and its caption goes with it', () => {
+    const base = new DeguntinsProps(make());
+    (base as unknown as { callout: () => { text: string; at: Vector3 } }).callout = () => ({ text: 'Moss', at: new Vector3(0, 1.4, -1.3) });
+    const trail = new TrailProps(base, [], '#a67bc9', { title: 'Scent wheel', sub: 'Spin it' });
+    trail.group.updateMatrixWorld(true);
+    const wheel = trail.items.find((i) => i.id === 'wheel')!.object.getWorldPosition(new Vector3());
+    expect(wheel.x).toBeGreaterThan(2); // right of the path, not in front of the gateway
+    expect(wheel.z).toBeLessThan(-5);
+    const call = trail.callout()!;
+    expect(call.text).toBe('Moss');
+    expect(call.at.distanceTo(wheel)).toBeLessThan(1.5); // the label floats over the wheel
+    // the gateway stays at the entrance
+    const gate = (trail.gateway as { group: { getWorldPosition: (v: Vector3) => Vector3 } }).group.getWorldPosition(new Vector3());
+    expect(Math.abs(gate.x)).toBeLessThan(0.1);
+    expect(gate.z).toBeGreaterThan(-3);
   });
 
   it('Take-home sachet: five pinches into the pouch, then the stamp; only then is it done', () => {
