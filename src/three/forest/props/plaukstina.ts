@@ -35,7 +35,7 @@ const HATCHES: Array<{ kind: Swatch; name: string; feel: string; x: number; y: n
 ];
 
 /**
- * Sikstulis · Fairy Tale Forest: a touch panel with five hidden objects behind wooden hatches (bark, cones,
+ * Forest King · Touch (Fairy Tale Forest): a touch panel with five hidden objects behind wooden hatches (bark, cones,
  * moss, sand, wood). Open them by pointing; when all five have been felt, a hand-print blooms on the panel
  * and the five textures light up in turn. At the moment the sensory trail appears on the ground below.
  */

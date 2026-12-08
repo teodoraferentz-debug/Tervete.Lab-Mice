@@ -138,16 +138,13 @@ preferă). Mascotele celorlalți patru gardieni folosesc deocamdată mascota pri
 - **Interfața din headset** (`VrRig`): HTML-ul paginii nu se vede în headset, deci subtitrările, mesajul
   „Presenter", nota de siguranță, etichetele zonelor și meniul sunt desenate în 3D (`CanvasPanel`). Raza
   controllerului (Raycaster) alege zone și butoane. Nu mișcă camera niciodată (ar da rău de mișcare).
-- **Machetă și teatru (descriere veche: harta e acum o machetă de ≈1,9 m și scenele sunt trasee la scara omului, vezi secțiunile engleze de mai jos):** harta e o machetă de 2,4 m pe un piedestal, centrată pe nucleul parcului. Scenele
-  sunt un teatru de ≈2,4 × 1,35 m; privitorul stă mai aproape decât în versiunea pe ecran, ca scena să umple
-  câmpul vizual larg și straturile să se separe stereoscopic. Backdrop-ul înconjoară privitorul.
+- **Machetă și trasee:** harta e o machetă de ≈1,9 m pe un piedestal, centrată pe nucleul parcului, iar scenele sunt trasee la scara omului (vezi secțiunile engleze de mai jos).
 - **Ancorare:** runtime-urile pun originea spațiului „local" fie la cap, fie la podea, așa că tot conținutul
   se ancorează la poziția și direcția capului, citite după câteva cadre.
-- **Quest 1 (Snapdragon 835, 2019):** calitate `low` forțată, rezoluție 0,8×, foveation maxim, build `es2020`
-  (browserul Quest 1 nu se mai actualizează). Fără WebXR AR/mod mixt pe Quest 1.
+- **Quest 2:** profilul de calitate, guvernatorul de cadre, confortul și lecția de început sunt descrise în secțiunea engleză „Meta Quest 2”.
 - **Testat:** pe un Quest 2 **emulat** (IWER, Meta) în Chromium: sesiune, buclă de randare, ancorare, raza
-  și trigger pe o zonă, butonul A, încheierea sesiunii. **Netestat pe un headset real**: fluiditate pe
-  Quest 1, confort, lizibilitatea textului, versiunea reală de browser.
+  și trigger pe o zonă, butoanele, încheierea sesiunii. **Netestat pe un headset real**: fluiditate,
+  confort, lizibilitatea textului, versiunea reală de browser.
 
 ## Harta (poartă și progres)
 
@@ -259,8 +256,8 @@ What each scene lets you do (all drawn from the brief's physical activities, not
 | Annele | pick up leaves, cones, seeds; the magnifier reads shape / colour / pattern; press a leaf into the salted dough; the ornament rises and glows |
 | Sprīdītis & Lutausis | a music clearing: hit three drums, the rainbow xylophone and a tower of seven tubular bells; each sound flies as a note to a wooden giant who wakes and dances. Behind the gateway, four carved posts (Vilks, Lūsis, Lācis, Stirna) call like a wolf, lynx, bear and roe deer when pointed at. Done when the giant has danced and all four animals have been heard |
 | Rūķi | thread orange slices, berries and nuts onto the string; the necklace lifts and glows (tasting is never shown) |
-| Forest Mother & Forest King | spin the scent wheel; ribbons of the chosen family spiral up |
-| Sikstulis | open the five hatches (bark, cones, moss, sand, wood); a hand-print blooms; the sensory trail appears |
+| Forest Mother | spin the scent wheel; ribbons of the chosen family spiral up |
+| Forest King | open the five hatches (bark, cones, moss, sand, wood); a hand-print blooms; the sensory trail appears |
 
 In AR the same scene stands as a miniature on the printed map (look only; pointing is for Magic Mode and VR).
 
@@ -319,14 +316,13 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
   waiting, the caption shows a hint ("do the activity to continue" in the headset prompt and under the stage).
   Covered by `src/test/forest.test.ts` (nothing completes unattended; five hatches complete Touch).
 
-### Hearing: the sound trail (`props/austina.ts`, `hearingKit.ts`, `hearingLayout.ts`)
+### Hearing: the sound trail (`props/austina.ts`, `hearingKit.ts`)
 
 Built from the team's reference photos (a music park, a bell tower, carved animal sound-posts), laid out like stops along a
-real trail rather than in one spot: a loop of packed earth with teal way-marking stakes runs around the start, and the
-stations stand 4–5 m from you on all sides (positions in `hearingLayout.ts`): the rainbow xylophone behind you on the
-left, three drums ahead-left, the tower of seven tubular bells ahead-right, and four carved animals (Vilks, Lūsis, Lācis,
-Stirna) in an arc around a listening spot behind-right. The giant sleeps across the river, ~9 m ahead. Turn to find the next
-station (a glowing beacon and a pulse mark each one you have not played yet), then walk or teleport to it.
+real trail rather than in one spot: the stations stand in a line along the path (positions in `trails.ts`): the rainbow
+xylophone, three drums, the tower of seven tubular bells, then an avenue of four carved animals (Vilks, Lūsis, Lācis,
+Stirna), and the giant sleeps on the far bank of the river. A glowing beacon and a pulse mark each station you have not
+played yet; walk or teleport to the next one.
 Every hit spawns a ♪ that flies across to the giant and wakes him a little more (more for a different instrument than the
 last hit); the meter decays slowly, so steady, varied playing wins. Done when he has danced and all four animals have been
 heard. The animal calls, drums and bells are synthesised in `AudioEngine` (no audio files, nothing to license); they are
@@ -355,8 +351,8 @@ the path). The river bends close on the left of the start and crosses the path ~
 far bank, 32 m away, and every note you play flies the whole way to him. At the start of each trail stand the guardian's
 wooden statue (the Blender model re-dressed as painted, faceted wood on a painted stump with the name) and a welcome sign
 with the guardian's own words from the team's artwork. Pointing at the statue makes it say hello. One character per trail:
-Annele (Sight), Sprīdītis (Hearing), the Rūķis (Taste), the Forest Mother (Smell) and the Forest King (Touch), which replaces
-Sikstulis.
+Annele (Sight), Sprīdītis (Hearing), the Rūķis (Taste), the Forest Mother (Smell) and the Forest King (Touch), which replaced
+the earlier Touch guardian.
 
 ### Stations along the trails (`props/trailStations.ts`)
 
@@ -432,7 +428,7 @@ lines) and `vrRig.test.ts` (opens once, skip, replay, menu step); looked at in t
 ### Layout test (`src/test/layout.test.ts`)
 
 Nothing may overlap. The test builds each of the five scenes, plays it to its end so everything has popped in, and measures the
-ground footprint of every solid thing (props, characters, mushrooms and basket, gateway posts, the carved post, the animals of
+ground footprint of every solid thing (props, characters, mushrooms and basket, gateway posts, the animals of
 the clearing), then fails on any overlap (touching is fine; tiny things lying on a bigger one and mushroom clusters are
 allowed). It also checks that the river and its muddy bank are clear, that the Hearing trail runs between stations rather than
 through one, that shrubs and trunks keep off every scene and the trail, that every solid thing is inside a plant keep-out zone
@@ -441,9 +437,9 @@ overlap and that every house stands off the plaza. When you move something, run 
 
 ### Characters and zones (newer artwork)
 
-The five characters are the team's Blender models (`public/assets/models/characters/*.glb`, decimated for a Quest 1):
-Annele (Sight), Sprīdītis (Hearing, Lutausis to come), the Rūķis (Taste), the Forest Mother and the Forest King
-(Smell). Sikstulis (Touch) has no model yet: a carved post stands in. The registry is `src/content/characters.ts`;
+The five characters are the team's Blender models (`public/assets/models/characters/*.glb`, decimated for a Quest 2):
+Annele (Sight), Sprīdītis (Hearing, Lutausis to come), the Rūķis (Taste), the Forest Mother (Smell) and the Forest King
+(Touch). The registry is `src/content/characters.ts`;
 `src/three/forest/characters3d.ts` gives the face parts pivots (blink, mouth) and animates the body as one piece.
 To add a character: export a GLB from Blender (one file, materials named Ink / EyeShine / MouthLine for the face parts),
 drop it in that folder and add an entry to the registry. The model files carry no names: which model is which

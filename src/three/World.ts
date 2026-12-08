@@ -395,10 +395,6 @@ export class World {
     this.forest.setQuality(tier);
   }
 
-  get shadowsEnabled(): boolean {
-    return this.sun.castShadow;
-  }
-
   // ── scene modes ────────────────────────────────────────────────────────────
 
   /** Shrinks the trees inside `box` (x/z only) so the scene is not hidden behind them. null = bring all back. */
@@ -476,11 +472,6 @@ export class World {
     return box;
   }
 
-  zoneBox(id: GuardianId): Box3 {
-    const p = this.zones.get(id)?.worldPosition ?? new Vector3();
-    return new Box3(new Vector3(p.x - 0.8, p.y, p.z - 0.45), new Vector3(p.x + 1.0, p.y + 1.4, p.z + 0.85));
-  }
-
   finaleBox(): Box3 {
     const c = this.finaleCenter;
     return new Box3(new Vector3(c.x - 1.85, c.y, c.z - 0.9), new Vector3(c.x + 1.85, c.y + 2.9, c.z + 1.7));
@@ -541,11 +532,6 @@ export class World {
   riverNearest(world: Vector3): Vector3 {
     this.forestRoot.updateMatrixWorld(true);
     return this.forestRoot.localToWorld(this.forest.riverNearest(this.forestRoot.worldToLocal(world.clone())));
-  }
-
-  /** The forest (and so the river) is what is being shown. */
-  get forestOn(): boolean {
-    return this.forestShown;
   }
 
   /** The river is what is audible: the clearing, not the Dwarf Town. */

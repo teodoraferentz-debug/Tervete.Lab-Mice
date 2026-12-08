@@ -367,10 +367,6 @@ export class Stage implements StageApi {
     };
   }
 
-  get currentQuality(): QualityName {
-    return this.quality;
-  }
-
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;

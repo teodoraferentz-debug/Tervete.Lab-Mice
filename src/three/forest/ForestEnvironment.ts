@@ -95,7 +95,7 @@ const SCATTER: Scatter[] = [
 export function isBlocked(x: number, z: number): boolean {
   if (Math.abs(x) < 3 && z > 0.1 && z < 2.7) return true; // between the player and the screen camera
   if (Math.abs(x) < 1.45 && z < -0.2 && z > -2.2) return true; // the table and what stands on it
-  if (Math.hypot(x - 1.95, z + 1.3) < 1.0) return true; // Annele, Sprīdītis, the Rūķis or the carved post
+  if (Math.hypot(x - 1.95, z + 1.3) < 1.0) return true; // the guardian's character
   if (Math.hypot(x + 1.8, z + 1.05) < 0.8) return true; // the basket
   if (Math.hypot(Math.abs(x) - 1.55, z + 2.1) < 0.5) return true;
   // the Hearing scene's trail, its stations and the giant's meadow
@@ -381,10 +381,6 @@ export class ForestEnvironment {
     for (const o of [this.trunks, this.crowns, this.scatter, this.litter, this.shrubs, this.river.group]) o.visible = forest;
     this.fauna.group.visible = forest && this.faunaWanted;
     if (this.town) this.town.group.visible = on && this.townOn;
-  }
-
-  setShadows(on: boolean): void {
-    this.sun.castShadow = on;
   }
 
   dispose(): void {

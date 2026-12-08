@@ -22,11 +22,6 @@ export function coreCenter(points: readonly Vector3[]): Vector3 {
   return points.length ? c.multiplyScalar(1 / points.length).setY(0) : c;
 }
 
-/** Where a point of the map lands on the table (before the player-anchored rotation and offset). */
-export function tablePoint(mapPoint: Vector3, core: Vector3): Vector3 {
-  return mapPoint.clone().sub(core).multiplyScalar(VR_MAP_SCALE).add(VR_MAP_POSITION);
-}
-
 /**
  * What the headset renders. The target is a Meta Quest 2 (about 1832 × 1920 per eye at 72 Hz, a 2020 mobile GPU): the
  * default is the balanced profile, which a frame-time governor steps down to "performance" if the headset cannot hold

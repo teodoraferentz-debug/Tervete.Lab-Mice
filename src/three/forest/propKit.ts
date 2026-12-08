@@ -3,7 +3,6 @@ import {
   BoxGeometry,
   CanvasTexture,
   CatmullRomCurve3,
-  Color,
   CylinderGeometry,
   DoubleSide,
   ExtrudeGeometry,
@@ -14,7 +13,6 @@ import {
   MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
-  Quaternion,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
@@ -62,10 +60,6 @@ export function matte(color: string, roughness = 0.85, extra: Partial<MeshStanda
 
 export function metal(color: string, roughness = 0.35): MeshStandardMaterial {
   return new MeshStandardMaterial({ color, roughness, metalness: 0.85, envMapIntensity: 1 });
-}
-
-export function emissiveMat(color: string, intensity = 1.2): MeshStandardMaterial {
-  return new MeshStandardMaterial({ color, emissive: new Color(color), emissiveIntensity: intensity, roughness: 0.6 });
 }
 
 // ── generic helpers ──────────────────────────────────────────────────────────
@@ -309,4 +303,3 @@ export function shadowTexture(): CanvasTexture {
 }
 
 export const UP = new Vector3(0, 1, 0);
-export const IDENT_Q = new Quaternion();

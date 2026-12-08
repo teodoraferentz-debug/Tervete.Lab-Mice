@@ -177,12 +177,6 @@ function solidsOf(guardianId: string): { fps: Fp[]; forest: boolean } {
     const f = footprint(c, `${g.id}:mushroom${i}`);
     if (f && f.y1 > 0.06) fps.push(f);
   });
-  const cast = (scene as unknown as { cast: { group: Object3D; post?: Object3D } }).cast;
-  const post = (cast as unknown as { post: Object3D }).post;
-  if (post.children.length) {
-    const f = footprint(post, `${g.id}:carved-post`);
-    if (f) fps.push(f);
-  }
   for (const ch of CHARACTERS.filter((c) => c.guardian === g.id)) {
     const r = 0.32; // a character's body is about 0.6 m across
     fps.push({ name: `${g.id}:character-${ch.id}`, x0: ch.stand.x - r, x1: ch.stand.x + r, z0: ch.stand.z - r, z1: ch.stand.z + r, y0: 0, y1: ch.height });

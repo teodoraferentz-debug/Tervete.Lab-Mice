@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ExperienceController } from '../experience/ExperienceController';
 import type { ExperienceState } from '../experience/sceneState';
 import type { SceneClock } from '../experience/SceneClock';
@@ -26,15 +26,6 @@ export function useReducedMotion(): boolean {
     () => (typeof matchMedia === 'function' ? matchMedia(QUERY).matches : false),
     () => false,
   );
-}
-
-/** Keeps the latest callback in a ref so effects do not re-run when it changes. */
-export function useLatest<T>(value: T): { current: T } {
-  const ref = useRef(value);
-  useEffect(() => {
-    ref.current = value;
-  });
-  return ref;
 }
 
 /** Whether a headset session can start here (checked once, asynchronously). */

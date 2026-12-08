@@ -75,7 +75,7 @@ export class ForestScene {
     this.patch = guardian.sense === 'taste' || guardian.sense === 'hearing' ? null : new MushroomPatch(ctx, TABLE.top, (p) => Math.abs(p.x - TABLE.x) < TABLE.width / 2 && Math.abs(p.z - TABLE.z) < TABLE.depth / 2 && p.y > 0.5);
     if (this.patch) this.group.add(this.patch.group);
 
-    this.cast = new Cast(guardian, ctx.glow);
+    this.cast = new Cast(guardian);
     this.cast.onPoke = ({ voice, hello, clip, member }) => {
       // pointing at a character: it says hello (its voice, its mouth) and hops
       this.cast.speak(member, this.wall, ctx.speak(voice, hello, clip));

@@ -26,11 +26,6 @@
       "speed": 0.92,
       "pitch": -2
     },
-    "sikstulis": {
-      "voice": "bm_george",
-      "speed": 0.9,
-      "pitch": -3
-    },
     "narrator": {
       "voice": "bf_isabella",
       "speed": 1.0,
@@ -223,12 +218,6 @@
       "who": "forest-king",
       "text": "Welcome to my forest.",
       "say": "Welcome to my forest."
-    },
-    {
-      "file": "hello-plaukstina",
-      "who": "sikstulis",
-      "text": "Hello! I'm Sikstulis.",
-      "say": "Hello! I'm Sik-stoo-lis."
     },
     {
       "file": "taste-flavour",

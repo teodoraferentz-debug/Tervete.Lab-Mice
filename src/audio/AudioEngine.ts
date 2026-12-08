@@ -32,8 +32,6 @@ const VOICES: Record<string, Voice> = {
   rukis: { base: 480, type: 'square', formant: [900, 2200], tempo: 0.9, range: 1.1, gain: 0.03 },
   'forest-mother': { base: 270, type: 'sine', formant: [700, 1500], tempo: 1.2, range: 0.6, gain: 0.08 },
   'forest-king': { base: 140, type: 'sawtooth', formant: [450, 1000], tempo: 1.3, range: 0.5, gain: 0.04 },
-  sikstulis: { base: 175, type: 'sawtooth', formant: [550, 1200], tempo: 1.05, range: 0.8, gain: 0.04 },
-  lutausis: { base: 120, type: 'sawtooth', formant: [400, 900], tempo: 1.2, range: 0.6, gain: 0.04 },
 };
 
 export class AudioEngine {

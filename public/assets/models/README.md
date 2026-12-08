@@ -1,12 +1,12 @@
 # 3D models
 
-Everything here is loaded by `src/three/forest/` and is optimised for a Meta Quest 1 (meshopt-compressed GLB,
+Everything here is loaded by `src/three/forest/` and is optimised for a Meta Quest 2 (meshopt-compressed GLB,
 WebP textures, a few thousand triangles each).
 
 ## Characters (`characters/`)
 
 The team's Blender models, exported as GLB and decimated (about 100-150 KB each): `annele`, `spriditis`, `rukis`,
-`forest-mother`, `forest-king`. Registry: `src/content/characters.ts`. Sikstulis (Touch) and Lutausis (Hearing) are
+`forest-mother`, `forest-king`. Registry: `src/content/characters.ts`. Lutausis (Hearing) is
 not here yet: add `characters/<file>.glb` and a registry entry and they appear in their scenes. Face parts are found by
 their material names (`Ink`, `EyeShine`, `MouthLine`, `Mouth`, `Tongue`, `Teeth`, `Butterfly`) so they can blink and
 talk; keep those names when exporting.

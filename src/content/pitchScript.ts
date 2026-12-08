@@ -70,12 +70,3 @@ export const PITCH = {
     ] satisfies PitchBeat[],
   },
 } as const;
-
-/** Rehearsal guide for the 6–7 minute demo (mirrored in docs/pitch-flow.md). */
-export const DEMO_TIMING = [
-  { step: 'Welcome and context', seconds: 40 },
-  { step: 'Scan the map (or Magic Mode)', seconds: 30 },
-  { step: 'Five attraction scenes, about 30 s each plus map returns', seconds: 5 * 50 },
-  { step: 'Tree of Five Senses finale', seconds: 40 },
-  { step: 'Close and questions buffer', seconds: 40 },
-] as const;

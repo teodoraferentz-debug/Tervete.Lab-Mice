@@ -4,9 +4,9 @@ Prototip web pentru o demonstrație **AR Experience Preview** de pitch: arată c
 cele cinci atracții fizice din parcul natural Tērvete înainte să fie construite. AR-ul **nu înlocuiește**
 experiența din parc și nu este jocul vizitatorului: este o prezentare navigabilă.
 
-Cele cinci zone și gardieni (din brief): **Annele** (Sight · Hornet Garden), **Sprīdītis & Lutausis** (Hearing · Fairy
-Tale Forest), **Rūķi** (Taste · Gnome Forest), **Forest Mother & Forest King** (Smell · Green Classroom–Forest Trail
-Connector), **Sikstulis** (Touch · Old Pine Park) și finala **Tree of Five Senses**.
+Cele cinci zone și gardieni (din brief): **Annele** (Sight · Hornet Garden), **Sprīdītis & Lutausis** (Hearing · Old Pine
+Park), **Rūķi** (Taste · Gnome Forest), **Forest Mother** (Smell · Green Classroom–Forest Trail Connector),
+**Forest King** (Touch · Fairy Tale Forest) și finala **Tree of Five Senses**.
 
 > Stare: tehnic complet și demonstrabil. Harta este, provizoriu, posterul oficial al parcului, în relief
 > 3D; fiecare atracție este o scenă cinematică pe straturi (backdrop foto, mascotă ilustrată, recuzită,
@@ -47,12 +47,14 @@ headset și nu se conectează nimic la mine: calculatorul tău servește pagina,
    apoi *Proceed*. Pagina cere HTTPS, altfel butonul VR nu apare.
 4. Apasă **Enter VR**.
 
-Controale (Touch): **trigger** alege ce indică raza (o zonă de pe hartă sau un buton) · **A** următoarea
-scenă · **B** anterioara · **X** meniu de prezentator (inclusiv Exit VR și Restart) · **Y** sunet.
+Prima dată, o lecție scurtă de 8 pași înaintea hărții arată cum se folosesc controllerele (se poate sări; reapare din meniu).
+Controale (Touch): **trigger** alege/ridică ce indică raza · stick drept înainte = teleport, stick drept stânga/dreapta = întoarcere ·
+**A** recentrează · **X** meniu (confort, sunet, lecția, Exit VR) · **Y** sunet. Cu „Presenter tools” pornit în meniu, **A**/**B**
+trec la scena următoare/anterioară și apare Restart.
 Imaginea se poate oglindi pe un ecran cu funcția *Cast* din Quest, pentru public.
 
 În VR harta devine o machetă pe un piedestal, iar fiecare atracție devine un traseu la scara omului în pădure (statuia ghidului la poartă, stații de-a lungul drumului, râul la capăt); în satul piticilor se desfășoară traseul Taste.
-Recuzita fizică nu se vede în VR (headsetul acoperă ochii; Quest 1 nu are cameră în browser), deci mesajul
+Recuzita fizică nu se vede în VR (headsetul acoperă ochii; Quest 2 nu are cameră în browser), deci mesajul
 „Presenter" se citește în headset, iar recuzita se ridică înainte sau după.
 
 ## Publicare pe GitHub Pages (HTTPS, pentru Quest)

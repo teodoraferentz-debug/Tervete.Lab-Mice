@@ -1,4 +1,4 @@
-import { Group, Quaternion, Vector3, type Object3D } from 'three';
+import { Group, Vector3, type Object3D } from 'three';
 import type { CueKind } from '../../../content/guardians';
 import { easeOutBack } from '../../util';
 import type { Interactable } from '../interaction';
@@ -106,5 +106,3 @@ export function tableSpot(parent: Object3D, world: Vector3, restHeight: number):
   if (local.y < TABLE.top - 0.05 || local.y > TABLE.top + 0.8) return null;
   return new Vector3(local.x, TABLE.top + restHeight, local.z);
 }
-
-export const flatQuat = (yaw = 0): Quaternion => new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw);

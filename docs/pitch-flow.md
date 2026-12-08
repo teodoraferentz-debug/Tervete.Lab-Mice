@@ -26,8 +26,8 @@ cele cinci atracții fizice din parc, înainte să fie construite. Nu este jocul
 | 3 | Atingi **Annele** | Scena Sight (30 s) → harta, zona luminată | 0:50 |
 | 4 | Atingi **Sprīdītis & Lutausis** | Scena Hearing (30 s) → harta | 0:50 |
 | 5 | Atingi **Rūķi** | Scena Taste (32 s) → harta | 0:50 |
-| 6 | Atingi **Forest Mother & Forest King** | Scena Smell (28 s) → harta | 0:50 |
-| 7 | Atingi **Sikstulis** | Scena Touch (30 s) → harta | 0:50 |
+| 6 | Atingi **Forest Mother** | Scena Smell (28 s) → harta | 0:50 |
+| 7 | Atingi **Forest King** | Scena Touch (30 s) → harta | 0:50 |
 | 8 | **Awaken the Tree of Five Senses** | Finala: toți gardienii împreună (24 s) | 0:40 |
 | 9 | Închidere și întrebări | Ultima imagine rămâne pe ecran | 0:40 |
 
@@ -51,10 +51,10 @@ Mesajul galben „Presenter" apare în a doua jumătate a fiecărei scene. Ridic
 | Gardian | Simț · Zonă | Recuzită fizică |
 |---|---|---|
 | Annele | Sight · Hornet Garden | frunze, conuri, semințe + ornamentul din aluat sărat cu fire |
-| Sprīdītis & Lutausis | Hearing · Fairy Tale Forest | instrumentele de lemn |
+| Sprīdītis & Lutausis | Hearing · Old Pine Park | instrumentele de lemn |
 | Rūķi | Taste · Gnome Forest | colierul din felii de portocală uscată, fructe de pădure și nuci |
-| Forest Mother & Forest King | Smell · Green Classroom–Forest Trail Connector | roata de mirosuri |
-| Sikstulis | Touch · Old Pine Park | panoul tactil cu obiecte ascunse |
+| Forest Mother | Smell · Green Classroom–Forest Trail Connector | roata de mirosuri |
+| Forest King | Touch · Fairy Tale Forest | panoul tactil cu obiecte ascunse |
 
 La Rūķi apare și nota de siguranță: degustarea este pregătită în siguranță, iar plantele găsite în
 pădure nu se mănâncă. Nu o sări.

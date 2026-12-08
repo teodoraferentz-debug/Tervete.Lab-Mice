@@ -1,4 +1,3 @@
-import { Color } from 'three';
 
 export const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -25,11 +24,6 @@ export function mulberry32(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-const tmp = new Color();
-export function mixHex(a: string, b: string, t: number): Color {
-  return new Color(a).lerp(tmp.set(b), t);
 }
 
 /** Time elapsed since a cue fired, or -1 when it has not fired (or does not exist). */

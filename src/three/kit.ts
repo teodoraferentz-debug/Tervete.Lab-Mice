@@ -1,6 +1,5 @@
 import {
   BoxGeometry,
-  CapsuleGeometry,
   Color,
   ConeGeometry,
   CylinderGeometry,
@@ -64,10 +63,6 @@ export class Kit {
 
   sphere(parent: Object3D, r: number, color: ColorRepresentation, x = 0, y = 0, z = 0, seg = 10): Mesh {
     return this.mesh(parent, new SphereGeometry(r, seg, Math.max(6, seg - 2)), color, x, y, z);
-  }
-
-  capsule(parent: Object3D, r: number, len: number, color: ColorRepresentation, x = 0, y = 0, z = 0): Mesh {
-    return this.mesh(parent, new CapsuleGeometry(r, len, 4, 8), color, x, y, z);
   }
 
   group(parent: Object3D, x = 0, y = 0, z = 0): Group {
