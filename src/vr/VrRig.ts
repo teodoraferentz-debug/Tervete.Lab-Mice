@@ -114,6 +114,8 @@ export class VrRig {
   private readonly awaken = new CanvasPanel(1.0, 0.18, 800, 144);
   private readonly menu = new CanvasPanel(0.62, 1.0, 620, 1000);
   private readonly lesson = new CanvasPanel(1.2, 0.6, 960, 480);
+  /** The back button: always in the same corner of the view (it returns to the map; on the map itself there is nowhere to go back to). */
+  private readonly back = new CanvasPanel(0.42, 0.15, 420, 150);
   private readonly tutorial: Tutorial;
   private tutorialRegistered = false;
   private readonly pedestal = new Group();
@@ -205,7 +207,7 @@ export class VrRig {
     this.pedestal.add(this.column, this.pedestalBase);
     this.group.add(this.pedestal);
 
-    for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken, this.lesson]) this.hud.add(p.mesh);
+    for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken, this.lesson, this.back]) this.hud.add(p.mesh);
     this.lesson.mesh.position.set(0, 0.4, -1.6);
     this.lesson.mesh.scale.setScalar(0.92);
     this.lesson.mesh.visible = false;
@@ -233,7 +235,7 @@ export class VrRig {
       const label = new Sprite(new SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false }));
       label.renderOrder = 1001;
       // Labels sit at alternating heights so neighbouring zones do not hide each other.
-      label.userData.lift = 0.3 + (n++ % 2) * 0.11;
+      label.userData.lift = 0.27 + (n++ % 2) * 0.09;
       label.scale.set(LABEL_W, LABEL_H, 1);
       this.group.add(hit, label);
       this.zoneProxies.push({ id: g.id, hit, label, texture, key: '' });
@@ -370,7 +372,7 @@ export class VrRig {
       captionText = mapLine(state);
       titleText = PITCH.map.progress(state.visited.length, GUARDIANS.length);
     }
-    if (lessonOn) {
+    if (lessonOn || (onMap && allVisited(state))) {
       captionText = '';
       promptText = '';
       noteText = '';
@@ -380,9 +382,14 @@ export class VrRig {
     this.drawTitle(titleText, accent);
     this.drawNote(noteText);
     this.drawLesson();
+    this.drawBack(!lessonOn && !onMap);
+    if (this.menuOpen) {
+      // the menu is in front of everything: the captions and buttons behind it step aside (it has its own "Back to the map")
+      for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken, this.back]) p.mesh.visible = false;
+    }
     this.drawAwaken(onMap && allVisited(state));
     this.drawMenu(state.muted);
-    this.title.mesh.visible = !inScene && !lessonOn; // in a scene the sign in the clearing is the title
+    this.title.mesh.visible = !inScene && !lessonOn && !this.menuOpen; // in a scene the sign in the clearing is the title
     this.placeZoneTargets();
     this.updateZoneLabels(onMap && !this.menuOpen, state.visited); // the menu is in front of the labels, so they step aside
     this.onMapNow = onMap;
@@ -548,21 +555,23 @@ export class VrRig {
     if (this.layout !== null) this.recenter();
     this.layout = mode;
     if (mode === 'map') {
-      this.caption.mesh.position.set(0, 0.34, -1.6);
-      this.prompt.mesh.position.set(0, 0.6, -1.6);
-      this.title.mesh.position.set(-0.6, 0.82, -1.6);
+      this.caption.mesh.position.set(0, 0.38, -1.6);
+      this.prompt.mesh.position.set(0, 0.64, -1.6);
+      this.title.mesh.position.set(-0.28, 0.82, -1.6);
+      this.back.mesh.position.set(-0.98, 0.82, -1.6);
       this.note.mesh.position.set(0, 0.16, -1.6);
-      this.awaken.mesh.position.set(0, 0.04, -1.2);
+      this.awaken.mesh.position.set(0, 0.4, -1.6); // where the caption is: once all are awake the button takes its place
     } else {
       // In a scene the clearing is all around: captions float a little below eye level so they never cover what is
       // straight ahead (the giant, the carved animals); the prompt sits above.
       this.caption.mesh.position.set(0, -0.42, -1.7);
       this.prompt.mesh.position.set(0, 0.34, -1.7);
-      this.title.mesh.position.set(-0.8, 0.74, -1.7);
+      this.title.mesh.position.set(-0.45, 0.74, -1.7);
+      this.back.mesh.position.set(-1.12, 0.74, -1.7);
       this.note.mesh.position.set(0, -0.68, -1.7);
       this.awaken.mesh.position.set(0, 0, -1.3);
     }
-    for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken]) p.mesh.rotation.set(mode === 'map' ? -0.22 : 0, 0, 0);
+    for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken, this.back]) p.mesh.rotation.set(mode === 'map' ? -0.22 : 0, 0, 0);
   }
 
   // ── drawing ────────────────────────────────────────────────────────────────
@@ -640,6 +649,15 @@ export class VrRig {
     this.awaken.hover = this.hoverButton(this.awaken);
     this.awaken.redraw(`awaken|${this.awaken.hover}`, (_ctx, p) => {
       p.addButton({ id: 'awaken', label: PITCH.map.awakenTree, x: 6, y: 6, w: p.pxW - 12, h: p.pxH - 12, primary: true });
+    });
+  }
+
+  private drawBack(show: boolean): void {
+    this.back.mesh.visible = show;
+    if (!show) return;
+    this.back.hover = this.hoverButton(this.back);
+    this.back.redraw(`back|${this.back.hover}`, (_ctx, p) => {
+      p.addButton({ id: 'back', label: '← Map', x: 4, y: 4, w: p.pxW - 8, h: p.pxH - 8 });
     });
   }
 
@@ -769,7 +787,7 @@ export class VrRig {
 
   private targets(onMap: boolean): Object3D[] {
     const list: Object3D[] = [];
-    for (const p of [this.awaken, this.menu, this.lesson]) if (p.mesh.visible) list.push(p.mesh);
+    for (const p of [this.awaken, this.menu, this.lesson, this.back]) if (p.mesh.visible) list.push(p.mesh);
     if (onMap) for (const z of this.zoneProxies) list.push(z.hit);
     return list;
   }
@@ -876,6 +894,7 @@ export class VrRig {
         actions.prev();
         break;
       case 'map':
+      case 'back':
         actions.goTo('map');
         break;
       case 'mute':

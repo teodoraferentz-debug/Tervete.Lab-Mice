@@ -426,6 +426,19 @@ skipping saves `seenIntro`; **Menu → Show the tutorial** runs it again (and go
 player's start frame (`World.vrPose()`), so they stay put while the player moves. Tested in `tutorial.test.ts` (state machine, voice
 lines) and `vrRig.test.ts` (opens once, skip, replay, menu step); looked at in the IWER emulator, not on a physical Quest.
 
+### Back button and a HUD that never overlaps itself
+
+- **Back** is always in the same corner: top left of the screen on every screen but the welcome (`components/BackButton.tsx`: scene or
+  finale → map, map → welcome, scan → welcome; nobody is un-woken), and a "← Map" panel at the top left of the view in the headset
+  (scenes and finale; the map is home, and the menu also has "Back to the map").
+- Screen: the title chip makes room for the button; the presenter's prop prompt shows only while the presenter panel is open, and then
+  the captions keep clear of the panel (on a phone the scene text hides behind it); zone names on a small screen show only for the
+  zone pointed at; the welcome card scrolls on a short screen instead of being cut off at the top.
+- Headset: the map is at table height (about 1 m), the zone labels never reach the caption, the "awaken" button takes the caption's
+  place once all five are awake, and the menu hides the captions behind it. `vrRig.test.ts` checks the panels' rectangles as seen from
+  the head. Both were also measured in the emulator (screen: every visible button, chip, caption and zone marker on four window
+  sizes; headset: panels and zone labels projected through the headset camera in the lesson, map, menu, scenes, finale, presenter mode).
+
 ### Layout test (`src/test/layout.test.ts`)
 
 Nothing may overlap. The test builds each of the five scenes, plays it to its end so everything has popped in, and measures the

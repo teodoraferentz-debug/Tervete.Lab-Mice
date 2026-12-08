@@ -40,6 +40,20 @@ describe('Magic Mode, end to end', () => {
     expect(screen.getByText('AR Experience Preview')).toBeTruthy();
   });
 
+  it('has a back button everywhere but the welcome screen: scene → map → welcome', () => {
+    const { stage } = setup();
+    expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Magic Mode/ }));
+    expect(screen.getByRole('button', { name: 'Back to the start' })).toBeTruthy(); // on the map
+    fireEvent.click(screen.getByRole('button', { name: /Open Annele/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the map' })); // in a scene
+    expect(stage().calls.at(-1)).toBe('map');
+    expect(screen.getByText('0 of 5 guardians awake')).toBeTruthy(); // leaving does not wake anyone
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the start' }));
+    expect(screen.getByRole('button', { name: /Start AR/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull();
+  });
+
   it('opens a map with five inactive zones, runs Annele and lights its zone', () => {
     const { stage } = setup();
     fireEvent.click(screen.getByRole('button', { name: /Magic Mode/ }));

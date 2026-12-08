@@ -14,6 +14,7 @@ import { PITCH } from '../content/pitchScript';
 import { ExperienceController } from '../experience/ExperienceController';
 import { isGuardianScene } from '../experience/sceneState';
 import type { NoticeCode } from '../experience/sceneTypes';
+import { BackButton } from '../components/BackButton';
 import { PresenterControls } from '../presentation/PresenterControls';
 import { AttractionScene } from '../scenes/AttractionScene';
 import { FinaleScene } from '../scenes/FinaleScene';
@@ -120,7 +121,7 @@ export function App({ stageFactory = defaultStageFactory, arFactory = createArAd
       onStage={setStage}
       cameraVisible={cameraVisible}
     >
-      <main className="hud" aria-label="Tērvete Awakens — Five Senses Trail">
+      <main className={`hud${state.scene === 'welcome' ? '' : ' hud--has-back'}${presenterOpen ? ' hud--presenter' : ''}`} aria-label="Tērvete Awakens — Five Senses Trail">
         {scene === 'welcome' ? <WelcomeScreen vrAvailable={vrAvailable} onEnterVr={enterVr} onStartAr={controller.startAr} onMagic={controller.enterMagic} /> : null}
         {scene === 'scan' ? <ScanOverlay status={state.ar} onContinueMagic={controller.enterMagic} /> : null}
         {scene === 'map' ? <MapScene state={state} controller={controller} /> : null}
@@ -135,6 +136,7 @@ export function App({ stageFactory = defaultStageFactory, arFactory = createArAd
           {stage && !stage.webgl ? <Notice message={PITCH.notices.noWebgl} /> : null}
         </div>
 
+        <BackButton state={state} controller={controller} />
         <PresenterControls state={state} controller={controller} open={presenterOpen} onOpenChange={setPresenterOpen} />
       </main>
     </StageCanvas>

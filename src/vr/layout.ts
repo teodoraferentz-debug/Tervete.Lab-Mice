@@ -11,8 +11,8 @@ import { Vector3 } from 'three';
  * is what sits in front of the player.
  */
 export const VR_MAP_SCALE = 0.24;
-/** Chest height and an arm and a half ahead, tilted toward you like a lectern so its text can be read. */
-export const VR_MAP_POSITION = new Vector3(0, -0.3, -1.15);
+/** Table height (about a metre off the floor) and an arm and a half ahead, tilted toward you like a lectern so its text can be read. */
+export const VR_MAP_POSITION = new Vector3(0, -0.57, -1.15);
 export const VR_MAP_TILT = 1;
 
 /** Centre (x, z) of a set of zone positions, on the map's own axes. */

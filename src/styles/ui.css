@@ -58,8 +58,7 @@
 .welcome {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
   padding: 24px var(--gutter);
   background: radial-gradient(80% 70% at 50% 40%, rgba(0, 24, 16, 0.55), rgba(0, 24, 16, 0.86));
   backdrop-filter: blur(3px);
@@ -67,6 +66,8 @@
 }
 
 .welcome__card {
+  /* margin:auto centres it but, unlike place-items, never pushes the top out of reach when the screen is short */
+  margin: auto;
   width: min(600px, 100%);
   padding: clamp(24px, 5vw, 44px);
   text-align: center;
@@ -520,6 +521,42 @@
   }
 }
 
+/* On a small screen the five zones are close together: the badges stay, a name shows only for the one pointed at */
+@media (max-width: 560px), (max-height: 500px) {
+  .marker__label {
+    display: none;
+  }
+  .marker:hover,
+  .marker:focus-visible {
+    z-index: 3;
+  }
+  .marker:hover .marker__label,
+  .marker:focus-visible .marker__label {
+    display: flex;
+    position: absolute;
+    top: 100%;
+    margin-top: 6px;
+  }
+}
+
+/* On a short screen (a phone on its side) the welcome card is compact */
+@media (max-height: 500px) {
+  .welcome {
+    padding: 12px var(--gutter);
+  }
+  .welcome__card {
+    padding: 16px 24px;
+  }
+  .welcome__lead,
+  .welcome__footnote,
+  .welcome__tagline {
+    display: none;
+  }
+  .welcome__actions {
+    margin-top: 14px;
+  }
+}
+
 /* ── Presenter controls ────────────────────────────────────────────────── */
 
 .presenter {
@@ -529,7 +566,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 16px;
   z-index: 10;
 }
 

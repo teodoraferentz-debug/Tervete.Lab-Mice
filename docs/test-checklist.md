@@ -82,6 +82,7 @@ dispozitivele reale.
 - [ ] Butonul **Enter VR** apare; la apăsare headsetul intră în sesiune, iar macheta apare în fața ta, pe masă.
 - [ ] Etichetele zonelor se citesc și nu se suprapun; raza (trigger) deschide zona indicată.
 - [ ] Prima dată (sau după „Show the tutorial” din meniu) apare lecția de 8 pași înaintea hărții: stai/stai jos, teleport/mers, selectezi bila, ridici și duci mingea în inel, te teleportezi pe cercul de pe jos, te întorci de două ori, deschizi și închizi meniul (X); **Skip** funcționează la orice pas, vocea se aude, iar la a doua intrare lecția nu mai apare.
+- [ ] Butonul **Back** e mereu în colțul din stânga-sus (ecran: pe orice pagină în afară de prima; headset: „← Map” în scene și în finală). Nimic nu se suprapune: legendele, butoanele, numele zonelor și meniul rămân lizibile, inclusiv pe telefon în portret și pe orizontală.
 - [ ] **A** merge la scena următoare, **B** la anterioara, **X** deschide meniul, **Y** oprește sunetul. Exit VR din meniu readuce pagina pe ecran.
 - [ ] Scena este un traseu la scara omului în jurul tău (nu mai e un teatru în fața ta); subtitrările și, doar cu „Presenter tools” pornit, mesajul „Presenter" se citesc fără să acopere imaginea.
 - [ ] Fluiditate (≈72 Hz) fără sacadări în hartă, scene și finală. Dacă sacadează: notează unde.

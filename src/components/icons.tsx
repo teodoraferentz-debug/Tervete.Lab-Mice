@@ -62,3 +62,11 @@ export function MenuIcon() {
     </svg>
   );
 }
+
+export function BackIcon() {
+  return (
+    <svg {...common}>
+      <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

@@ -79,8 +79,8 @@ describe('VrRig (the headset UI)', () => {
     const { step, rig } = setup();
     step(1);
     const panels = [...rig.hud.children, ...rig.group.children].filter((c) => (c.userData.panel as unknown) !== undefined);
-    expect(panels.length).toBe(7); // caption, prompt, title, note, awaken, the lesson (they follow your head) and the menu (it stays put)
-    expect(rig.hud.children.length).toBe(6);
+    expect(panels.length).toBe(8); // caption, prompt, title, note, awaken, the lesson, the back button (they follow your head) and the menu (it stays put)
+    expect(rig.hud.children.length).toBe(7);
     expect(rig.group.children.filter((c) => (c as { isSprite?: boolean }).isSprite).length).toBe(5);
   });
 
@@ -273,6 +273,53 @@ describe('VrRig first-time lesson', () => {
     rig.toggleMenu();
     rig.press('resume');
     expect(tut.step).toBe('done');
+    rig.dispose();
+  });
+});
+
+describe('VrRig HUD never overlaps itself', () => {
+  type Rect = { name: string; x0: number; x1: number; y0: number; y1: number };
+  const NAMES: Record<string, string> = { '1.5x0.32': 'caption', '1.5x0.2': 'prompt', '0.9x0.12': 'title', '1.3x0.1': 'note', '1x0.18': 'awaken', '1.2x0.6': 'lesson', '0.42x0.15': 'back' };
+  /** Each panel's rectangle as seen from the head (x and y divided by the distance), tilt included. */
+  const rects = (rig: VrRig): Rect[] => {
+    rig.hud.updateMatrixWorld(true);
+    const out: Rect[] = [];
+    for (const m of rig.hud.children) {
+      const panel = m.userData.panel as { widthM: number; heightM: number } | undefined;
+      const name = panel && NAMES[`${panel.widthM}x${panel.heightM}`];
+      if (!name) continue;
+      const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new Vector3((a! * panel.widthM * m.scale.x) / 2, (b! * panel.heightM * m.scale.y) / 2, 0).applyMatrix4(m.matrixWorld)).map((p) => [p.x / -p.z, p.y / -p.z] as const);
+      out.push({ name, x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])) });
+    }
+    return out;
+  };
+  const clash = (all: Rect[], together: string[]): string[] => {
+    const set = all.filter((r) => together.includes(r.name));
+    const bad: string[] = [];
+    for (let i = 0; i < set.length; i++)
+      for (let j = i + 1; j < set.length; j++) {
+        const a = set[i]!;
+        const b = set[j]!;
+        if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.001 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.001) bad.push(`${a.name} x ${b.name}`);
+      }
+    return bad;
+  };
+
+  it('on the map and in the finale: caption, awaken button, title, prompt and back button keep clear of each other', () => {
+    const { rig, step } = setup('map', true);
+    step(1);
+    const all = rects(rig);
+    expect(all.length).toBe(7);
+    expect(clash(all, ['caption', 'title'])).toEqual([]);
+    expect(clash(all, ['awaken', 'title'])).toEqual([]);
+    expect(clash(all, ['caption', 'prompt', 'title', 'back'])).toEqual([]);
+    rig.dispose();
+  });
+
+  it('in a scene: caption, prompt, note and back button keep clear of each other', () => {
+    const { rig, step } = setup('story', true);
+    step(1);
+    expect(clash(rects(rig), ['caption', 'prompt', 'note', 'back'])).toEqual([]);
     rig.dispose();
   });
 });

@@ -149,3 +149,69 @@ button {
   gap: 8px;
   z-index: 5;
 }
+
+/* ── Back button (top left on every screen but the first) ──────────────── */
+
+.back-button {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: var(--gutter);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 16px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.back-button:hover,
+.back-button:focus-visible {
+  border-color: var(--tv-gold);
+}
+
+.back-button svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* the top-left content makes room for the button */
+.hud--has-back .hud-top {
+  left: calc(var(--gutter) + 100px);
+}
+
+/* while the presenter panel is open, the captions keep clear of it */
+@media (min-width: 560px) {
+  .hud--presenter .bottom-stack {
+    right: 340px;
+  }
+}
+
+@media (max-width: 559px) {
+  /* the presenter panel takes the whole width of a phone: the scene text waits behind it rather than showing through */
+  .hud--presenter .hud-top,
+  .hud--presenter .bottom-stack {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 560px) {
+  .back-button {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .back-button__label {
+    display: none;
+  }
+  .hud--has-back .hud-top {
+    left: calc(var(--gutter) + 56px);
+  }
+}
