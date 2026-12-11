@@ -1,13 +1,11 @@
 import { useEffect } from 'react';
 import { BottomStack } from '../components/BottomStack';
-import { Subtitles } from '../components/Subtitles';
 import { useStage } from '../components/StageContext';
 import { ZoneMarkers } from '../components/ZoneMarkers';
 import { GUARDIANS } from '../content/guardians';
 import { PITCH } from '../content/pitchScript';
 import type { ExperienceController } from '../experience/ExperienceController';
 import { allVisited, type ExperienceState } from '../experience/sceneState';
-import { mapLine } from './mapLine';
 
 interface Props {
   state: ExperienceState;
@@ -25,7 +23,6 @@ export function MapScene({ state, controller }: Props) {
   }, [stage, visited, justActivated, nonce]);
 
   const done = allVisited(state);
-  const line = mapLine(state);
 
   return (
     <>
@@ -43,7 +40,6 @@ export function MapScene({ state, controller }: Props) {
             <span className="btn__title">{PITCH.map.awakenTree}</span>
           </button>
         ) : null}
-        <Subtitles speaker="Tērvete" text={line} tone="info" />
       </BottomStack>
     </>
   );

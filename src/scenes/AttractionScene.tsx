@@ -2,14 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useClockVersion } from '../app/hooks';
 import { BottomStack } from '../components/BottomStack';
 import { PropPrompt } from '../components/PropPrompt';
-import { Subtitles } from '../components/Subtitles';
 import { useStage } from '../components/StageContext';
 import { SenseIcon } from '../components/icons';
 import type { Guardian } from '../content/guardians';
 import type { ExperienceController } from '../experience/ExperienceController';
 import type { ExperienceState } from '../experience/sceneState';
 import { SceneClock } from '../experience/SceneClock';
-import { activeCaption, activePrompt, cueTimes } from '../experience/timeline';
+import { activePrompt, cueTimes } from '../experience/timeline';
 
 interface Props {
   guardian: Guardian;
@@ -56,7 +55,6 @@ export function AttractionScene({ guardian, state, controller, presenter = false
   }, [finished, controller]);
 
   const t = clock.time;
-  const caption = activeCaption(guardian.pitchBeats, t)?.beat;
   const prompt = activePrompt(guardian.pitchBeats, t);
   const cues = cueTimes(guardian.pitchBeats);
   const showSafety = guardian.safetyNote !== null && cues.activity !== undefined && t >= cues.activity;
@@ -85,14 +83,6 @@ export function AttractionScene({ guardian, state, controller, presenter = false
         {showSafety ? <p className="safety-note">{guardian.safetyNote}</p> : null}
         {clock.ended && !done ? <p className="safety-note safety-note--wait">Try the activity to continue{presenter ? ' (Next skips it)' : ''}</p> : null}
         {presenter && prompt ? <PropPrompt label="Presenter" text={prompt.text} detail={guardian.propCue} accent={accent} /> : null}
-        {caption ? (
-          <Subtitles
-            speaker={caption.speaker === 'mascot' ? guardian.name : 'In the park'}
-            text={caption.text}
-            tone={caption.speaker === 'mascot' ? 'mascot' : 'narrator'}
-            accent={accent}
-          />
-        ) : null}
       </BottomStack>
     </>
   );

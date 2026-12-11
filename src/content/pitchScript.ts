@@ -1,4 +1,4 @@
-import type { Guardian, PitchBeat } from './guardians';
+import type { PitchBeat } from './guardians';
 
 /**
  * Pitch copy that is not tied to a single guardian: welcome screen, map prompts,
@@ -25,11 +25,8 @@ export const PITCH = {
     slowHint: 'Taking a while? You can continue in Magic Mode at any time.',
   },
   map: {
-    intro: 'The forest is asleep. Choose a zone to wake its guardian.',
-    allAwake: 'All five guardians are awake.',
     awakenTree: 'Awaken the Tree of Five Senses',
     progress: (n: number, total: number) => `${n} of ${total} guardians awake`,
-    awakened: (g: Guardian) => `${g.name} is awake. ${g.zone.name} glows again.`,
   },
   notices: {
     arDenied: 'Camera access was not granted. Continuing in Magic Mode.',
@@ -37,7 +34,7 @@ export const PITCH = {
     arError: 'The map could not be recognised. Continuing in Magic Mode.',
     vrError: 'The headset session could not start. Continuing in Magic Mode.',
     arLost: 'Map out of view. Point the camera back at the map.',
-    noWebgl: '3D graphics are not available on this device. Narration and captions still work.',
+    noWebgl: '3D graphics are not available on this device. The narration still plays.',
   },
   finale: {
     title: 'Tree of Five Senses',

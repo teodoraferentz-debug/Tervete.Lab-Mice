@@ -17,7 +17,7 @@ src/
   scripts/      make-relief.py (relief din hartă), compile-marker.cjs (marker AR)
   scenes/       MapScene, AttractionScene, FinaleScene (HUD discret React + comenzi către Stage)
   presentation/ PresenterControls
-  components/   Welcome, Scan, ZoneMarkers, Subtitles, PropPrompt, Notice, StageCanvas
+  components/   Welcome, Scan, ZoneMarkers, PropPrompt, Notice, StageCanvas
   audio/        AudioEngine (WebAudio procedural, fără fișiere)
   app/          App, hooks, useArSession, main
   styles/       tokens.css (brand), base.css, ui.css
@@ -246,7 +246,7 @@ Attractions are real 3D scenes (`src/three/forest/`), not layered illustrations:
   are `press` (tap/trigger), `grab` (carry along the ray, snap or return home) or `drag` (the scent wheel).
   Hover glows, a caption names the item, controllers buzz.
 - VR: the player stands on the real floor (`local-floor`; a head-height estimate when the runtime has none). The
-  map is a tabletop on a wooden table; captions float at eye level. Panels and zone labels take priority over scene
+  map is a tabletop on a wooden table. Panels and zone labels take priority over scene
   items when they are nearer along the ray.
 
 What each scene lets you do (all drawn from the brief's physical activities, nothing new):
@@ -268,17 +268,17 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
   says hello when you point at it and press. There is no second, standing character.
 - **Voices**: every character says who it is and what to do in its scene, with real speech (generated, mono MP3, about
   1 MB in all, in `public/assets/audio/voices/`). `AudioEngine.speak` plays the clip of a beat (`beat.audio`), preloaded after
-  the first tap; if a clip is missing it falls back to a generated babble. A line's caption is its script: the text,
+  the first tap; if a clip is missing it falls back to a generated babble. A line's script is its text,
   the clip, the speaker (`beat.who`) and the time slot are kept in step by `src/test/voices.test.ts`. The clips come from
   `scripts/make-voices.mjs` (Kokoro 82M, Apache-2.0, run locally; each character has its own base voice, speed and pitch)
-  reading `src/content/voiceLines.json`, where the spoken text can differ from the caption (names respelled for the
+  reading `src/content/voiceLines.json`, where the spoken text can differ from the written line (names respelled for the
   voice, e.g. "Spree-dee-tis"). To change a line: edit the JSON and the beat in `guardians.ts`, rerun the script, then retime the
   beats (it writes the clip lengths to `src/content/voiceDurations.json`). To replace a voice with a real recording, drop an MP3
   of the same name in that folder. The finale lines are not voiced yet.
 - **Sounds**: pick, drop, tap, wooden notes, bird, leaves, wind, knock, plucking a mushroom, basket, lantern bell,
   sign creak, a hop, a tick when something is hovered, and an ambience of wind gusts and a distant woodpecker.
 - **Mushrooms** (`mushrooms.ts`): fly agaric, porcini, chanterelle and birch bolete on the forest floor of every
-  scene. Grab one to pick it (it leaves a hole), let go over the wicker basket to collect it. The captions say
+  scene. Grab one to pick it (it leaves a hole), let go over the wicker basket to collect it. The signs say
   "look, never taste" (and "poisonous" for the fly agaric), in line with the Taste scene's safety note. This is an
   addition for VR play, not one of the park's activities from the brief.
 - **Everything is pokeable**: lanterns (bell), trail sign (creak), ferns and young pines (rustle), stumps and rocks
@@ -314,7 +314,7 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
   ornament risen; Hearing: every sound source found; Taste: the necklace threaded; Smell: every scent landed; Touch: all
   five hatches felt). The story clock still runs on its own (a presenter can still watch hands-off up to the reward
   cue), but the scene ends, and returns to the map, only when the clock has ended **and** `activityDone()` is true. While
-  waiting, the caption shows a hint ("do the activity to continue" in the headset prompt and under the stage).
+  waiting, a hint says so ("do the activity to continue" in the headset prompt and under the stage).
   Covered by `src/test/forest.test.ts` (nothing completes unattended; five hatches complete Touch).
 
 ### Hearing: the sound trail (`props/austina.ts`, `hearingKit.ts`)
@@ -328,7 +328,7 @@ Every hit spawns a ♪ that flies across to the giant and wakes him a little mor
 last hit); the meter decays slowly, so steady, varied playing wins. Done when he has danced and all four animals have been
 heard. The animal calls, drums and bells are synthesised in `AudioEngine` (no audio files, nothing to license); they are
 placeholders for real recordings. The hanging sign of the gateway is slid left so the giant's face is not hidden, the
-VR captions float below eye level so they never cover anything straight ahead, and `ForestEnvironment` keeps plants off the
+Nothing floats straight ahead in a scene, and `ForestEnvironment` keeps plants off the
 trail and stations. Room-scale note: this scene deliberately needs a few steps or a teleport between stations.
 
 ### The Dwarf Town (setting of the Taste scene) (`DwarfTown.ts`)
@@ -446,11 +446,11 @@ lines) and `vrRig.test.ts` (opens once, skip, replay, menu step); looked at in t
   finale → map, map → welcome, scan → welcome; nobody is un-woken), and a "← Map" panel at the top left of the view in the headset
   (scenes and finale; the map is home, and the menu also has "Back to the map").
 - Screen: the title chip makes room for the button; the presenter's prop prompt shows only while the presenter panel is open, and then
-  the captions keep clear of the panel (on a phone the scene text hides behind it); zone names on a small screen show only for the
+  the rest keeps clear of the panel (on a phone the scene text hides behind it); zone names on a small screen show only for the
   zone pointed at; the welcome card scrolls on a short screen instead of being cut off at the top.
-- Headset: the map is at table height (about 1 m), the zone labels never reach the caption, the "awaken" button takes the caption's
-  place once all five are awake, and the menu hides the captions behind it. `vrRig.test.ts` checks the panels' rectangles as seen from
-  the head. Both were also measured in the emulator (screen: every visible button, chip, caption and zone marker on four window
+- Headset: the map is at table height (about 1 m), the zone labels never reach the "awaken" button, which has the spot below the map once all five are awake, and the menu hides the
+  panels behind it. `vrRig.test.ts` checks the panels' rectangles as seen from
+  the head. Both were also measured in the emulator (screen: every visible button, chip and zone marker on four window
   sizes; headset: panels and zone labels projected through the headset camera in the lesson, map, menu, scenes, finale, presenter mode).
 
 ### Layout test (`src/test/layout.test.ts`)
@@ -480,5 +480,12 @@ zones (Hearing: Old Pine Park; Touch: Fairy Tale Forest), as on the newer map. T
 On the screen (and in the presenter's view) the scene of Sight, Smell and Touch opens on the entrance (gateway, statue, sign;
 the statue's mouth moves with its welcome) and, as the activity line starts, the camera walks on to the first activity beside
 the path (`Stage.sceneCamera`). The other scenes keep the table view. Mushrooms, which can be set on the table, follow the
-table to its new place (`overFirstTable` in `ForestScene`). `TrailProps.callout` carries the captions of the first activity
+table to its new place (`overFirstTable` in `ForestScene`). `TrailProps.callout` carries the floating labels of the first activity
 (the magnifier's reading, the scent wheel's family) to where it now stands.
+
+### No subtitle boxes
+
+The story is told by the voices (the statue, the narrator), so neither the screen nor the headset shows the dark boxes with the
+spoken text any more. What stays: the scene title, the back button, the safety note (Taste), the "do the activity to continue"
+hint, the presenter's prompt when the presenter panel is open, and the signs standing in the forest. The lines themselves still
+live in `guardians.ts` (they are the scripts of the voice clips and what the presenter reads in the notes).

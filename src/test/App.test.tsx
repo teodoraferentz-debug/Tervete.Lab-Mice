@@ -66,12 +66,11 @@ describe('Magic Mode, end to end', () => {
     fireEvent.click(screen.getByRole('button', { name: /Open Annele/ }));
     expect(screen.getByRole('heading', { name: 'Annele' })).toBeTruthy();
     expect(stage().calls.at(-1)).toBe('attraction:skats');
-    expect(screen.getByText(/Hello! I'm Annele/)).toBeTruthy(); // caption at t = 0
+    expect(screen.queryByText(/Hello! I'm Annele/)).toBeNull(); // the story is spoken: no subtitle box
     expect(screen.queryByText(/Raise the leaves/)).toBeNull(); // prompt only after its cue
 
     act(() => stage().clock?.seek(getGuardian('skats').pitchBeats[2]!.at + 0.1));
-    expect(screen.getByText(/At the Hornet Garden/)).toBeTruthy();
-    expect(screen.getByText('In the park')).toBeTruthy();
+    expect(screen.queryByText(/At the Hornet Garden/)).toBeNull(); // narrator lines are only heard
 
     act(() => stage().clock?.seek(getGuardian('skats').pitchBeats.find((b) => b.speaker === 'presenter')!.at + 0.1));
     expect(screen.queryByText(/Raise the leaves, cones and seeds/)).toBeNull(); // the visitor does not see the presenter's notes
@@ -93,7 +92,7 @@ describe('Magic Mode, end to end', () => {
       expect(stage().calls.at(-1)).toBe(`attraction:${g.id}`);
       finishScene(stage);
     }
-    expect(screen.getByText(PITCH.map.allAwake)).toBeTruthy();
+    expect(screen.getByText('5 of 5 guardians awake')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: PITCH.map.awakenTree }));
     expect(screen.getByRole('heading', { name: 'Tree of Five Senses' })).toBeTruthy();
     expect(stage().calls.at(-1)).toBe('finale');
@@ -244,12 +243,11 @@ describe('AR mode and its fallbacks', () => {
 });
 
 describe('accessibility', () => {
-  it('captions are announced politely and markers are real, labelled buttons', () => {
+  it('markers are real, labelled buttons and no subtitle boxes cover the scene', () => {
     const { stage } = setup();
     fireEvent.click(screen.getByRole('button', { name: /Magic Mode/ }));
     fireEvent.click(screen.getByRole('button', { name: /Open Sprīdītis/ }));
-    const caption = screen.getAllByRole('status').find((el) => el.classList.contains('subtitles'));
-    expect(caption?.getAttribute('aria-live')).toBe('polite');
+    expect(document.querySelector('.subtitles')).toBeNull();
     expect(stage().calls.at(-1)).toBe('attraction:austina');
   });
 });

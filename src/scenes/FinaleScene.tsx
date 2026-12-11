@@ -2,14 +2,13 @@ import { useEffect, useMemo } from 'react';
 import { useClockVersion } from '../app/hooks';
 import { BottomStack } from '../components/BottomStack';
 import { PropPrompt } from '../components/PropPrompt';
-import { Subtitles } from '../components/Subtitles';
 import { useStage } from '../components/StageContext';
 import { BRAND } from '../content/brand';
 import { GUARDIANS } from '../content/guardians';
 import { PITCH } from '../content/pitchScript';
 import type { ExperienceState } from '../experience/sceneState';
 import { SceneClock } from '../experience/SceneClock';
-import { activeCaption, activePrompt } from '../experience/timeline';
+import { activePrompt } from '../experience/timeline';
 
 interface Props {
   state: ExperienceState;
@@ -30,7 +29,6 @@ export function FinaleScene({ state }: Props) {
   }, [stage, clock]);
 
   const t = clock.time;
-  const caption = activeCaption(PITCH.finale.beats, t)?.beat;
   const prompt = activePrompt(PITCH.finale.beats, t);
 
   return (
@@ -54,13 +52,6 @@ export function FinaleScene({ state }: Props) {
 
       <BottomStack>
         {prompt ? <PropPrompt label="Presenter" text={prompt.text} /> : null}
-        {caption ? (
-          <Subtitles
-            speaker={caption.speaker === 'mascot' ? 'The guardians' : 'Tērvete'}
-            text={caption.text}
-            tone={caption.speaker === 'mascot' ? 'mascot' : 'narrator'}
-          />
-        ) : null}
       </BottomStack>
     </>
   );

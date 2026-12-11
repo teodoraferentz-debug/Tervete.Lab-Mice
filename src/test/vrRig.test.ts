@@ -75,12 +75,12 @@ function aim(ray: Group, from: Vector3, to: Vector3): void {
 }
 
 describe('VrRig (the headset UI)', () => {
-  it('shows the map caption and progress, and the map labels', () => {
+  it('shows the map progress, and the map labels', () => {
     const { step, rig } = setup();
     step(1);
     const panels = [...rig.hud.children, ...rig.group.children].filter((c) => (c.userData.panel as unknown) !== undefined);
-    expect(panels.length).toBe(8); // caption, prompt, title, note, awaken, the lesson, the back button (they follow your head) and the menu (it stays put)
-    expect(rig.hud.children.length).toBe(7);
+    expect(panels.length).toBe(7); // prompt, title, note, awaken, the lesson, the back button (they follow your head) and the menu (it stays put)
+    expect(rig.hud.children.length).toBe(6);
     expect(rig.group.children.filter((c) => (c as { isSprite?: boolean }).isSprite).length).toBe(5);
   });
 
@@ -162,18 +162,12 @@ describe('VrRig (the headset UI)', () => {
     expect(controller.getState().scene).toBe('finale');
   });
 
-  it('draws story captions, the presenter prompt and the safety note from the scene clock', () => {
-    const { step, rig, startScene, getPlayback, world } = setup('map');
-    step(0.5); // map arrangement first
+  it('has no subtitle boxes: the story is spoken, and the scene shows only the prompt, the title and the safety note', () => {
+    const { step, startScene, getPlayback, world } = setup('map');
+    step(0.5);
     startScene();
-    const pb = getPlayback()!;
-    const caption = rig.hud.children.find((c) => c.userData.panel && Math.abs((c.userData.panel as { widthM: number }).widthM - 1.5) < 1e-6 && (c.userData.panel as { heightM: number }).heightM === 0.32)!;
-    const mapY = caption.position.y;
-    expect(mapY).toBeGreaterThan(0); // above the map table
-    pb.clock.seek(25);
+    getPlayback()!.clock.seek(25);
     step(2);
-    expect(caption.position.y).toBeLessThan(mapY); // below the stage, not above the map
-    expect(caption.visible).toBe(true);
     expect((world as { mode: string }).mode).toBe('attraction');
   });
 
@@ -279,7 +273,7 @@ describe('VrRig first-time lesson', () => {
 
 describe('VrRig HUD never overlaps itself', () => {
   type Rect = { name: string; x0: number; x1: number; y0: number; y1: number };
-  const NAMES: Record<string, string> = { '1.5x0.32': 'caption', '1.5x0.2': 'prompt', '0.9x0.12': 'title', '1.3x0.1': 'note', '1x0.18': 'awaken', '1.2x0.6': 'lesson', '0.42x0.15': 'back' };
+  const NAMES: Record<string, string> = { '1.5x0.2': 'prompt', '0.9x0.12': 'title', '1.3x0.1': 'note', '1x0.18': 'awaken', '1.2x0.6': 'lesson', '0.42x0.15': 'back' };
   /** Each panel's rectangle as seen from the head (x and y divided by the distance), tilt included. */
   const rects = (rig: VrRig): Rect[] => {
     rig.hud.updateMatrixWorld(true);
@@ -305,21 +299,20 @@ describe('VrRig HUD never overlaps itself', () => {
     return bad;
   };
 
-  it('on the map and in the finale: caption, awaken button, title, prompt and back button keep clear of each other', () => {
+  it('on the map and in the finale: awaken button, title, prompt and back button keep clear of each other', () => {
     const { rig, step } = setup('map', true);
     step(1);
     const all = rects(rig);
-    expect(all.length).toBe(7);
-    expect(clash(all, ['caption', 'title'])).toEqual([]);
+    expect(all.length).toBe(6);
     expect(clash(all, ['awaken', 'title'])).toEqual([]);
-    expect(clash(all, ['caption', 'prompt', 'title', 'back'])).toEqual([]);
+    expect(clash(all, ['prompt', 'title', 'back'])).toEqual([]);
     rig.dispose();
   });
 
-  it('in a scene: caption, prompt, note and back button keep clear of each other', () => {
+  it('in a scene: prompt, note and back button keep clear of each other', () => {
     const { rig, step } = setup('story', true);
     step(1);
-    expect(clash(rects(rig), ['caption', 'prompt', 'note', 'back'])).toEqual([]);
+    expect(clash(rects(rig), ['prompt', 'note', 'back'])).toEqual([]);
     rig.dispose();
   });
 });

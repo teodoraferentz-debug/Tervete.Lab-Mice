@@ -26,9 +26,8 @@ import { GUARDIANS, type Guardian, type GuardianId, type PitchBeat } from '../co
 import { PITCH } from '../content/pitchScript';
 import type { SceneClock } from '../experience/SceneClock';
 import { allVisited } from '../experience/sceneState';
-import { activeCaption, activePrompt } from '../experience/timeline';
+import { activePrompt } from '../experience/timeline';
 import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
-import { mapLine } from '../scenes/mapLine';
 import type { InteractionManager, PointerFrame, PointerSource } from '../three/forest/interaction';
 import { canvasTexture } from '../three/forest/procedural';
 import { planks } from '../three/forest/propKit';
@@ -88,26 +87,25 @@ const wrapPi = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
  * Everything the wearer sees and touches that is not the scene itself, all drawn in 3D because the page's
- * HTML does not exist inside a headset: captions, the presenter prompt, zone labels you point at, a
+ * HTML does not exist inside a headset: the presenter prompt, zone labels you point at, a
  * floating menu, and the controller rays. Controls (Quest Touch):
  *   trigger  select what the ray points at / grab
  *   A  recenter      X  menu        Y  sound      (B, and A as next, are the presenter's, off for visitors)
  *   right stick  turn (left / right, in steps) and, pushed forward, aim a teleport (let go to jump)
  *   left stick  walk, only if "smooth movement" is switched on in the menu (comfort settings: see comfort.ts)
- * Captions and prompts float in front of you and follow your head gently; the map, its labels and the menu stay
+ * The prompt and the title float in front of you and follow your head gently; the map, its labels and the menu stay
  * where they are in the clearing.
  */
 export class VrRig {
   /** The map table, zone targets and the menu: fixed in the clearing (world coordinates). */
   readonly group = new Group();
-  /** Captions, prompt and title: they follow the player's head (lazily) as they walk. */
+  /** Prompt and title: they follow the player's head (lazily) as they walk. */
   readonly hud = new Group();
   /** Controllers live in the headset's own coordinates, so they must not move with the anchored content. */
   readonly inputGroup = new Group();
   /** Locked exactly to the head every frame: the comfort vignette lives here. */
   readonly lock = new Group();
   private readonly raycaster = new Raycaster();
-  private readonly caption = new CanvasPanel(1.5, 0.32, 1200, 256);
   private readonly prompt = new CanvasPanel(1.5, 0.2, 1200, 160);
   private readonly title = new CanvasPanel(0.9, 0.12, 900, 120);
   private readonly note = new CanvasPanel(1.3, 0.1, 1300, 100);
@@ -207,7 +205,7 @@ export class VrRig {
     this.pedestal.add(this.column, this.pedestalBase);
     this.group.add(this.pedestal);
 
-    for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken, this.lesson, this.back]) this.hud.add(p.mesh);
+    for (const p of [this.prompt, this.title, this.note, this.awaken, this.lesson, this.back]) this.hud.add(p.mesh);
     this.lesson.mesh.position.set(0, 0.4, -1.6);
     this.lesson.mesh.scale.setScalar(0.92);
     this.lesson.mesh.visible = false;
@@ -338,10 +336,8 @@ export class VrRig {
     this.applyLayout(!lessonOn && (onMap || inFinale) ? 'map' : 'story');
     this.pedestal.visible = world.diorama.visible;
 
-    // Captions, prompt, title, safety note
+    // Prompt, title, safety note (the story is told by the voices: there are no subtitle boxes)
     const t = pb?.clock.time ?? 0;
-    let captionSpeaker = 'Tērvete';
-    let captionText = '';
     let promptText = '';
     let titleText: string;
     let accent = GOLD;
@@ -349,11 +345,6 @@ export class VrRig {
     if (inScene && pb?.guardian) {
       const g = pb.guardian;
       accent = g.themeColor;
-      const cap = activeCaption(pb.beats, t)?.beat;
-      if (cap) {
-        captionText = cap.text;
-        captionSpeaker = cap.speaker === 'mascot' ? g.name : 'In the park';
-      }
       promptText = this.comfort.presenter ? (activePrompt(pb.beats, t)?.text ?? '') : '';
       // the story is over but the activity is not done: the scene waits for you
       if (pb.clock.ended && !(world.activityDone?.() ?? true)) promptText = this.comfort.presenter ? 'Do the activity to finish this stop (A skips it)' : 'Do the activity to finish this stop';
@@ -361,23 +352,15 @@ export class VrRig {
       const activityAt = g.pitchBeats.find((b) => b.cue === 'activity')?.at;
       if (g.safetyNote && activityAt !== undefined && t >= activityAt) noteText = g.safetyNote;
     } else if (inFinale && pb) {
-      const cap = activeCaption(pb.beats, t)?.beat;
-      if (cap) {
-        captionText = cap.text;
-        captionSpeaker = cap.speaker === 'mascot' ? 'The guardians' : 'Tērvete';
-      }
       promptText = this.comfort.presenter ? (activePrompt(pb.beats, t)?.text ?? '') : '';
       titleText = PITCH.finale.title;
     } else {
-      captionText = mapLine(state);
       titleText = PITCH.map.progress(state.visited.length, GUARDIANS.length);
     }
     if (lessonOn || (onMap && allVisited(state))) {
-      captionText = '';
       promptText = '';
       noteText = '';
     }
-    this.drawCaption(captionSpeaker, captionText, accent);
     this.drawPrompt(promptText, accent);
     this.drawTitle(titleText, accent);
     this.drawNote(noteText);
@@ -385,7 +368,7 @@ export class VrRig {
     this.drawBack(!lessonOn && !onMap);
     if (this.menuOpen) {
       // the menu is in front of everything: the captions and buttons behind it step aside (it has its own "Back to the map")
-      for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken, this.back]) p.mesh.visible = false;
+      for (const p of [this.prompt, this.title, this.note, this.awaken, this.back]) p.mesh.visible = false;
     }
     this.drawAwaken(onMap && allVisited(state));
     this.drawMenu(state.muted);
@@ -555,43 +538,23 @@ export class VrRig {
     if (this.layout !== null) this.recenter();
     this.layout = mode;
     if (mode === 'map') {
-      this.caption.mesh.position.set(0, 0.38, -1.6);
       this.prompt.mesh.position.set(0, 0.64, -1.6);
       this.title.mesh.position.set(-0.28, 0.82, -1.6);
       this.back.mesh.position.set(-0.98, 0.82, -1.6);
       this.note.mesh.position.set(0, 0.16, -1.6);
-      this.awaken.mesh.position.set(0, 0.4, -1.6); // where the caption is: once all are awake the button takes its place
+      this.awaken.mesh.position.set(0, 0.4, -1.6); 
     } else {
-      // In a scene the clearing is all around: captions float a little below eye level so they never cover what is
-      // straight ahead (the giant, the carved animals); the prompt sits above.
-      this.caption.mesh.position.set(0, -0.42, -1.7);
+      // In a scene the clearing is all around: nothing floats straight ahead (the giant, the carved animals); the prompt sits above.
       this.prompt.mesh.position.set(0, 0.34, -1.7);
       this.title.mesh.position.set(-0.45, 0.74, -1.7);
       this.back.mesh.position.set(-1.12, 0.74, -1.7);
       this.note.mesh.position.set(0, -0.68, -1.7);
       this.awaken.mesh.position.set(0, 0, -1.3);
     }
-    for (const p of [this.caption, this.prompt, this.title, this.note, this.awaken, this.back]) p.mesh.rotation.set(mode === 'map' ? -0.22 : 0, 0, 0);
+    for (const p of [this.prompt, this.title, this.note, this.awaken, this.back]) p.mesh.rotation.set(mode === 'map' ? -0.22 : 0, 0, 0);
   }
 
   // ── drawing ────────────────────────────────────────────────────────────────
-
-  private drawCaption(speaker: string, text: string, accent: string): void {
-    this.caption.mesh.visible = text.length > 0;
-    this.caption.redraw(`${speaker}|${text}|${accent}`, (ctx, p) => {
-      p.card(DARK, accent);
-      ctx.textAlign = 'center';
-      ctx.fillStyle = accent;
-      ctx.font = `600 30px ${FONTS.sans}`;
-      ctx.fillText(speaker.toUpperCase(), p.pxW / 2, 54);
-      ctx.fillStyle = CREAM;
-      ctx.font = `500 46px ${FONTS.sans}`;
-      const lines = wrapLines(ctx, text, p.pxW - 120);
-      const lh = 56;
-      const top = 150 - ((lines.length - 1) * lh) / 2;
-      lines.slice(0, 3).forEach((l, i) => ctx.fillText(l, p.pxW / 2, top + i * lh));
-    });
-  }
 
   private drawPrompt(text: string, accent: string): void {
     this.prompt.mesh.visible = text.length > 0;
