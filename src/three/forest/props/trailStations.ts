@@ -29,7 +29,7 @@ import type { Interactable } from '../interaction';
 import { bakeStatic } from '../bake';
 import { canvasTexture } from '../procedural';
 import { coneGeometry, glowSprite, matte, mesh, planks, TABLE } from '../propKit';
-import { facingPath, HIDDEN_ANIMALS, PATH, SIDE_STATIONS, type Spot } from '../trails';
+import { facingPath, HIDDEN_ANIMALS, PATH, SIDE_STATIONS, standBefore, type Spot, type StandSpot } from '../trails';
 import type { Cues, PropSet, SceneCtx, SoundKind } from '../types';
 import { BaseProps } from './base';
 import { buildStationSign, buildTrail } from './hearingKit';
@@ -318,9 +318,13 @@ export abstract class TrailStation extends BaseProps {
   protected readonly hintable: Interactable[] = [];
   protected touched = false;
   protected now = 0;
+  /** How far in front of the station a visitor stands to do it (metres): wide stations want more room to see all of it. */
+  protected standDistance = 1.3;
+  private readonly title: string;
 
   constructor(ctx: SceneCtx, readonly at: Spot, color: string, title: string, sub: string, face?: number) {
     super(ctx);
+    this.title = title;
     this.root.position.set(at.x, 0, at.z);
     this.root.rotation.y = face ?? facingPath(at.x);
     this.group.userData.split = true; // the station itself and anything placed away from it are measured separately
@@ -334,6 +338,11 @@ export abstract class TrailStation extends BaseProps {
     this.beacon = glowSprite(ctx.glow, color, 0.9, 0);
     this.beacon.position.set(at.x, 2.7, at.z);
     this.group.add(this.beacon);
+  }
+
+  /** Where to teleport to do this station: in front of it, turned toward it. */
+  standSpots(): StandSpot[] {
+    return [standBefore(this.at, this.root.rotation.y, this.standDistance, this.title)];
   }
 
   /** A sound that comes from this station (about a metre above its centre), so it is heard from where it is. */
@@ -602,6 +611,7 @@ export class SpotAnimals extends TrailStation {
 
   constructor(ctx: SceneCtx, at: Spot) {
     super(ctx, at, '#d8742c', 'Lookout', 'Spot three hidden animals');
+    this.standDistance = 1.6; // you stand in front of the platform and look out over it
     const content = new Group();
     this.root.add(content);
     const wood = planks('#b08a62', 0.6, 0.5);
@@ -987,6 +997,7 @@ export class RubStation extends TrailStation {
 
   constructor(ctx: SceneCtx, at: Spot) {
     super(ctx, at, '#a67bc9', 'Rub and sniff', 'Rub it until it warms up');
+    this.standDistance = 1.5;
     const content = new Group();
     this.root.add(content);
     RUBS.forEach((r, i) => {
@@ -1111,6 +1122,7 @@ export class ShelterStation extends TrailStation {
 
   constructor(ctx: SceneCtx, at: Spot) {
     super(ctx, at, '#c98f5a', 'Build a shelter', 'Branches first, then moss');
+    this.standDistance = 1.8; // the shelter is wide
     const content = new Group();
     this.root.add(content);
     const bark = planks('#7a5a3a', 0.4, 2);
@@ -1570,6 +1582,7 @@ export class TrailProps implements PropSet {
   readonly gateway: { group: Object3D } | undefined;
   /** Where the first activity stands: its frame (the table's centre is the origin, the player stands on +Z). */
   private readonly frame = new Group();
+  private readonly firstTitle: string;
 
   constructor(
     readonly base: PropSet,
@@ -1577,6 +1590,7 @@ export class TrailProps implements PropSet {
     accent: string,
     first: { title: string; sub: string },
   ) {
+    this.firstTitle = first.title;
     this.gateway = (base as unknown as { gateway?: { group: Object3D } }).gateway;
     this.group.userData.split = true;
     this.frame.userData.split = true;
@@ -1598,6 +1612,12 @@ export class TrailProps implements PropSet {
 
   get items(): Interactable[] {
     return [...this.base.items, ...this.stations.flatMap((s) => s.items)];
+  }
+
+  /** In front of the first activity, then of each station along the path. */
+  standSpots(): StandSpot[] {
+    const first = SIDE_STATIONS.first;
+    return [standBefore(first, this.frame.rotation.y, 1.4, this.firstTitle), ...this.stations.flatMap((s) => s.standSpots?.() ?? [])];
   }
 
   get completed(): boolean {

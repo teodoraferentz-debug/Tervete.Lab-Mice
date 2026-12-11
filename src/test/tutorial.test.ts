@@ -111,4 +111,19 @@ describe('the first-time lesson', () => {
     t.next(); // teleport: the circle
     expect(visible()).toBe(1);
   });
+
+  it('offers its practice circle as a place to teleport to, only while that step waits', () => {
+    const { t } = make();
+    t.start();
+    expect(t.teleportTarget()).toBeNull();
+    t.next();
+    t.next();
+    t.next();
+    t.next(); // teleport
+    const target = t.teleportTarget()!;
+    expect(target).toBeTruthy();
+    expect(Math.hypot(target.x, target.z)).toBeGreaterThan(2); // a few steps from the start
+    t.next();
+    expect(t.teleportTarget()).toBeNull();
+  });
 });

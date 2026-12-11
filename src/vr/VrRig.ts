@@ -34,6 +34,7 @@ import { planks } from '../three/forest/propKit';
 import type { World } from '../three/World';
 import { CanvasPanel, FONTS, wrapLines, type PanelButton } from './CanvasPanel';
 import { loadComfort, saveComfort, type Comfort } from './comfort';
+import { pickSpot, turnBetween, yawToward, type TeleportSpot } from './teleport';
 import { Tutorial } from './Tutorial';
 import type { VrActions } from './types';
 
@@ -82,7 +83,7 @@ const UP = new Vector3(0, 1, 0);
 const WALK_SPEED = 1.5;
 const SNAP_TURN = Math.PI / 6;
 const WORLD_RADIUS = 55;
-const TELEPORT_REACH = 12;
+const TELEPORT_REACH = 18;
 const wrapPi = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
@@ -130,6 +131,9 @@ export class VrRig {
   private readonly column: Mesh;
   private readonly pedestalBase: Mesh;
   private readonly marker: Mesh;
+  /** A faint ring on every spot you can jump to, shown while you aim a teleport. */
+  private readonly pads: Mesh[] = [];
+  private teleportSpot: TeleportSpot | null = null;
   /** Walking state: where the reference space's origin is in the clearing, and how it is turned. */
   private baseSpace: XRReferenceSpace | null = null;
   private px = 0;
@@ -442,7 +446,7 @@ export class VrRig {
 
   /**
    * Walking: the left stick moves you (the way your head faces), the right stick turns you in steps, and pushing it
-   * forward aims a teleport (the ring shows where; let go to jump there). You can wander the whole forest.
+   * forward aims a teleport (rings show the spots in front of the activities, the big one is where you land; let go to jump there).
    */
   private locomote(dt: number): void {
     const session = this.deps.renderer.xr.getSession();
@@ -498,36 +502,80 @@ export class VrRig {
       this.tutorial.event('turned');
     } else if (Math.abs(rx) < 0.3) this.snapReady = true;
 
-    // Teleport
+    // Teleport: only to the prepared spots in front of the activities (the ray picks the nearest to where it points)
     const right = this.controllers.find((c) => c.source?.handedness === 'right');
     if (ry < -0.65 && right) {
       this.teleporting = true;
       right.ray.updateMatrixWorld(true);
       const o = new Vector3().setFromMatrixPosition(right.ray.matrixWorld);
       const dir = new Vector3(0, 0, -1).applyQuaternion(right.ray.getWorldQuaternion(this.tmpQuat));
+      const spots = this.teleportSpots();
       this.teleportTo = null;
+      this.teleportSpot = null;
       if (dir.y < -0.04) {
         const s = (this.floorY - o.y) / dir.y;
         if (s > 0.3 && s < TELEPORT_REACH) {
-          const target = o.clone().addScaledVector(dir, s);
-          if (inside(target.x, target.z)) this.teleportTo = target;
+          const aim = o.clone().addScaledVector(dir, s);
+          const spot = pickSpot(spots, aim.x, aim.z, head.x, head.z);
+          if (spot && inside(spot.x, spot.z)) {
+            this.teleportSpot = spot;
+            this.teleportTo = new Vector3(spot.x, this.floorY, spot.z);
+          }
         }
       }
+      this.showPads(spots);
       this.marker.visible = this.teleportTo !== null;
+      this.marker.scale.setScalar(2); // the spot you would land on: a bigger, brighter ring than the others
       if (this.teleportTo) this.marker.position.set(this.teleportTo.x, this.floorY + 0.02, this.teleportTo.z);
     } else if (this.teleporting) {
       this.teleporting = false;
       this.marker.visible = false;
+      this.showPads([]);
       if (this.teleportTo) {
         this.px += this.teleportTo.x - head.x;
         this.pz += this.teleportTo.z - head.z;
+        const spot = this.teleportSpot;
+        if (spot?.lookX !== undefined && spot.lookZ !== undefined) {
+          // turned toward the activity on arrival (about the new head position, so you stay on the spot)
+          const fwd = new Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(this.tmpQuat));
+          const d = turnBetween(Math.atan2(-fwd.x, -fwd.z), yawToward(spot.x, spot.z, spot.lookX, spot.lookZ));
+          const rel = new Vector3(this.teleportTo.x - this.px, 0, this.teleportTo.z - this.pz).applyAxisAngle(UP, d);
+          this.px = this.teleportTo.x - rel.x;
+          this.pz = this.teleportTo.z - rel.z;
+          this.pyaw += d;
+        }
         moved = true;
         this.pulseUntil = this.now + 0.4; // a brief blink as you arrive
       }
       this.teleportTo = null;
+      this.teleportSpot = null;
     }
     this.walking = walking;
     if (moved) this.applyOffset();
+  }
+
+  /** Where a teleport may land now (world metres): the scene's spots; during the lesson, its practice circle too. */
+  private teleportSpots(): TeleportSpot[] {
+    const spots: TeleportSpot[] = [...(this.deps.world.standSpots?.() ?? [])];
+    const practice = this.tutorial.teleportTarget();
+    if (practice) spots.push(practice);
+    return spots;
+  }
+
+  /** A faint ring on each spot while a teleport is aimed (none when `spots` is empty). */
+  private showPads(spots: readonly TeleportSpot[]): void {
+    while (this.pads.length < spots.length) {
+      const pad = new Mesh(new RingGeometry(0.3, 0.4, 28), new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7, depthTest: false }));
+      pad.rotation.x = -Math.PI / 2;
+      pad.renderOrder = 1002;
+      this.inputGroup.add(pad);
+      this.pads.push(pad);
+    }
+    this.pads.forEach((pad, i) => {
+      const s = spots[i];
+      pad.visible = s !== undefined && s !== this.teleportSpot;
+      if (s) pad.position.set(s.x, this.floorY + 0.02, s.z);
+    });
   }
 
   // ── layout ─────────────────────────────────────────────────────────────────

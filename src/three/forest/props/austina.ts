@@ -30,7 +30,7 @@ import {
   type AnimalKind,
 } from './hearingKit';
 import { bakeStatic } from '../bake';
-import { facingPath, PATH, STATIONS } from '../trails';
+import { facingPath, PATH, standBefore, STATIONS, type StandSpot } from '../trails';
 
 const TEAL = '#4fa3b5';
 /** The carved animals are built at 1.5× (see hearingKit); they return to it after a call. */
@@ -533,6 +533,18 @@ export class AustinaProps extends BaseProps {
     const there = this.group.localToWorld(GIANT_AT.clone().add(new Vector3(0, 2, 0)));
     this.ctx.sound('thump', 0, there);
     [0, 2, 4, 6].forEach((n, i) => setTimeout(() => this.ctx.sound('tubebell', n, there), 200 + i * 260));
+  }
+
+  /** In front of each instrument, among the carved animals, and on the river bank looking over at the giant. */
+  standSpots(): StandSpot[] {
+    const at = (s: { x: number; z: number }, dist: number, name: string) => standBefore(s, facingPath(s.x), dist, name);
+    return [
+      at(STATIONS.xylophone, 1.4, 'Rainbow xylophone'),
+      at(STATIONS.drums, 1.4, 'Drums'),
+      at(STATIONS.bells, 1.5, 'Bells of the forest'),
+      { x: LISTEN.x, z: LISTEN.z, lookX: LISTEN.x, lookZ: LISTEN.z - 6, name: 'The carved animals' },
+      { x: STATIONS.bank.x, z: STATIONS.bank.z, lookX: STATIONS.giant.x, lookZ: STATIONS.giant.z, name: 'The river bank' },
+    ];
   }
 
   get completed(): boolean {

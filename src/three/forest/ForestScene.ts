@@ -6,7 +6,7 @@ import { Monument } from './Monument';
 import { mulberry32 } from '../util';
 import type { PointerFrame } from './interaction';
 import { HoverLabel, TABLE } from './propKit';
-import { facingPath, SIDE_STATIONS } from './trails';
+import { facingPath, SIDE_STATIONS, START_SPOT, type StandSpot } from './trails';
 import { AustinaProps } from './props/austina';
 import { DeguntinsProps } from './props/deguntins';
 import { OdzinaProps } from './props/odzina';
@@ -111,6 +111,11 @@ export class ForestScene {
     this.lastBeat = -1;
     this.refreshItems();
     this.label.hide();
+  }
+
+  /** Where a visitor may teleport to: the start, then in front of each activity (scene metres). */
+  standSpots(): StandSpot[] {
+    return [START_SPOT, ...(this.props.standSpots?.() ?? [])];
   }
 
   /** Everything pointable in this scene: its props, the guardian, the mushrooms and the clearing's plants. */

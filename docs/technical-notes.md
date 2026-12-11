@@ -295,7 +295,7 @@ In AR the same scene stands as a miniature on the printed map (look only; pointi
 - **Locomotion in VR** (`VrRig.locomote`): the head's reference space is offset (`getOffsetReferenceSpace`), so the
   whole scene stays put while you move through it. Left stick: smooth walking, relative to where you look; right
   stick left/right: snap turn (30° steps, about the head); right stick pushed forward: a ray to the floor with a
-  ring marker, and releasing teleports you there (within the walkable area, `inside()`). The HUD follows the head lazily; the map and menu are world-fixed. Magic Mode has no walking.
+  ring marker, and releasing teleports you there (only to the prepared spots in front of the activities, see "Teleport spots"). The HUD follows the head lazily; the map and menu are world-fixed. Magic Mode has no walking.
 - **The map in VR** is a tilted lectern map (`layout.ts`: scale 0.24, 0.3 m below the eyes, 1.15 m ahead, tilt 1 rad
   so it faces the eyes), with an emissive material so the printed text is legible in fog, and a pedestal.
 - **River** (`River.ts`): a winding ribbon (`RIVER_PATH`) with scrolling ripple normals, a glint layer, banks, stones
@@ -422,7 +422,7 @@ measurements of draw calls, not on a physical headset.
   (`window.__tervete`). The next savings: the animals of the clearing (about 125 units) and the giant.
 - **Sound from a place**: effects can carry a world position (`AudioEngine.play(kind, index, at)`), routed through an HRTF panner at that spot, so the drum, the bell and the wolf are heard from where they stand and the giant's thump from across the river (the river itself was already positional). Each trail has its own light (`MOODS` in `ForestEnvironment`): Sight a warm morning, Hearing clear and cool, Taste a golden afternoon, Smell a lilac mist, Touch earthy amber; the light and mist ease over ~1.5 s.
 - **Comfort** (`vr/comfort.ts`, saved per visitor in the browser, never sent anywhere; changed from the headset menu with the X button):
-  movement is **teleport** by default (right stick forward, let go to jump), smooth walking with the left stick is optional; a soft
+  movement is **teleport** by default (right stick forward, let go to jump to a spot in front of an activity), smooth walking with the left stick is optional; a soft
   **vignette** darkens the edges while moving and blinks on teleports and snap turns; **seated mode** lowers the world so the table is
   within reach; **Recenter** (menu, or the A button) re-places the content where the head is and faces.
 - **Presenter**: the headset menu is the visitor's (resume, map, recenter, comfort, sound, exit). Next/previous/restart and the
@@ -489,3 +489,17 @@ The story is told by the voices (the statue, the narrator), so neither the scree
 spoken text any more. What stays: the scene title, the back button, the safety note (Taste), the "do the activity to continue"
 hint, the presenter's prompt when the presenter panel is open, and the signs standing in the forest. The lines themselves still
 live in `guardians.ts` (they are the scripts of the voice clips and what the presenter reads in the notes).
+
+### Teleport spots
+
+Teleporting goes only to prepared **spots in front of the activities**, so you always land at a good distance to reach and see
+what you came for, turned toward it. Aiming the right stick forward shows a faint ring on every spot and a bigger one on the spot
+the controller's ray picks (the nearest to where it hits the ground, within 2.4 m: `vr/teleport.ts`); where there is none, there
+is no destination and letting go does nothing. On arrival the view is turned toward the activity (about the head, so you stay on
+the spot). Each scene lists its spots (`PropSet.standSpots`, collected by `ForestScene.standSpots`, put in world coordinates by
+`World.standSpots`): the entrance first (where you start), then one per activity: the first activity, each station along the
+path (`TrailStation.standSpots`, about 1.3–1.8 m in front, per station), the instruments, the carved animals and the river bank
+of the Hearing trail, the stalls, the three bushes of the berry tour and the passport in the Dwarf Village. In the first-time
+lesson the spots are the start and its practice circle. `layout.test.ts` checks that every scene has the expected spots, that none
+is inside anything solid (30 cm margin) or in the river, and that each is 1–2.6 m from what it faces. Smooth walking (a setting
+in the menu, off by default) is not restricted.

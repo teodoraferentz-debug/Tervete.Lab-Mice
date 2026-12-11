@@ -17,6 +17,29 @@ export const facingStart = (x: number, z: number): number => facing(x, z, 0, 0);
 /** The yaw that makes something at (x, z) face the path (which runs along x ≈ 0). */
 export const facingPath = (x: number): number => (x < 0 ? Math.PI / 2 : -Math.PI / 2);
 
+/**
+ * Where a visitor may teleport to: a spot in front of an activity, at a comfortable distance to reach it and see all of
+ * it, turned toward it (`lookX`, `lookZ`). Teleporting is possible only to these spots.
+ */
+export interface StandSpot extends Spot {
+  /** The point the visitor is turned toward on arrival (the activity). */
+  lookX: number;
+  lookZ: number;
+  name: string;
+}
+
+/** The spot `dist` metres in front of something at `at` that faces `face` (a yaw: it looks along local +Z), turned toward it. */
+export const standBefore = (at: Spot, face: number, dist: number, name: string): StandSpot => ({
+  x: at.x + Math.sin(face) * dist,
+  z: at.z + Math.cos(face) * dist,
+  lookX: at.x,
+  lookZ: at.z,
+  name,
+});
+
+/** The start of every scene: where the player begins, facing the gateway. */
+export const START_SPOT: StandSpot = { x: 0, z: 0, lookX: 0, lookZ: -4, name: 'Entrance' };
+
 /** The mascot's statue and the welcome sign stand either side of the path just past the gateway. */
 export const MONUMENT = {
   statue: { x: -1.65, z: -3.5 },

@@ -24,7 +24,7 @@ import type { Interactable } from '../interaction';
 import { bakeStatic } from '../bake';
 import { canvasTexture } from '../procedural';
 import { glowSprite, matte, mesh, planks } from '../propKit';
-import { facing, type Spot } from '../trails';
+import { facing, standBefore, type Spot, type StandSpot } from '../trails';
 import type { Cues, PropSet, SceneCtx } from '../types';
 import { BaseProps } from './base';
 import { buildStationSign } from './hearingKit';
@@ -161,6 +161,7 @@ export class FlavourBoard extends TrailStation {
 
   constructor(ctx: SceneCtx, at: Spot) {
     super(ctx, at, '#e8743b', 'Taste board', 'Sweet, sour, salty, savoury', faceCenter(at));
+    this.standDistance = 1.9; // clear of the shelf in front of the board
     const content = this.content;
     this.pivot.userData.dynamic = true; // the board turns over
     content.add(this.pivot);
@@ -481,6 +482,7 @@ export class KitchenBalls extends TrailStation {
 
   constructor(ctx: SceneCtx, at: Spot) {
     super(ctx, at, '#c2283a', 'Covered kitchen', 'Energy balls', faceCenter(at));
+    this.standDistance = 2.6; // in front of the pavilion, not under its roof
     const content = this.content;
     this.root.userData.tag = 'kitchen';
     this.group.userData.tag = 'kitchen';
@@ -887,6 +889,7 @@ export class RangerTour extends TrailStation {
 
   constructor(ctx: SceneCtx, at: Spot) {
     super(ctx, at, '#c2283a', 'Berry tour', 'Follow the ranger', faceCenter(at));
+    this.standDistance = 1.6;
     const stops = TASTE_SPOTS.tour;
     stops.forEach((s, i) => {
       const bush = new Group();
@@ -989,6 +992,11 @@ export class RangerTour extends TrailStation {
       a.shake = 0.0001;
       this.snd('drop');
     }
+  }
+
+  /** One spot at each of the three bushes the ranger walks to. */
+  standSpots(): StandSpot[] {
+    return TASTE_SPOTS.tour.map((s, i) => standBefore(s, faceCenter(s), 1.6, `Berry tour ${i + 1}`));
   }
 
   protected run(_t: number, time: number, motion: number): void {
@@ -1134,6 +1142,11 @@ export class TasteProps implements PropSet {
     base.group.userData.split = true;
     this.group.add(base.group, this.passport.group);
     for (const s of this.stations) this.group.add(s.group);
+  }
+
+  /** In front of every station and of the passport (the necklace table is at the start spot). */
+  standSpots(): StandSpot[] {
+    return [...this.stations.flatMap((s) => s.standSpots()), standBefore(TASTE_SPOTS.passport, faceCenter(TASTE_SPOTS.passport), 1.4, 'Recipe passport')];
   }
 
   /** Which of the six activities are done (the necklace first). */

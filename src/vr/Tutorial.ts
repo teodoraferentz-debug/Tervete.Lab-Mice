@@ -201,6 +201,14 @@ export class Tutorial {
     this.group.rotation.y = yaw;
   }
 
+  /** While the teleport step waits: where its glowing circle is (world metres), so the rig can offer it as a spot to jump to. */
+  teleportTarget(): { x: number; z: number; name: string } | null {
+    if (!this.active || this.step !== 'teleport') return null;
+    this.group.updateMatrixWorld(true);
+    const at = this.group.localToWorld(this.floorAt.clone());
+    return { x: at.x, z: at.z, name: 'Practice circle' };
+  }
+
   /** Every frame: pulses, and the teleport step ends when the head is over the circle. */
   update(dt: number, head: Vector3): void {
     if (!this.active) return;

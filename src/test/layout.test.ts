@@ -7,7 +7,7 @@ import { Fauna } from '../three/forest/Fauna';
 import { ForestEnvironment, isBlocked } from '../three/forest/ForestEnvironment';
 import { ForestScene } from '../three/forest/ForestScene';
 import { InteractionManager } from '../three/forest/interaction';
-import { PATH, STATIONS } from '../three/forest/trails';
+import { PATH, STATIONS, type StandSpot } from '../three/forest/trails';
 import { RIVER_PATH } from '../three/forest/River';
 import type { SceneCtx } from '../three/forest/types';
 
@@ -150,7 +150,7 @@ function polysOverlap(a: Array<[number, number]>, b: Array<[number, number]>): n
 const GATE_POSTS: Fp[] = [-1, 1].map((s) => ({ name: 'gateway post', x0: s * 1.55 - 0.075, x1: s * 1.55 + 0.075, z0: -2.175, z1: -2.025, y0: 0, y1: 2.55 }));
 
 /** Everything solid in one guardian's scene, once it has all appeared. */
-function solidsOf(guardianId: string): { fps: Fp[]; forest: boolean } {
+function solidsOf(guardianId: string): { fps: Fp[]; forest: boolean; spots: StandSpot[]; scene: ForestScene } {
   const g = GUARDIANS.find((x) => x.id === guardianId)!;
   const ctx: SceneCtx = { glow: new Texture(), beam: new Texture(), interaction: new InteractionManager(), sound: vi.fn(), speak: vi.fn(() => 1), envItems: () => [] };
   const scene = new ForestScene(g, ctx);
@@ -176,7 +176,7 @@ function solidsOf(guardianId: string): { fps: Fp[]; forest: boolean } {
     const f = footprint(c, `${g.id}:mushroom${i}`);
     if (f && f.y1 > 0.06) fps.push(f);
   });
-  return { fps, forest: g.sense !== 'taste' };
+  return { fps, forest: g.sense !== 'taste', spots: scene.standSpots(), scene };
 }
 
 describe('layout: nothing overlaps', () => {
@@ -230,6 +230,36 @@ describe('layout: nothing overlaps', () => {
     // every station is reachable: within a stone's throw of the loop
     for (const key of ['xylophone', 'drums', 'bells', 'animals'] as const) {
       expect(distToPolyline(STATIONS[key].x, STATIONS[key].z, PATH)).toBeLessThan(3.4);
+    }
+  });
+
+  it('teleport spots: one in front of every activity, in the open, at a distance to reach it, turned toward it', () => {
+    const expected: Record<string, number> = { skats: 4, deguntins: 5, plaukstina: 4, austina: 6, odzina: 9 }; // the start + one per activity
+    for (const g of GUARDIANS) {
+      const { spots, scene } = solidsOf(g.id);
+      expect(spots.length, `${g.id}: spots ${spots.map((s) => s.name).join(', ')}`).toBe(expected[g.id]);
+      expect(spots[0]!.name).toBe('Entrance');
+      // every solid mesh of the scene that a person standing there would be inside of (30 cm margin)
+      const boxes: Array<{ name: string; box: Box3 }> = [];
+      scene.props.group.updateMatrixWorld(true);
+      scene.props.group.traverse((o) => {
+        const m = o as Mesh;
+        if (!m.isMesh || (m as unknown as { isInstancedMesh?: boolean }).isInstancedMesh || !visible(m)) return;
+        const mat = m.material as { visible?: boolean; transparent?: boolean };
+        if (Array.isArray(mat) || mat.visible === false) return;
+        const box = new Box3().setFromObject(m);
+        const big = box.max.x - box.min.x > 6 || box.max.z - box.min.z > 6; // the path's posts and lanterns, merged into one mesh
+        if (!big && box.max.y > 0.5 && box.min.y < 1.4) boxes.push({ name: m.name || m.geometry.type, box });
+      });
+      const bad: string[] = [];
+      for (const s of spots) {
+        for (const { name, box } of boxes) if (s.x > box.min.x - 0.3 && s.x < box.max.x + 0.3 && s.z > box.min.z - 0.3 && s.z < box.max.z + 0.3) bad.push(`${g.id} ${s.name} (${s.x.toFixed(1)}, ${s.z.toFixed(1)}) is inside ${name} [x ${box.min.x.toFixed(1)}..${box.max.x.toFixed(1)}, z ${box.min.z.toFixed(1)}..${box.max.z.toFixed(1)}]`);
+        if (distToPolyline(s.x, s.z, RIVER_PATH) < 2.7) bad.push(`${g.id} ${s.name} is in the river`);
+      }
+      expect(bad, bad.join('\n')).toEqual([]);
+      // the spots of the trail's stations are 1–2.6 m from what they face (the pavilion's roof needs the most)
+      if (g.sense !== 'hearing') for (const s of spots.slice(1)) expect(Math.hypot(s.lookX - s.x, s.lookZ - s.z), `${g.id} ${s.name}`).toBeGreaterThan(0.9);
+      if (g.sense !== 'hearing') for (const s of spots.slice(1)) expect(Math.hypot(s.lookX - s.x, s.lookZ - s.z), `${g.id} ${s.name}`).toBeLessThan(2.7);
     }
   });
 

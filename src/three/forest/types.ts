@@ -3,6 +3,7 @@ import type { Group, Texture, Vector3 } from 'three';
 import type { CueKind } from '../../content/guardians';
 import type { Interactable } from './interaction';
 import type { InteractionManager } from './interaction';
+import type { StandSpot } from './trails';
 
 /** First start time of each cue in the scene being played (seconds). */
 export type Cues = Partial<Record<CueKind, number>>;
@@ -38,6 +39,8 @@ export interface PropSet {
   readonly completed: boolean;
   /** t: seconds into the scene; time: wall seconds (for idle motion); motion: 0 when reduced motion. */
   update(t: number, cues: Cues, time: number, motion: number): void;
+  /** Where a visitor may teleport to in order to do the activities of this set (in front of each one). */
+  standSpots?(): StandSpot[];
   /** Back to the starting state (called on every scene entry, so a replay is identical). */
   reset(): void;
   dispose(): void;

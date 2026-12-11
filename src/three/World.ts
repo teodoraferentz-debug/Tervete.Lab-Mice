@@ -44,6 +44,7 @@ import { mulberry32 } from './util';
 import { coreCenter, VR_MAP_POSITION, VR_MAP_SCALE, VR_MAP_TILT } from '../vr/layout';
 import { ForestEnvironment } from './forest/ForestEnvironment';
 import { ForestScene } from './forest/ForestScene';
+import { START_SPOT, type StandSpot } from './forest/trails';
 import { InteractionManager, type PointerFrame } from './forest/interaction';
 import type { SceneCtx, SoundKind } from './forest/types';
 import { ZoneRig } from './ZoneRig';
@@ -355,6 +356,19 @@ export class World {
     this.diorama.updateMatrixWorld(true);
     const z = this.zones.get(id);
     return this.diorama.localToWorld((z?.worldPosition ?? new Vector3()).clone());
+  }
+
+  /**
+   * Where a visitor may teleport to, in world coordinates: the start, and while a scene plays, in front of each of its
+   * activities (each with the point to turn toward on arrival).
+   */
+  standSpots(): StandSpot[] {
+    const local = this.mode === 'attraction' && this.activeScene ? this.activeScene.standSpots() : [START_SPOT];
+    return local.map((s) => {
+      const at = this.vrPoint(new Vector3(s.x, 0, s.z));
+      const look = this.vrPoint(new Vector3(s.lookX, 0, s.lookZ));
+      return { x: at.x, z: at.z, lookX: look.x, lookZ: look.z, name: s.name };
+    });
   }
 
   /** Where the player started, in world coordinates (the centre of the forest they can walk in). */
